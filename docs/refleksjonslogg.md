@@ -14,7 +14,7 @@
 
 | Dag | Bidrag | Dokumentasjon (fil / commit / ID) | Hva lærte jeg? |
 | :--- | :--- | :--- | :--- |
-| **Man 30.11** | Prosjektoppsett, prosjektskills og Checkpoint 1 før kundemøte | `ca8c6d4`, `docs/00`, `docs/01`, `.agents/skills/`, `KI-003` | *(Fylles ut ved dagens slutt)* |
+| **Man 30.11** | Prosjektoppsett, 8 portable prosjektskills, Kanban `#6` (`#1`–`#10`), domene/møteforberedelse og Checkpoint 1 (`claude`) | `ca8c6d4`..`c4c3430`, `docs/00`, `docs/01`, `.agents/skills/`, `KI-003`, `AVV-004` | Uavhengig kryssmodell-revisjon avdekket brutte lenker, manglende `.gitignore`-regler og ledende møtespørsmål før møtet. Stram 5-kolonners Kanban og skille mellom antakelser (`D1`–`D6`) og bekreftede behov gir lavere risiko når kundemøtet flyttes til tirsdag. |
 | **Tir 01.12** | | | |
 | **Ons 02.12** | | | |
 | **Tor 03.12** | | | |
