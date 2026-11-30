@@ -1,0 +1,32 @@
+# Avviks- og risikologg (AVV)
+
+Logger prosessavvik, begrensninger og tekniske eller fremdriftsmessige risikopunkter fortløpende, slik at vurderinger og avbøtende tiltak er transparente gjennom hele prosjektet.
+
+| ID | Dato | Kategori | Status | Kort beskrivelse |
+| :--- | :--- | :--- | :--- | :--- |
+| AVV-001 | 2026-11-30 | Risiko / Omfang | Aktiv / overvåkes | Stram tidsramme (3,5 utviklingsdager inkl. varslet endringsbestilling onsdag); krever tydelig MoSCoW-prioritering og tidlig MVP. |
+| AVV-002 | 2026-11-30 | Sikkerhet / Data | Aktiv / håndtert | Bane NOR er samfunnskritisk infrastruktur; alle data i løsning, database og skjermbilder må være 100 % fiktive. |
+| AVV-003 | 2026-11-30 | Organisering | Aktiv / håndtert | Prosjektet gjennomføres individuelt (solo) i stedet for gruppe på 2–4 personer; krever stram MoSCoW-prioritering og enkel, fokusert arkitektur. |
+
+---
+
+## AVV-001: Stram tidsramme og forventet endringsbestilling underveis
+- **Kontekst:** Prosjektet går fra mandag kl. 10.00 til salgspitch og live demo torsdag ettermiddag, og oppgavebeskrivelsen (side 30) varsler at kunden kan introdusere nye krav eller endrede prioriteringer i oppfølgingsmøtet onsdag 2. desember.
+- **Tiltak:**
+  1. Bruke MoSCoW-prioritering i kravspesifikasjonen slik at `Must have`-krav leveres som en fungerende vertikal MVP allerede tirsdag.
+  2. Holde systemarkitekturen ren og modulær slik at endringer (f.eks. eskalering av kritiske avvik) kan vurderes og innføres kontrollert onsdag.
+  3. Prioritere kvalitet, sikkerhet og testing over bredde i funksjonslisten.
+- **Konsekvens:** Vi har handlingsrom til å demonstrere profesjonell endringshåndtering uten å kompromittere stabiliteten til torsdagens live-demo.
+
+## AVV-002: Bruk av utelukkende fiktive drifts- og persondata
+- **Kontekst:** Virksomheten opererer innen samfunnskritisk sektor. Oppgaven presiserer (side 31) at faktiske driftsdata, interne systemopplysninger eller ekte personopplysninger fra Bane NOR ikke skal benyttes.
+- **Tiltak:** Alle brukere, e-postadresser, lokasjoner, strekninger og avvik i seed-data og testtilfeller konstrueres som tydelig fiktive demodata (f.eks. `Område Øst/Vest/Nord`, fiktive navn og `@railtrack-demo.no`).
+- **Konsekvens:** Null eksponering av reelle virksomhets- eller personopplysninger, samtidig som demonstrasjonen oppleves realistisk.
+
+## AVV-003: Individuell gjennomføring (solo-konsulent)
+- **Kontekst:** Oppgavebeskrivelsen (side 2) tar utgangspunkt i grupper på 2–4 personer, men prosjektet gjennomføres individuelt.
+- **Tiltak:**
+  1. Holde streng MoSCoW-disiplin (`Must have` først) og velge teknologier med lav friksjon og høy forståelse.
+  2. Bruke en lettvekts 4-kolonners Kanban-tavle (WIP maks 1–2) med få, vertikale arbeidspakker for å unngå administrativ støy.
+  3. Utnytte fordelen ved solo-arbeid: 100 % helhetsforståelse av hele kodebasen, datamodellen og dokumentasjonen til fagsamtalen fredag.
+- **Konsekvens:** Scope må holdes stramt og fokusert på høy kvalitet fremfor mange tilleggsfunksjoner, men integrasjon på tvers av lagene går raskere uten koordineringsflaskehalser.

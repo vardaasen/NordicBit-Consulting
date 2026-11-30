@@ -1,0 +1,28 @@
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Miljøvariabler og hemmeligheter (skal aldri sjekkes inn)
+.env
+.env.*
+!.env.example
+
+# Avhengigheter og bygg
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+dist/
+build/
+
+# Lokale databasefiler og kjørelogger
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Midlertidige pakker og kladder
+backlog/
+*.zip
+.scratch/

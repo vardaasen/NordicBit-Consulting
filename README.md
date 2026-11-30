@@ -1,0 +1,50 @@
+# NordicBit Consulting — RailTrack (Bane NOR)
+
+**Konsulentselskap:** NordicBit Consulting  
+**Oppdragsgiver:** Bane NOR *(fiktivt kundeoppdrag — driftsavdeling, 45 ansatte på 3 geografiske områder)*  
+**Løsning:** **RailTrack** — Digitalt system for teknisk avvikshåndtering  
+**Fag:** Programvareutvikling 2 — Samlingsuke 49 (30. november – 4. desember 2026), Fagskolen i Viken  
+**Repository:** [github.com/vardaasen/NordicBit-Consulting](https://github.com/vardaasen/NordicBit-Consulting)
+
+> **Merk om data:** Alle data, brukere, lokasjoner og avvik i dette prosjektet er 100 % fiktive og brukes kun til utdannings- og demonstrasjonsformål.
+
+---
+
+## Prosjektstatus
+
+Prosjektet er i **Fase 0–1 (Prosjektorganisering og forberedelse til kundemøte 1)**.  
+Teknologivalg, kravspesifikasjon og datamodell låses etter behovskartlegging med kunden mandag 30. november 2026.
+
+Se [`docs/progress.md`](./docs/progress.md) for fortløpende tidsstemplet arbeidslogg og status mot alle leveransekrav.
+
+---
+
+## Leveranseoversikt
+
+Strukturen i repositoriet speiler de ti leveransepunktene i oppgavebeskrivelsen:
+
+| Leveranse | Plassering | Status |
+| :--- | :--- | :--- |
+| Prosjektdokumentasjon (organisering, roller, fremdrift) | [`docs/00-prosjektorganisering.md`](./docs/00-prosjektorganisering.md) & [`docs/progress.md`](./docs/progress.md) | Etablert |
+| Kundedokumentasjon (forberedelse & referater) | [`docs/01-kundemote.md`](./docs/01-kundemote.md) | Klar for kundemøte 1 |
+| Kravspesifikasjon (MoSCoW & akseptansekriterier) | `docs/02-kravspesifikasjon.md` *(opprettes etter kundemøte 1)* | Planlagt |
+| Systemdokumentasjon (arkitektur, teknologivalg, sikkerhet) | `docs/03-systemdokumentasjon.md` *(opprettes etter kundemøte 1)* | Planlagt |
+| API-dokumentasjon (endepunkter & feilhåndtering) | `docs/04-api-dokumentasjon.md` *(opprettes ved API-design)* | Planlagt |
+| Oppfølgingsmøte & endringshåndtering | `docs/05-oppfolgingsmote.md` *(opprettes onsdag 2. des.)* | Planlagt |
+| Testdokumentasjon (testtilfeller & resultater) | `docs/06-testdokumentasjon.md` *(opprettes ved utvikling/test)* | Planlagt |
+| Database (ER-diagram, SQL-skript, fiktive testdata) | `database/` *(opprettes ved systemdesign)* | Planlagt |
+| Kildekode (Backend/API, Web, Mobil/App) | `backend/`, `web/`, `app/` *(opprettes ved utvikling)* | Planlagt |
+| Presentasjon (Salgspitch & live demo) | `docs/07-salgspitch.*` *(opprettes torsdag 3. des.)* | Planlagt |
+
+### Støttedokumenter og sporbarhetslogger
+- [`AGENTS.md`](./AGENTS.md) — Prosessregler og sporbarhetsstandard (`BR`, `FR/NFR`, `END`, `TC`, `ADR`, `AVV`, `KI`)
+- [`CONTEXT.md`](./CONTEXT.md) — Domeneordliste for RailTrack / Bane NOR
+- [`docs/decisions.md`](./docs/decisions.md) — Arkitektur- og prosessbeslutninger (`ADR-*`)
+- [`docs/deviations.md`](./docs/deviations.md) — Avviks- og risikologg (`AVV-*`)
+- [`docs/ki-logg.md`](./docs/ki-logg.md) — Dokumentert bruk av kunstig intelligens (`KI-*`)
+
+---
+
+## Installasjon og oppstart
+
+*Fylles inn så snart teknologistakk og systemarkitektur er besluttet etter kundemøte 1 (mandag ettermiddag / tirsdag morgen).*

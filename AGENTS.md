@@ -1,0 +1,31 @@
+# AGENTS.md — NordicBit Consulting | RailTrack (Bane NOR)
+
+## Formål
+Dette repositoriet inneholder konsulentleveransen fra **NordicBit Consulting** for samlingsuke 49 i **Programvareutvikling 2 (H26)** ved Fagskolen i Viken: **RailTrack**, et digitalt system for teknisk avvikshåndtering for en fiktiv driftsavdeling i **Bane NOR**.
+
+Prosjektet kombinerer alle tre emnene i Programvareutvikling 2 i én helhetlig leveranse:
+- `01TD01C` — Webutvikling
+- `01TD01D` — Apputvikling
+- `01TD01E` — Datastrukturer og databaser
+
+## Prosessregler
+1. **Språk:** Alle leveransedokumenter, UI-tekster, ADR-er og logger skrives på **norsk (bokmål)**. Domenetermer skal følge [`CONTEXT.md`](./CONTEXT.md); unngå begreper oppført under `_Avoid_`.
+2. **Grunnfesting før endring:** Før ny funksjonalitet, arkitektur eller dokumentasjon skrives, les:
+   - [`CONTEXT.md`](./CONTEXT.md) (domenespråk)
+   - [`docs/00-prosjektorganisering.md`](./docs/00-prosjektorganisering.md) (organisering, roller, plan og rutiner)
+   - [`docs/decisions.md`](./docs/decisions.md) (arkitektur- og prosessbeslutninger)
+   - [`docs/deviations.md`](./docs/deviations.md) (kjente avvik og risikopunkter)
+   - [`docs/progress.md`](./docs/progress.md) (tidsstemplet arbeidslogg og status mot leveransekrav)
+3. **Sporbarhet:** Alle sentrale artefakter kobles sammen med faste ID-er:
+   - `BR-*` — Dokumenterte kundebehov fra kundemøter (`docs/01-kundemote.md`)
+   - `FR-*` / `NFR-*` — Funksjonelle og ikke-funksjonelle krav med MoSCoW og akseptansekriterier (`docs/02-kravspesifikasjon.md`)
+   - `END-*` — Endringsbestillinger og konsekvensvurderinger fra oppfølgingsmøte (`docs/05-oppfolgingsmote.md`)
+   - `TC-*` — Testtilfeller med forventet/faktisk resultat (`docs/06-testdokumentasjon.md`)
+   - `ADR-*` — Arkitektur- og prosessbeslutninger (`docs/decisions.md`)
+   - `AVV-*` — Avviks- og risikologg (`docs/deviations.md`)
+   - `KI-*` — Vesentlig bruk av kunstig intelligens (`docs/ki-logg.md`)
+4. **Kundestyrt utvikling:** Ikke lås kravspesifikasjon, datamodell eller teknologivalg før kundemøte 1 er gjennomført og dokumentert. Alle sentrale funksjoner skal kunne spores tilbake til et dokumentert kundebehov (`BR-*`).
+5. **Kvalitet over omfang:** Prioriter en helhetlig, sikker, testet og godt forklart løsning fremfor mange halvferdige funksjoner. Web- og mobil-/appløsningen skal benytte samme API og relasjonsdatabase.
+6. **Sikkerhet og fiktive data:** Alle data i prosjektet skal være 100 % fiktive (ingen faktiske driftsdata eller ekte personopplysninger fra Bane NOR). Ingen hemmeligheter eller API-nøkler skal sjekkes inn i git.
+7. **Løpende logging:** Når en milepæl nås, en beslutning tas, et avvik oppstår eller KI brukes vesentlig, oppdater henholdsvis `docs/progress.md`, `docs/decisions.md`, `docs/deviations.md` og `docs/ki-logg.md` umiddelbart.
+8. **Forståelse og eierskap:** All kode som leveres skal være gjennomgått, testet og fullt ut forstått slik at den kan forklares og endres i live-demo og individuell fagsamtale.
