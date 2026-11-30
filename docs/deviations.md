@@ -20,13 +20,13 @@ Logger prosessavvik, begrensninger og tekniske eller fremdriftsmessige risikopun
 
 ## AVV-002: Bruk av utelukkende fiktive drifts- og persondata
 - **Kontekst:** Virksomheten opererer innen samfunnskritisk sektor. Oppgaven presiserer (side 31) at faktiske driftsdata, interne systemopplysninger eller ekte personopplysninger fra Bane NOR ikke skal benyttes.
-- **Tiltak:** Alle brukere, e-postadresser, lokasjoner, strekninger og avvik i seed-data og testtilfeller konstrueres som tydelig fiktive demodata (f.eks. `Område Øst/Vest/Nord`, fiktive navn og `@railtrack-demo.no`).
+- **Tiltak:** Alle brukere, e-postadresser, lokasjoner, strekninger og avvik i seed-data og testtilfeller konstrueres som tydelig fiktive demodata med reserverte RFC 2606-domener (f.eks. `Område Øst/Vest/Nord`, fiktive navn og `@railtrack.example`).
 - **Konsekvens:** Null eksponering av reelle virksomhets- eller personopplysninger, samtidig som demonstrasjonen oppleves realistisk.
 
 ## AVV-003: Individuell gjennomføring (solo-konsulent)
 - **Kontekst:** Oppgavebeskrivelsen (side 2) tar utgangspunkt i grupper på 2–4 personer, men prosjektet gjennomføres individuelt.
 - **Tiltak:**
   1. Holde streng MoSCoW-disiplin (`Must have` først) og velge teknologier med lav friksjon og høy forståelse.
-  2. Bruke en lettvekts 4-kolonners Kanban-tavle (WIP maks 1–2) med få, vertikale arbeidspakker for å unngå administrativ støy.
+  2. Bruke en lettvekts 5-kolonners Kanban-tavle (WIP maks 1–2, inkl. `Review / Verifisering`) med få, vertikale arbeidspakker for å unngå administrativ støy.
   3. Utnytte fordelen ved solo-arbeid: 100 % helhetsforståelse av hele kodebasen, datamodellen og dokumentasjonen til fagsamtalen fredag.
 - **Konsekvens:** Scope må holdes stramt og fokusert på høy kvalitet fremfor mange tilleggsfunksjoner, men integrasjon på tvers av lagene går raskere uten koordineringsflaskehalser.

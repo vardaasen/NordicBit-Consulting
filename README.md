@@ -36,12 +36,14 @@ Strukturen i repositoriet speiler de ti leveransepunktene i oppgavebeskrivelsen:
 | Kildekode (Backend/API, Web, Mobil/App) | `backend/`, `web/`, `app/` *(opprettes ved utvikling)* | Planlagt |
 | Presentasjon (Salgspitch & live demo) | `docs/07-salgspitch.*` *(opprettes torsdag 3. des.)* | Planlagt |
 
-### Støttedokumenter og sporbarhetslogger
+### Støttedokumenter, agentisk metode og sporbarhetslogger
 - [`AGENTS.md`](./AGENTS.md) — Prosessregler og sporbarhetsstandard (`BR`, `FR/NFR`, `END`, `TC`, `ADR`, `AVV`, `KI`)
 - [`CONTEXT.md`](./CONTEXT.md) — Domeneordliste for RailTrack / Bane NOR
+- [`docs/agentisk-metode.md`](./docs/agentisk-metode.md) & [`.agents/skills/`](./.agents/skills/) — Agentisk arbeidsmetode, portable skills og kryssmodell-kvalitetssikring (`agy`, `claude`, `copilot`)
 - [`docs/decisions.md`](./docs/decisions.md) — Arkitektur- og prosessbeslutninger (`ADR-*`)
 - [`docs/deviations.md`](./docs/deviations.md) — Avviks- og risikologg (`AVV-*`)
 - [`docs/ki-logg.md`](./docs/ki-logg.md) — Dokumentert bruk av kunstig intelligens (`KI-*`)
+- [`docs/refleksjonslogg.md`](./docs/refleksjonslogg.md) — Kort individuell refleksjon etter fagskolens mal (Dokument 3/05)
 
 ---
 

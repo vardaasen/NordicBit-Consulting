@@ -19,7 +19,7 @@ Dokumentet dekker samtlige etableringskrav før kundemøte 1.
 
 ## 2. Prosjektgruppe og ansvarsfordeling
 
-Prosjektet gjennomføres **individuelt (solo-konsulent)** i regi av **NordicBit Consulting** (logget i [`AVV-003`](./deviations.md#avv-003-individuell-gjennomforing-solo-konsulent)). For å sikre profesjonell struktur og tydelig dekning av alle tre emnene (`01TD01C`, `01TD01D`, `01TD01E`) er arbeidet likevel delt i faste funksjonsroller med egne leveranseansvar:
+Prosjektet gjennomføres **individuelt (solo-konsulent)** i regi av **NordicBit Consulting** (logget i [`AVV-003`](./deviations.md#avv-003-individuell-gjennomføring-solo-konsulent)). For å sikre profesjonell struktur og tydelig dekning av alle tre emnene (`01TD01C`, `01TD01D`, `01TD01E`) er arbeidet likevel delt i faste funksjonsroller med egne leveranseansvar:
 
 | Rolle / Fagområde | Ansvarsområde | Ansvarlig |
 | :--- | :--- | :--- |
@@ -52,8 +52,10 @@ Prosjektet gjennomføres **individuelt (solo-konsulent)** i regi av **NordicBit 
 NordicBit-Consulting/
 ├── README.md                     # Prosjektoversikt, installasjon, oppstart og testing
 ├── AGENTS.md                     # Prosessregler og sporbarhetskonvensjoner
+├── CLAUDE.md                     # Tynn harness-peker til AGENTS.md og .agents/skills/
 ├── CONTEXT.md                    # Domeneordliste for RailTrack / Bane NOR
-├── backlog/                      # Oppgavegrunnlag og rånotater fra kundedialog
+├── .agents/skills/               # 8 portable, RailTrack-tilpassede prosjektskills
+├── .github/                      # Copilot-instruksjoner (peker til AGENTS.md)
 ├── docs/
 │   ├── 00-prosjektorganisering.md# Organisering, roller, fremdrift og rutiner
 │   ├── 01-kundemote.md           # Forberedelse, referat og behovsanalyse (BR-*)
@@ -63,10 +65,12 @@ NordicBit-Consulting/
 │   ├── 05-oppfolgingsmote.md     # Demo onsdag, tilbakemeldinger og endringshåndtering (END-*)
 │   ├── 06-testdokumentasjon.md   # Testplan, testtilfeller (TC-*) og resultater
 │   ├── 07-salgspitch.*           # Salgspitch og demoplan (torsdag)
+│   ├── agentisk-metode.md        # Multiagent-oppsett, skills og Checkpoint-logg
 │   ├── progress.md               # Tidsstemplet arbeidslogg og vurderingsmatrise
 │   ├── decisions.md              # Arkitektur- og prosessbeslutninger (ADR-*)
 │   ├── deviations.md             # Avviks- og risikologg (AVV-*)
-│   └── ki-logg.md                # Dokumentasjon av vesentlig KI-bruk (KI-*)
+│   ├── ki-logg.md                # Dokumentasjon av vesentlig KI-bruk (KI-*)
+│   └── refleksjonslogg.md        # Kort individuell refleksjon etter fagskolens mal
 ├── database/                     # ER-diagram, SQL-skjema og fiktive testdata
 ├── backend/                      # REST API, forretningslogikk, validering, auth
 ├── web/                          # Administrativ webapplikasjon (kontor/leder)
@@ -83,18 +87,19 @@ NordicBit-Consulting/
 
 ## 5. Prosjekttavle (Kanban)
 
-Vi bruker en **lettvekts Kanban-tavle i GitHub Projects** direkte knyttet til repositoriet, slik at Issues, commits (`Closes #<nr>`) og fremdrift henger sammen automatisk uten administrativ støy.
+Vi bruker en **lettvekts Kanban-tavle i GitHub Projects** ([Prosjektoppgave #6](https://github.com/users/vardaasen/projects/6/views/1)) direkte knyttet til repositoriet, slik at Issues, commits (`Closes #<nr>`) og kvalitetssikring henger sammen i én kilde til sannhet.
 
-### Kolonner (tilpasset solo-arbeidsflyt)
+### Kolonner (tilpasset solo med agentisk kvalitetssikring)
 1. **`Backlog`** — Identifiserte arbeidspakker og krav som ikke er planlagt inn ennå.
-2. **`Klar`** — Prioriterte, vertikale arbeidspakker (10–15 overordnede oppgaver for hele uken) med tydelige akseptansekriterier.
-3. **`Pågår`** *(WIP-grense: maks 1–2)* — Aktiv oppgave under gjennomføring, for å unngå kontekstbytte og halvferdig kode.
-4. **`Ferdig`** — Testet, dokumentert og committet til `main` (lukkes automatisk via `Closes #<nr>`).
+2. **`Klar`** — Prioriterte, vertikale arbeidspakker (10–15 overordnede kort for hele uken) med tydelige akseptansekriterier.
+3. **`Pågår`** *(WIP-grense: maks 1–2)* — Aktiv oppgave under gjennomføring.
+4. **`Review / Verifisering`** — Implementert arbeidspakke som verifiseres med tester, egen kodegjennomgang og eventuell uavhengig kryssmodell-revisjon (`claude`/`copilot`). Revisjonsdom logges kort på issuet.
+5. **`Ferdig`** — Godkjent av utvikler, testet, dokumentert og committet til `main` (lukkes via `Closes #<nr>`).
 
 ### Etiketter (Labels)
 - **MoSCoW:** `prio:must`, `prio:should`, `prio:could`, `prio:wont`
 - **Fagområde:** `area:db`, `area:api`, `area:web`, `area:app`, `area:security`, `area:test`, `area:docs`
-- **Type:** `type:feature`, `type:change-request` *(endringsbestilling fra oppfølgingsmøte)*, `type:bug`
+- **Type / review:** `type:feature`, `type:change-request`, `type:feilretting` *(kodefeil — skilt fra domenetermen «Avvik»)*, `review:checkpoint`
 
 ---
 
@@ -114,13 +119,16 @@ Planen er synkronisert med den ordinære arbeidstiden i samlingsuke 49 (mandag�
 
 ## 7. Kommunikasjonsrutiner
 
-### Intern kommunikasjon og arbeidsrytme
-- **Daily Stand-up (kl. 10.00–10.15):** Tre faste punkter — *hva ble ferdig i går*, *hva er målet i dag*, *hvilke hindringer/risikoer finnes*.
-- **Løpende samhandling:** Fast kanal (Microsoft Teams / GitHub Issues) for raske avklaringer, tekniske beslutninger og lenking til PR-er.
-- **Daglig sjekkpunkt (kl. 14.15–14.30):** Oppdatering av Kanban-tavle og arbeidslogg (`docs/progress.md`), samt avklaring av neste dags prioritering.
-- **Beslutnings- og avviksdisiplin:** Alle vesentlige valg dokumenteres fortløpende i [`docs/decisions.md`](./decisions.md) (`ADR-*`), risikoer/avvik i [`docs/deviations.md`](./deviations.md) (`AVV-*`) og KI-støtte i [`docs/ki-logg.md`](./ki-logg.md) (`KI-*`).
+Som solo-konsulent med agentisk arbeidsflyt styres kommunikasjonen langs tre faste akser:
 
-### Ekstern kommunikasjon (med oppdragsgiver / veileder)
-- **Forberedte møter:** Alle kundemøter har en skriftlig agenda og forberedte spørsmål i forkant.
-- **Profesjonell møteledelse:** Introduksjon av NordicBit Consulting, aktiv lytting, konkrete oppfølgingsspørsmål, muntlig oppsummering for bekreftelse før møteslutt, og avtale om neste steg.
-- **Skriftlig referat:** Referat fra hvert kundemøte utarbeides umiddelbart etter møtet og brukes som sporbar kilde for krav (`BR-*`) og endringsbestillinger (`END-*`).
+### 1. Kundekommunikasjon (Bane NOR / faglærer)
+- **Forberedte møter:** Skriftlig agenda og åpne spørsmål før kundemøte 1 og oppfølgingsmøte onsdag.
+- **Verifisert forståelse:** Muntlig oppsummering i møtet og skriftlig referat rett etterpå, der bekreftede kundebehov (`BR-*` / `END-*`) skilles tydelig fra egne antakelser.
+
+### 2. Veiledning og status (daglig 14.00–14.30)
+- Møter til faglig veiledning med konkrete beslutningsvalg (`ADR`) eller risikopunkter (`AVV`) fremfor åpne statusrunder.
+
+### 3. Asynkron konsulent-, agent- og egendokumentasjon
+- **Kontrakt mot agenter og fremtidig utvikler:** `AGENTS.md`, `CONTEXT.md`, `docs/decisions.md` og GitHub Issues fungerer som felles skriftlig arbeidsgrunnlag.
+- **Daglig avslutning (kl. 14.15):** Oppdater Kanban-tavlen, objektiv arbeidslogg ([`docs/progress.md`](./progress.md)) og 1–2 stramme linjer i [`docs/refleksjonslogg.md`](./refleksjonslogg.md) (basert på fagskolens refleksjonsmal for fredagens fagsamtale).
+- **Løpende sporbarhet:** Vesentlige valg logges i [`docs/decisions.md`](./decisions.md), avvik/risiko i [`docs/deviations.md`](./deviations.md) og KI-bruk i [`docs/ki-logg.md`](./ki-logg.md).
