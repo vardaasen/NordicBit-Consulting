@@ -57,10 +57,11 @@ Sporer leveransen for **NordicBit Consulting — RailTrack (Bane NOR)** løpende
 - **13:10** — Gjennomgikk de 10 nye offisielle malene fra Fagskolen i Viken i `backlog/` (Kundemøte, Kravspesifikasjon, Oppfølgingsmøte, Testprotokoll, Salgspitch, Prosjektmal, Individuell refleksjon, Leveringsinstruks, Vurderingsveiledning, Hovedtema). Opprettet stram `docs/refleksjonslogg.md` direkte etter fagskolens mal, samt oppdaterte `docs/00-prosjektorganisering.md` (5-kolonners Kanban med `Review / Verifisering` + solo-kommunikasjon) og `docs/agentisk-metode.md` (tydelig rollefordeling for `agy`, `claude`, `copilot` og `gh`).
 - **13:20** — Koblet labels og start-issues (`#1`–`#3`) mot GitHub Project #6 (`Prosjektoppgave`, 5 kolonner) og slettet duplikatprosjekt.
 - **13:27** — Gjennomførte uavhengig re-verifisering før commit (**Checkpoint 1b** med skrivebeskyttet `claude`): `PASS WITH MINOR FIXES` (ingen blokkere, ingen hemmeligheter/maskinstier/`_Avoid_`-lekkasjer). Rettet 4 siste småfeil (anker i `docs/00`, synkronisert 5 kolonner i `AVV-003`/`progress.md`, mappetre i `docs/00`, presisert Checkpoint 1-ordlyd i `docs/agentisk-metode.md`).
+- **13:37** — Kundemøte 1 flyttet fra mandag 30.11 til tirsdag 01.12. Logget avvik/tiltak som `AVV-004` i `docs/deviations.md` og oppdatert fremdriftsplan i `docs/00-prosjektorganisering.md` samt dato i `docs/01-kundemote.md`.
 
 ---
 
 ## Neste steg
-1. Pushe `main` til `origin/main` og godkjenne Issue `#1` til `Ferdig` på GitHub Project #6.
-2. Gjennomføre **Kundemøte 1** (behovskartlegging med Bane NOR) med utgangspunkt i [`docs/01-kundemote.md`](./01-kundemote.md).
-3. Dokumentere kundemøtereferat med sitater, synkronisere `CONTEXT.md`, utlede forretningsbehov (`BR-*`), og utarbeide prioritert kravspesifikasjon (`docs/02-kravspesifikasjon.md`) samt systemarkitektur og foreløpig ER-datamodell.
+1. Committe og pushe `main` til `origin/main` (samt godkjenne Issue `#1` til `Ferdig` på Project #6).
+2. Utnytte resten av mandagen til kundeuavhengig preflight (verifisere utviklingsmiljø/verktøy og sammenligne teknologialternativer uten å låse valg før kundemøtet).
+3. Gjennomføre **Kundemøte 1** tirsdag 1. desember med [`docs/01-kundemote.md`](./01-kundemote.md), dokumentere referat/`BR-*` og gå rett på kravspesifikasjon, ER-modell og vertikal MVP.

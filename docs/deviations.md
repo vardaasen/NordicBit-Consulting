@@ -7,6 +7,7 @@ Logger prosessavvik, begrensninger og tekniske eller fremdriftsmessige risikopun
 | AVV-001 | 2026-11-30 | Risiko / Omfang | Aktiv / overvåkes | Stram tidsramme (3,5 utviklingsdager inkl. varslet endringsbestilling onsdag); krever tydelig MoSCoW-prioritering og tidlig MVP. |
 | AVV-002 | 2026-11-30 | Sikkerhet / Data | Aktiv / håndtert | Bane NOR er samfunnskritisk infrastruktur; alle data i løsning, database og skjermbilder må være 100 % fiktive. |
 | AVV-003 | 2026-11-30 | Organisering | Aktiv / håndtert | Prosjektet gjennomføres individuelt (solo) i stedet for gruppe på 2–4 personer; krever stram MoSCoW-prioritering og enkel, fokusert arkitektur. |
+| AVV-004 | 2026-11-30 | Fremdrift | Aktiv / håndtert | Kundemøte 1 flyttet fra mandag 30.11 til tirsdag 01.12; utviklingsvinduet mot oppfølgingsmøte onsdag blir kortere. |
 
 ---
 
@@ -30,3 +31,11 @@ Logger prosessavvik, begrensninger og tekniske eller fremdriftsmessige risikopun
   2. Bruke en lettvekts 5-kolonners Kanban-tavle (WIP maks 1–2, inkl. `Review / Verifisering`) med få, vertikale arbeidspakker for å unngå administrativ støy.
   3. Utnytte fordelen ved solo-arbeid: 100 % helhetsforståelse av hele kodebasen, datamodellen og dokumentasjonen til fagsamtalen fredag.
 - **Konsekvens:** Scope må holdes stramt og fokusert på høy kvalitet fremfor mange tilleggsfunksjoner, men integrasjon på tvers av lagene går raskere uten koordineringsflaskehalser.
+
+## AVV-004: Kundemøte 1 flyttet fra mandag 30.11 til tirsdag 01.12
+- **Kontekst:** Opprinnelig ukeplan la kundemøte 1 til mandag ettermiddag, men møtet er flyttet til tirsdag 1. desember.
+- **Tiltak:**
+  1. Respektere kundestyrt utvikling (ikke låse kravspesifikasjon eller datamodell før møtet).
+  2. Bruke gjenstående tid mandag til kundeuavhengig klargjøring: verifisere lokalt utviklingsmiljø, vurdere teknologialternativer i forkant, og fullføre klargjøring av GitHub-repo og Kanban-tavle.
+  3. Gå rett fra kundemøte tirsdag til spiss MoSCoW-kravspesifikasjon, ER-modell og vertikal MVP for demo onsdag.
+- **Konsekvens:** Kravspesifikasjon, design og MVP-bygging må gjennomføres tett sammen tirsdag; god forberedelse mandag reduserer oppsettstid til nær null.

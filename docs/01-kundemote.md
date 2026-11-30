@@ -4,7 +4,7 @@
 **Konsulentselskap:** NordicBit Consulting  
 **Deltakere (konsulent):** Willads Storm-Ritter  
 **Deltakere (kunde):** *(Navn og rolle fylles ut ved møtestart)*  
-**Dato:** 30. november 2026  
+**Dato:** 1. desember 2026 *(flyttet fra 30. november — se `AVV-004`)*  
 **Planlagt varighet:** 10–15 minutter  
 **Status:** Forberedt og kvalitetssikret (Checkpoint 1) — klar for gjennomføring
 
