@@ -10,11 +10,11 @@
 
 ---
 
-## 1. Egne bidrag (fylles ut fortløpende, maks 1–2 rader per dag)
+## 1. Egne bidrag (fylles ut av meg fortløpende, maks 1–2 rader per dag)
 
-| Dag | Bidrag | Dokumentasjon (fil / commit / ID) | Hva lærte jeg? |
+| Dag | Eget bidrag / beslutning | Sporbarhet (fil / commit / ID) | Faglig vurdering / erfaring |
 | :--- | :--- | :--- | :--- |
-| **Man 30.11** | Prosjektoppsett, 8 portable prosjektskills, Kanban `#6` (`#1`–`#10`), domene/møteforberedelse og Checkpoint 1 (`claude`) | `ca8c6d4`..`c4c3430`, `docs/00`, `docs/01`, `.agents/skills/`, `KI-003`, `AVV-004` | Uavhengig kryssmodell-revisjon avdekket brutte lenker, manglende `.gitignore`-regler og ledende møtespørsmål før møtet. Stram 5-kolonners Kanban og skille mellom antakelser (`D1`–`D6`) og bekreftede behov gir lavere risiko når kundemøtet flyttes til tirsdag. |
+| **Man 30.11** | Prosjektorganisering, valg av Bane NOR, Kanban `#6` (`#1`–`#10`), prosjektskills og møteforberedelse | `ca8c6d4`..`dbee30f`, `ADR-001`–`003`, `AVV-001`–`004` | Oppstarten gikk greit, men dagen var så full at kundemøtet ble skjøvet til det til slutt måtte flyttes til tirsdag. Det er et mønster jeg kjenner igjen hos meg selv og vil bryte: Når et møte virker vanskelig å få plass til, utsetter jeg det i stedet for å sette av tid. Planen holder foreløpig, men slike utsettelser hoper seg opp og kan bli et hinder senere. |
 | **Tir 01.12** | | | |
 | **Ons 02.12** | | | |
 | **Tor 03.12** | | | |

@@ -60,9 +60,13 @@ Sporer leveransen for **NordicBit Consulting — RailTrack (Bane NOR)** løpende
 - **13:37** — Kundemøte 1 flyttet fra mandag 30.11 til tirsdag 01.12. Logget avvik/tiltak som `AVV-004` i `docs/deviations.md` og oppdatert fremdriftsplan i `docs/00-prosjektorganisering.md` samt dato i `docs/01-kundemote.md`.
 - **13:40** — Rundet av mandagens økt: fylte ut mandagens linje i `docs/refleksjonslogg.md` og gjorde slutt-commit for dagen. Alt klart for kundemøte 1 tirsdag (evt. teknisk preflight i kveld).
 
+### 2026-12-01 (Tirsdag — Samlingsdag 2)
+- **06:21** — Gjennomførte miljø-preflight lokalt (`Node v24.22.3`, `SQLite 3.54.0`, `Python 3.15.2` + `uv`). Bekreftet Issue `#1` flyttet til `Ferdig` på Project #6 og byttet git `origin` fra HTTPS til SSH.
+- **07:04** — Gjennomførte multiagent-sparring (`agy`, `claude`, `copilot`, `KI-004`) om RailTrack som operativt triageringssystem og harmoneringskonflikten mellom felttekniker, driftskoordinator og leder. Oppdaterte `docs/01-kundemote.md` med visuelt Mermaid-beslutningskart (`S1`–`S7`), 7 skarpe alternativ-spørsmål og stegvis beslutningslogg, samt ryddet kolonneoverskrift i `docs/refleksjonslogg.md`.
+
 ---
 
 ## Neste steg
-1. Committe og pushe `main` til `origin/main` (samt godkjenne Issue `#1` til `Ferdig` på Project #6).
-2. Utnytte resten av mandagen til kundeuavhengig preflight (verifisere utviklingsmiljø/verktøy og sammenligne teknologialternativer uten å låse valg før kundemøtet).
-3. Gjennomføre **Kundemøte 1** tirsdag 1. desember med [`docs/01-kundemote.md`](./01-kundemote.md), dokumentere referat/`BR-*` og gå rett på kravspesifikasjon, ER-modell og vertikal MVP.
+1. Gjennomføre **Kundemøte 1** steg for steg langs beslutningskartet (`S0`–`S7`) i [`docs/01-kundemote.md`](./01-kundemote.md) og logge hvert svar.
+2. Synkronisere `CONTEXT.md`, utlede `BR-*`, og utarbeide prioritert kravspesifikasjon (`docs/02-kravspesifikasjon.md`), teknologivalg (`ADR`) og ER-datamodell (`docs/03-systemdokumentasjon.md`) + Checkpoint 2.
+3. Bygge vertikal MVP (database, REST API + auth/RBAC, Web og Mobil/PWA) klar for oppfølgingsmøtet onsdag 2. desember.

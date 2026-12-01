@@ -6,113 +6,129 @@
 **Deltakere (kunde):** *(Navn og rolle fylles ut ved møtestart)*  
 **Dato:** 1. desember 2026 *(flyttet fra 30. november — se `AVV-004`)*  
 **Planlagt varighet:** 10–15 minutter  
-**Status:** Forberedt og kvalitetssikret (Checkpoint 1) — klar for gjennomføring
+**Status:** Forberedt med Hasse-diagram for beslutningsavhengigheter (`poset`) etter multiagent-revisjon (`KI-004`) — klar for gjennomføring
 
 ---
 
-## 1. Mål og prinsipper for møtet
+## 1. Forretningsforståelse: Operativt triageringssystem
 
-- **Hovedmål:** Forstå driftsavdelingens faktiske arbeidsflyt, smertepunkter, roller, datakrav og prioriteringer *før* vi designer løsningen.
-- **Ikke selg ferdig løsning:** Vi møter med åpne, målrettede spørsmål — ikke ferdig datamodell eller låste skjermbilder.
-- **Aktiv lytting:** Still oppfølgingsspørsmål når kunden nevner flaskehalser, spesialtilfeller eller usikkerhet (*«Kan du gi et eksempel på når det går galt i dag?»*, *«Hvem må varsles da?»*).
-- **Verifiser forståelsen:** Oppsummer de viktigste behovene og topp 3 prioriteringer før vi avslutter møtet.
+Utgangspunktet i Bane NOR-oppdraget er et **operativt triageringssystem for tekniske avvik**:
+
+`Oppdagelse i felt` → `Triagering (vurdere, hindre duplikat, prioritere, tildele)` → `Utbedring og lukking (status + historikk)` → `Styringsoversikt (nøkkeltall)`
+
+Kjerneproblemet er en **harmoneringskonflikt mellom tre roller med ulike hverdager**:
+- **Felttekniker** vil registrere på under 30 sekunder med minst mulig friksjon, og se om feilen allerede er meldt.
+- **Driftskoordinator** vil ha strukturerte data (område, lokasjon, kategori, prioritet, ansvarlig) for å fordele uten telefonrunder.
+- **Leder** vil ha sammenlignbare nøkkeltall på tvers av alle tre områdene uten manuell sammenstilling.
 
 ---
 
-## 2. Kjøreplan (15 min / hurtigvariant 10 min)
+## 2. Beslutningskart som Hasse-diagram (delvis ordning)
 
-| 15 min | 10 min | Fase | Formål og stikkord |
+Et kundemøte følger ikke en fast lineær sjekkliste. Vi modellerer derfor spørsmålene som et **Hasse-diagram** (leses nedenfra og opp, kun direkte avhengigheter):
+- **Noder på samme nivå** (`F1`, `F2`, `K1`, `L1`) er **uavhengige** og tas i den rekkefølgen kunden naturlig løfter temaene.
+- **Kanter** viser **direkte forutsetninger** (`F2 < F2b`, `K1 < K2a/K2b`, `K1, L1 < L2`), slik at oppfølgingsspørsmål kun åpnes når undernoden krever det.
+- **Toppelementet (`Z`)** samler de avklarte grenene — eller nås direkte ved 10-minutters tidsvakt.
+
+```mermaid
+flowchart BT
+    S0["Nivå 0 — S0: Situasjonsbilde (30 sek) + største smerte og dagens flyt"]
+
+    F1["Nivå 1 — F1: Felt: duplikater og minimumsfelt"]
+    F2["Nivå 1 — F2: Kodeverk på tvers av 3 områder"]
+    K1["Nivå 1 — K1: Eierskap til prioritet og tildeling"]
+    L1["Nivå 1 — L1: Leders 2-3 nøkkeltall"]
+
+    F2b["Nivå 2 — F2b: Mandat for felles standard (ved lokale lister)"]
+    K2a["Nivå 2 — K2a: Godkjenning av lukking (hvis koordinator låser)"]
+    K2b["Nivå 2 — K2b: Eskalering og historikk (hvis felt setter selv)"]
+    L2["Nivå 2 — L2: Tilgang, sporbarhet og sletting/arkivering"]
+
+    Z["Nivå 3 — Z: Topp 3 for v1 (MoSCoW) + forventning onsdag"]
+
+    P(["Sideelement — P: v2-parkering (foto / lyd / GPS / offline)"])
+    T{{"Tidsvakt 10 min -> gå direkte til Z"}}
+
+    S0 --- F1
+    S0 --- F2
+    S0 --- K1
+    S0 --- L1
+
+    F2 --- F2b
+    K1 --- K2a
+    K1 --- K2b
+    K1 --- L2
+    L1 --- L2
+
+    F1 --- Z
+    F2b --- Z
+    K2a --- Z
+    K2b --- Z
+    L2 --- Z
+
+    T -.-> Z
+```
+
+---
+
+## 3. Kort åpning (`S0` — 1 min)
+
+> *«Hei, jeg heter Willads fra NordicBit Consulting. Slik vi forstår utgangspunktet, har driftsavdelingen 45 ansatte på tre geografiske områder som i dag melder og følger opp tekniske avvik via regneark, e-post og manuell kontakt. Det gir dobbeltregistreringer, uklart ansvar, manglende historikk og tung rapportering. Før vi går i detaljer: hva er den største smerten i hverdagen i dag, og hvordan går et typisk avvik fra det oppdages i felt til det er avsluttet?»*
+
+---
+
+## 4. Spørsmålsbank per node (velges dynamisk fra Hub)
+
+*Hopp over noder kunden allerede svarte på i `S0`. Ikke introduser foto, lydopptak, kart/GPS eller full offline-synk selv — parker dem i `P` kun hvis kunden tar dem opp.*
+
+| Node | Tema | Spørsmål (med konkrete alternativer) | Ekte forgrening / konsekvens |
 | :--- | :--- | :--- | :--- |
-| **00–01 min** | **00–01 min** | **1. Introduksjon** | Presenter NordicBit Consulting, deltaker(e) og hensikten med møtet (forstå behov før løsning). |
-| **01–05 min** | **01–03 min** | **2. Behovskartlegging** | Dagens arbeidsprosess fra feil oppdages i felt til lukking. Største tidstyver og risikoer. |
-| **05–09 min** | **03–06 min** | **3. Avklaring** | Roller/tilganger, data/status/historikk/eskalering, arbeidsforhold i felt, nøkkeltall og sikkerhet. |
-| **09–12 min** | **06–08 min** | **4. Prioritering** | Avklar topp 3 behov i første versjon (MoSCoW) og forventninger til demo onsdag/torsdag. |
-| **12–14 min** | **08–09 min** | **5. Oppsummering** | Gjenta hovedfunn og prioriteringer med egne ord og få bekreftelse fra kunden. |
-| **14–15 min** | **09–10 min** | **6. Avslutning** | Avtal veien videre: kravspesifikasjon og første demo i oppfølgingsmøtet onsdag 2. desember. |
+| **F1** | **Felt & duplikater** | *Oppstår dobbeltregistreringer fordi teknikerne ikke ser hva andre allerede har meldt inn? Og hva er absolutt minimum en felttekniker må registrere ute på linjen for at koordinatoren skal slippe å ringe tilbake?* | Avklarer innsyn på tvers av områder (`D1`) og obligatoriske felt (`NOT NULL`). |
+| **F2** | **Kodeverk (3 områder)** | *Har de tre geografiske områdene egne lister for lokasjoner og kategorier i dag, eller bruker hele avdelingen samme inndeling — eventuelt fritekst?* | **Ja** → normaliserte oppslagstabeller. **Nei** → gå til `F2b`. |
+| **F2b** | **Eierskap til standard** | *Hvis områdene bruker ulike begreper i dag — hvem har mandat til å fastsette én felles liste så ledelsen får sammenlignbare tall?* | Avklarer harmoneringsmandat og evt. administrasjonsbehov (`D2`). |
+| **K1** | **Eierskap til prioritet** | *Setter feltteknikeren prioriteten selv, foreslår hen bare et nivå, eller er det alltid driftskoordinatoren som bestemmer prioritet og tildeler ansvarlig?* | **Koordinator låser** → gå til kort `K2a`. **Felt setter selv** → gå til `K2b`. |
+| **K2a** | **Godkjenning av lukking** | *Siden koordinator styrer prioriteringen — må koordinator også godkjenne før et avvik lukkes, eller kan felttekniker lukke direkte?* | Avklarer statusflyt (`Utbedret → Lukket` vs. direkte `Lukket`) og gjenåpning (`D4`). |
+| **K2b** | **Eskalering & historikk** | *Når felt setter prioritet selv — hvilke endringer må alltid spores i historikken, og hva skjer når et kritisk avvik blir liggende for lenge uten oppfølging?* | Avklarer uforanderlig `Historikk` (1:N) og eskaleringsbehov (`D5`). |
+| **L1** | **Leders nøkkeltall** | *Når lederen henter ut oversikt — sammenligner dere først og fremst de tre områdene mot hverandre (f.eks. åpne/kritiske per område), eller ser dere på utvikling over tid?* | Avklarer eksakte SQL-aggregeringer og visning i web (`D6`). |
+| **L2** | **Tilgang & sletting** | *Er det opplysninger eller handlinger dere er ekstra strenge på hvem som får se eller endre — og hvem skal eventuelt kunne slette eller arkivere et avvik?* | Avklarer RBAC-grenser og slette-/arkiveringsregel (`D3`/`D5`). |
+| **Z** | **Topp 3 & avslutning** | *Hvis første versjon bare skulle løse **tre ting** skikkelig godt til torsdag — hvilke tre gir størst verdi? Og hva forventer dere å se i oppfølgingsmøtet på onsdag?* | Låser MoSCoW-prioritering og akseptanse for onsdag/torsdag. |
+
+### Parkeringsnode (`P` — kun hvis kunden spør selv)
+- **Foto / lydopptak / GPS-kart:** *«Godt innspill — jeg parkerer det i v2-listen. I første leveranse prioriterer vi en dønn solid triageringsflyt, historikk og oversikt, og bygger datamodellen slik at vedlegg/koordinater kan kobles på rent senere uten omskriving.»*
+- **Dårlig dekning i tunnel/fjell:** *«Full offline-synk med konfliktløsning er for risikabelt å levere halvferdig på tre dager. I v1 sikrer vi at utfylte skjemadata ikke går tapt ved nettverksfeil med tydelig prøv-igjen-melding, og parkerer offline-kø i v2.»*
 
 ---
 
-## 3. Åpne domeneantakelser vi skal avklare i møtet
+## 5. Strukturerte møtenotater og beslutningslogg (fylles ut under / rett etter møtet)
 
-*(I tråd med kundemøtemalen: skill tydelig mellom våre foreløpige antakelser og det kunden faktisk bekrefter.)*
+> **Sporbarhet:** Skill alltid tydelig mellom **hva kunden faktisk svarte** og **egne antakelser/forslag**. Kryss av status (`Dekket`, `Hoppet over — besvart i S0`, `Uavklart`).
 
-| ID | Foreløpig antakelse (må verifiseres) | Hva svaret avgjør i design/datamodell |
-| :--- | :--- | :--- |
-| **D1** | Dobbeltregistrering oppstår fordi feltteknikere ikke ser eksisterende åpne avvik på samme lokasjon. | Om feltteknikere bør se åpne avvik i området, ikke bare egne. |
-| **D2** | De tre områdene har faste lokasjoner/strekninger, ikke bare fritekst. | Egen normalisert `Lokasjon`-tabell med fremmednøkkel til `Område`. |
-| **D3** | Tre adskilte roller: *Felttekniker* (melde/oppdatere), *Driftskoordinator* (prioritere/fordele), *Leder* (oversikt/rapporter). | Eksakte tilgangsregler (RBAC) på hvert API-endepunkt. |
-| **D4** | Avvik følger en enkel statusflyt (f.eks. Ny → Under arbeid → Lukket) med fast prioritet og kategori. | Tillatte statusoverganger, `CHECK`-regler og evt. gjenåpning. |
-| **D5** | Endringer på status, prioritet og ansvarlig må logges uforanderlig i historikk, og kritiske/forsinkede avvik kan eskaleres. | Egen `Historikk`-tabell (1:N) + regler for sletting/arkivering og frister. |
-| **D6** | Feltteknikere trenger rask mobilregistrering (evt. med varsling ved dårlig dekning); leder trenger 2–3 nøkkeltall per område/prioritet. | Skillet mellom mobil- og webflyt samt SQL-aggregeringer. |
+| Node | Status | Kundens faktiske svar / sitat | Valgt gren / konsekvens for design |
+| :--- | :--- | :--- | :--- |
+| **S0** | | *(fylles ut)* | |
+| **F1** | | *(fylles ut)* | |
+| **F2 / F2b** | | *(fylles ut)* | |
+| **K1** | | *(fylles ut)* | |
+| **K2a / K2b** | | *(fylles ut)* | |
+| **L1** | | *(fylles ut)* | |
+| **L2** | | *(fylles ut)* | |
+| **P (v2)** | | *(fylles ut hvis relevant)* | |
+| **Z** | | *(fylles ut)* | |
 
----
-
-## 4. Kort åpning (sjekk at vi har forstått situasjonen riktig)
-
-> *«Hei og takk for at dere tar dere tid. Jeg heter Willads og representerer NordicBit Consulting. Slik vi har forstått utgangspunktet, har driftsavdelingen deres 45 ansatte fordelt på tre geografiske områder, og i dag håndteres tekniske avvik med regneark, e-post og manuell kommunikasjon. Det skaper utfordringer med dobbeltregistrering, manglende oversikt over prioriterte avvik, uklar ansvarsfordeling, manglende historikk og tidkrevende rapportering. Stemmer dette bildet, eller er det noe dere vil nyansere?»*
-
----
-
-## 5. Spørsmålsguide (tilpasset Bane NOR)
-
-Spørsmål merket **`[MÅ]`** dekker kjernebehovene dersom møtet varer 10 minutter. Bruk øvrige spørsmål og oppfølgingsspørsmål ut fra svarene kunden gir — unngå å foreslå løsningen i selve spørsmålet.
-
-### A. Dagens prosess og største smertepunkter
-1. **`[MÅ]`** *Kan dere beskrive kort hva som skjer i dag fra en medarbeider oppdager et teknisk avvik ute i felt til det er utbedret og avsluttet?*
-2. **`[MÅ]`** *Hvilken av dagens utfordringer koster dere mest tid eller gir størst driftsrisiko i dag?*
-   - *Oppfølging:* Hvordan oppdager og håndterer dere i dag at samme avvik blir meldt inn flere ganger?
-
-### B. Brukere, roller og tilgangsstyring
-3. **`[MÅ]`** *Hvem er involvert i prosessen fra et avvik oppdages til det er lukket og rapportert, og hva skal de ulike rollene kunne gjøre — og ikke gjøre?*
-   - *Oppfølging (hvis kunden bekrefter felttekniker, driftskoordinator og leder):* Skal en felttekniker se og kunne registrere avvik på tvers av alle tre områder (f.eks. ved midlertidig bistand og for å unngå dobbeltregistrering), eller kun innenfor eget område?
-   - *Oppfølging:* Hvem har ansvar for å sette prioritet, tildele ansvarlig og godkjenne at et avvik kan lukkes?
-
-### C. Data, statusflyt, historikk og eskalering
-4. **`[MÅ]`** *Hvilke opplysninger må alltid registreres ved et nytt teknisk avvik, og hvordan kategoriserer, prioriterer og følger dere status på avvik i dag?*
-   - *Oppfølging:* Hvordan registrerer dere lokasjon innenfor de tre områdene i dag (faste lokasjoner/strekninger eller fritekst)?
-   - *Oppfølging:* Hva skjer hvis et lukket avvik viser seg å ikke være løst — skal det kunne gjenåpnes, eller registreres på nytt?
-5. *Hva skjer i dag når et avvik er kritisk for sikkerhet eller drift, eller blir liggende for lenge uten oppfølging? Finnes det faste frister eller eskaleringsrutiner, og hvem skal varsles?*
-6. *Når status, prioritet eller ansvarlig endres underveis — hvilken historikk trenger dere å kunne spore i ettertid?*
-
-### D. Arbeidssituasjon i felt vs. kontor og rapportering
-7. *Hvordan er arbeidshverdagen for dem som registrerer avvik ute langs sporet (f.eks. tidspress, behov for enkel registrering, dokumentasjon/bilder eller varierende mobildekning i tunneler og fjellstrekninger)?*
-8. *Hvilke oversikter, søke-/filtreringsbehov og nøkkeltall trenger driftskoordinator og leder for å styre ressursene og rapportere fremdrift?*
-
-### E. Sikkerhet og personvern
-9. **`[MÅ]`** *Siden Bane NOR forvalter samfunnskritisk infrastruktur: hvilke krav stiller dere til innlogging, tilgangskontroll, sporbarhet og håndtering av opplysninger?*
-   - *Oppfølging:* Hvem skal eventuelt kunne slette eller arkivere et avvik, og hva må alltid bevares av hensyn til sporbarhet?
-
-### F. Prioritering og forventninger til leveransen
-10. **`[MÅ]`** *Hvis første versjon av RailTrack bare skal løse tre ting skikkelig godt til demonstrasjonen på torsdag, hvilke tre gir størst verdi for dere?*
-    - *Oppfølging:* Hva forventer dere å se allerede i oppfølgingsmøtet på onsdag, og hva vil gjøre dere trygge på å velge vår løsning på torsdag?
-
----
-
-## 6. Møtenotater og referat (fylles ut under / rett etter møtet)
-
-> **Sporbarhet:** Skill tydelig mellom **hva kunden faktisk sa** og **egne forslag/antakelser**.
-
-### Behovskartlegging (speiler kundemøtemalen Del B)
-- **Dagens prosess og utfordringer (`D1`):** *(fylles ut)*
-- **Mål, brukergrupper og roller (`D3`):** *(fylles ut)*
-- **Viktigste funksjoner & topp 3 prioriteringer:** *(fylles ut)*
-- **Data, lokasjoner, status, prioritet, historikk og eskalering (`D2`, `D4`, `D5`):** *(fylles ut)*
-- **Tekniske rammer, feltbruk (dekning/enkelhet) og nøkkeltall (`D6`):** *(fylles ut)*
-- **Sikkerhet, personvern og sletting/arkivering:** *(fylles ut)*
-
-### Beslutninger, avgrensninger og uavklarte spørsmål
+### Beslutninger, avgrensninger og uavklarte spørsmål (speiler kundemøtemalen Del B)
 | Avklaring | Beslutning / notat |
 | :--- | :--- |
-| **Beslutninger og avgrensninger** | *(fylles ut)* |
-| **Uavklarte spørsmål / risiko** | *(fylles ut)* |
+| **Avtalte prioriteringer (topp 3)** | *(fylles ut)* |
+| **Avgrensninger (parkert i `P` / v2)** | *(fylles ut)* |
+| **Uavklarte spørsmål / antakelser** | *(fylles ut)* |
 | **Forventninger til oppfølgingsmøtet (ons 2.12)** | *(fylles ut)* |
 
 ---
 
-## 7. Utledede forretningsbehov (`BR-*`)
+## 6. Utledede forretningsbehov (`BR-*`)
 
-*Fylles ut umiddelbart etter kundemøte 1 og brukes som sporbarhetsgrunnlag for `docs/02-kravspesifikasjon.md`. Kildekolonnen skal inneholde konkret sitat eller henvisning til referatet over.*
+*Utledes umiddelbart etter kundemøte 1 og brukes som sporbarhetsgrunnlag for `docs/02-kravspesifikasjon.md`. Kildekolonnen skal peke direkte på node (`S0`, `F1`–`Z`) og konkret sitat fra tabellen over.*
 
-| ID | Forretningsbehov | Kilde / sitat fra kundemøtet | Foreløpig MoSCoW |
+| ID | Forretningsbehov | Kilde / sitat (node) | Foreløpig MoSCoW |
 | :--- | :--- | :--- | :--- |
 | **BR-1** | *(Utledes etter kundemøte 1)* | | |
