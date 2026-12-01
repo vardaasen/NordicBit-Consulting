@@ -442,5 +442,11 @@ class RailTrackIntegrationTest {
                 .isInstanceOf(DataAccessException.class);
         assertThatThrownBy(() -> jdbc.sql("DELETE FROM avvik_historikk WHERE historikk_id = 1").update())
                 .isInstanceOf(DataAccessException.class);
+
+        // 4. Alle Vaadin-layout- og view-klasser har eksplisitt sikkerhetsannotasjon (Vaadin 25 parent-layout-sjekk)
+        assertThat(no.nordicbit.railtrack.web.MainLayout.class.isAnnotationPresent(jakarta.annotation.security.PermitAll.class)).isTrue();
+        assertThat(no.nordicbit.railtrack.web.AvvikOversiktView.class.isAnnotationPresent(jakarta.annotation.security.PermitAll.class)).isTrue();
+        assertThat(no.nordicbit.railtrack.web.LedelseDashboardView.class.isAnnotationPresent(jakarta.annotation.security.RolesAllowed.class)).isTrue();
+        assertThat(no.nordicbit.railtrack.web.LoginView.class.isAnnotationPresent(com.vaadin.flow.server.auth.AnonymousAllowed.class)).isTrue();
     }
 }
