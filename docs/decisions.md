@@ -71,3 +71,47 @@ Vi legger åtte rensede, RailTrack-tilpassede skills i `.agents/skills/` (`domai
 - Alle tre tilgjengelige agent-harnesser (`agy`, `claude`, `copilot`) deler én kilde til sannhet (`AGENTS.md`, `CONTEXT.md` og `.agents/skills/`) uten absolutte maskinstier.
 - Kritiske milepæler gjennomgår uavhengig to-akset revisjon (Standarder vs. Krav/Spec) uten delt samtalehistorikk.
 - All vesentlig KI-bruk og revisjon spores løpende i [`docs/ki-logg.md`](./ki-logg.md) og [`docs/progress.md`](./progress.md).
+
+---
+
+## ADR-004: Teknologivalg — Java 25, Spring Boot 4.1.1, Vaadin 25, Mobil-PWA og PostgreSQL
+
+### Status
+Akseptert (2026-12-01)
+
+### Problem
+Etter kundemøte 1 og prosjektvedlegget skal RailTrack levere en sikker, sterkt typet og vedlikeholdbar løsning med felles database, REST API, webgrensesnitt for administrasjon/ledelse og mobiltilpasset applikasjon for feltbruk — innenfor en stram 3-dagers solo-sprint.
+
+### Alternativer
+- **Node.js / Python FastAPI + SQLite + ren HTML/JS:** Lav oppsettsterskel, men SQLite har svak dynamisk typing (*type affinity*) som ikke håndhever strenge datatyper slik enterprise-systemer krever, og utvikleren har sterkere erfaring i Java/Vaadin.
+- **Spring Boot 4.2.0 (helt ny november-utgivelse):** Siste versjon, men ikke verifisert i lokal Maven-cache mot Vaadin 25.2.8.
+- **Java 25 (Temurin OpenJDK 27) + Spring Boot 4.1.1 + Vaadin 25.2.8 (Web) + selvstendig Mobil-PWA (`/felt/`) over `/api/*` + PostgreSQL 17 (Flyway + Testcontainers):** Sterk typing i både kode og database, produksjonslik arkitektur som matcher Bane NOR, bevist kompatibilitet i lokal cache, og fullverdig REST API (HTTP/JSON) mellom mobilklient og backend.
+
+### Valg
+Vi velger **Java 25 + Spring Boot 4.1.1 + Vaadin 25.2.8 + Mobil-PWA (`/felt/`) + PostgreSQL 17** med Flyway-migreringer, parameterisert SQL (`JdbcClient`) og Testcontainers for integrasjonstesting. Sekundær stack i parallell velges bevisst bort for å beskytte kvalitet og leveransetid.
+
+### Konsekvens
+- Ekte, strenge datatyper (`BIGINT`, `VARCHAR`, `BOOLEAN`, `TIMESTAMPTZ`, `CHECK`, `FOREIGN KEY`) i hele databaselaget — ingen SQLite-kompromisser.
+- Mobil-PWA-en kaller Spring Boots REST API (`/api/*`) direkte over HTTP/JSON, slik at flerlags klient-server-arkitektur demonstreres tydelig ved siden av Vaadin-webapplikasjonen.
+- Krever Docker (Docker Compose) for lokal PostgreSQL-oppstart og Testcontainers-kjøring; dokumenteres med én-linjes oppstart i `README.md`.
+
+---
+
+## ADR-005: Normalisert datamodell i 3NF (6 tabeller) med område knyttet til avvik
+
+### Status
+Akseptert (2026-12-01)
+
+### Problem
+Prosjektvedlegget fastslår at fagpersonell arbeider på tvers av Område 1, 2 og 3, og at seks faggrupper skal samarbeide på samme avvik uten å opprette egne dupliserte registreringer, samtidig som all endringshistorikk må bevares.
+
+### Alternativer
+- **Flat 4-tabellsmodell (brukere, lokasjoner, avvik, historikk) med kommentar-tekstfelt på avvik:** Enklere, men blander ulike fagvurderinger (teknisk tiltak, geologisk risiko, kvalitetskontroll) i én ustrukturert tekstkolonne.
+- **Normalisert 6-tabellsmodell i 3NF (`omrader`, `kategorier`, `brukere`, `avvik`, `faglige_vurderinger`, `avvik_historikk`):** Tydelig skille mellom kjerneavvik, tverrfaglige vurderinger (1:N) og uforanderlig endringshistorikk (1:N), samt `omrade_id` som fremmednøkkel på `avvik` (ikke på `brukere`).
+
+### Valg
+Vi velger den **normaliserte 6-tabellsmodellen i 3NF** i PostgreSQL, uten transitivt avhengig rang-kolonne (prioritetssortering skjer deterministisk via `CASE` i SQL), med myk arkivering (`arkivert = TRUE`) + `ON DELETE RESTRICT` for uforanderlig historikk, og `vedlegg_ref` klargjort for fremtidig bildeopplasting (v2).
+
+### Konsekvens
+- Ingen dataduplisering eller oppdateringsanomalier på områder, kategorier eller brukere.
+- Alle seks faggrupper kan dokumentere sine vurderinger strukturert på samme avvik, og all historikk bevares uforanderlig.

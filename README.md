@@ -26,9 +26,9 @@ Strukturen i repositoriet speiler de ti leveransepunktene i oppgavebeskrivelsen:
 | Leveranse | Plassering | Status |
 | :--- | :--- | :--- |
 | Prosjektdokumentasjon (organisering, roller, fremdrift) | [`docs/00-prosjektorganisering.md`](./docs/00-prosjektorganisering.md) & [`docs/progress.md`](./docs/progress.md) | Etablert |
-| Kundedokumentasjon (forberedelse & referater) | [`docs/01-kundemote.md`](./docs/01-kundemote.md) | Klar for kundemøte 1 |
-| Kravspesifikasjon (MoSCoW & akseptansekriterier) | `docs/02-kravspesifikasjon.md` *(opprettes etter kundemøte 1)* | Planlagt |
-| Systemdokumentasjon (arkitektur, teknologivalg, sikkerhet) | `docs/03-systemdokumentasjon.md` *(opprettes etter kundemøte 1)* | Planlagt |
+| Kundedokumentasjon (referat, Hasse-diagram & `BR-*`) | [`docs/01-kundemote.md`](./docs/01-kundemote.md) | Møte 1 ferdig |
+| Kravspesifikasjon (MoSCoW, `FR`/`NFR` & `BH-*`) | [`docs/02-kravspesifikasjon.md`](./docs/02-kravspesifikasjon.md) | Ferdig (v1.0) |
+| Systemdokumentasjon (arkitektur, ER-modell, RBAC, UU) | [`docs/03-systemdokumentasjon.md`](./docs/03-systemdokumentasjon.md) | Ferdig (v1.0) |
 | API-dokumentasjon (endepunkter & feilhåndtering) | `docs/04-api-dokumentasjon.md` *(opprettes ved API-design)* | Planlagt |
 | Oppfølgingsmøte & endringshåndtering | `docs/05-oppfolgingsmote.md` *(opprettes onsdag 2. des.)* | Planlagt |
 | Testdokumentasjon (testtilfeller & resultater) | `docs/06-testdokumentasjon.md` *(opprettes ved utvikling/test)* | Planlagt |

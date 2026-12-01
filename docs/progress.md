@@ -4,14 +4,75 @@ Sporer leveransen for **NordicBit Consulting — RailTrack (Bane NOR)** løpende
 
 ---
 
+## Fremdriftskart (Hasse-diagram — leses nedenfra og opp)
+
+Kun direkte avhengigheter er tegnet inn. Noder på samme nivå er uavhengige og kan tas i valgfri rekkefølge.
+- **Grønn (`✓`)** = Ferdig
+- **Blå (`▶`)** = På fronten nå (klar / aktiv)
+- **Hvit** = Avventer underliggende leveranse
+
+```mermaid
+flowchart BT
+    Org["✓ Prosjektorganisering og metode"]
+    Mote1["✓ Kundemøte 1 og domenespråk"]
+
+    Krav["✓ Kravspesifikasjon (MoSCoW)"]
+    Design["✓ Arkitektur, teknologivalg og datamodell"]
+
+    DB["▶ Relasjonsdatabase (PostgreSQL) og testdata"]
+    Profil["▶ Bane NOR fargeprofil og design"]
+
+    API["REST API, forretningslogikk og tilgangsstyring"]
+
+    Web["Webapplikasjon (Vaadin)"]
+    Mobil["Mobilapplikasjon (PWA for felt)"]
+    Tester["Automatiske API- og databasetester"]
+
+    Mote2["Oppfølgingsmøte onsdag og endringshåndtering"]
+    Sluttest["Sluttesting, sikkerhet og testprotokoll"]
+    Pitch["Salgspitch, live demo og sluttleveranse"]
+
+    Org --- Mote1
+    Mote1 --- Krav
+    Mote1 --- Design
+
+    Design --- DB
+    Krav --- Profil
+    Krav --- API
+    DB --- API
+
+    API --- Web
+    Profil --- Web
+    API --- Mobil
+    Profil --- Mobil
+    API --- Tester
+
+    Web --- Mote2
+    Mobil --- Mote2
+    Tester --- Mote2
+
+    Mote2 --- Sluttest
+    Sluttest --- Pitch
+
+    classDef done fill:#E6F4EA,stroke:#137333,color:#0D652D,stroke-width:2px;
+    classDef front fill:#E8F2FC,stroke:#005EB8,color:#142B49,stroke-width:2px;
+    classDef todo fill:#FFFFFF,stroke:#9AA0A6,color:#202B38;
+
+    class Org,Mote1,Krav,Design done;
+    class DB,Profil front;
+    class API,Web,Mobil,Tester,Mote2,Sluttest,Pitch todo;
+```
+
+---
+
 ## Statusoversikt mot prosjektleveranser
 
 | Leveranse (oppgave side 35) | Innhold | Plassering | Status |
 | :--- | :--- | :--- | :--- |
 | Prosjektdokumentasjon | Organisering, ansvarsfordeling, fremdrift, rutiner | `docs/00-prosjektorganisering.md`, `docs/progress.md` | Etablert |
-| Kundedokumentasjon | Spørsmålsguide + referat fra kundemøte 1 og 2 | `docs/01-kundemote.md`, `docs/05-oppfolgingsmote.md` | Klar for møte 1 |
-| Kravspesifikasjon | Prioriterte krav (MoSCoW) og akseptansekriterier | `docs/02-kravspesifikasjon.md` | Avventer møte 1 |
-| Systemdokumentasjon | Arkitektur, teknologivalg, sikkerhet og UU | `docs/03-systemdokumentasjon.md` | Avventer møte 1 |
+| Kundedokumentasjon | Spørsmålsguide + referat fra kundemøte 1 og 2 | `docs/01-kundemote.md`, `docs/05-oppfolgingsmote.md` | Møte 1 ferdig (`BR-1`–`BR-8`) |
+| Kravspesifikasjon | Prioriterte krav (MoSCoW) og akseptansekriterier | `docs/02-kravspesifikasjon.md` | Ferdig (v1.0) |
+| Systemdokumentasjon | Arkitektur, teknologivalg, ER-modell, sikkerhet og UU | `docs/03-systemdokumentasjon.md` | Ferdig (v1.0) |
 | Database | ER-diagram, SQL-skript og fiktive testdata | `database/` | Planlagt |
 | API-dokumentasjon | Endepunkter, payloads og feilhåndtering | `docs/04-api-dokumentasjon.md` | Planlagt |
 | Kildekode | Backend/API, Web og Mobil/App | `backend/`, `web/`, `app/` | Planlagt |
@@ -63,10 +124,13 @@ Sporer leveransen for **NordicBit Consulting — RailTrack (Bane NOR)** løpende
 ### 2026-12-01 (Tirsdag — Samlingsdag 2)
 - **06:21** — Gjennomførte miljø-preflight lokalt (`Node v24.22.3`, `SQLite 3.54.0`, `Python 3.15.2` + `uv`). Bekreftet Issue `#1` flyttet til `Ferdig` på Project #6 og byttet git `origin` fra HTTPS til SSH.
 - **07:04** — Gjennomførte multiagent-sparring (`agy`, `claude`, `copilot`, `KI-004`) om RailTrack som operativt triageringssystem og harmoneringskonflikten mellom felttekniker, driftskoordinator og leder. Oppdaterte `docs/01-kundemote.md` med visuelt Mermaid-beslutningskart (`S1`–`S7`), 7 skarpe alternativ-spørsmål og stegvis beslutningslogg, samt ryddet kolonneoverskrift i `docs/refleksjonslogg.md`.
+- **11:26** — Gjennomførte **Kundemøte 1** med Bane NOR og mottok prosjektvedlegg (`BaneNOR RailTrack FSV.pdf`, `BaneNOR fargeprofil.pdf`). Dokumenterte referat, fargekodet etter-møtet Hasse-diagram og `BR-1`–`BR-8` i `docs/01-kundemote.md`, samt synkroniserte alle 6 roller og Område 1–3 i `CONTEXT.md`.
+- **13:39** — Fullførte kravspesifikasjon (`docs/02-kravspesifikasjon.md`: `FR-1`–`FR-12`, `NFR-1`–`NFR-6`, `BH-01`–`BH-06`) og systemdokumentasjon (`docs/03-systemdokumentasjon.md`: arkitektur, normalisert 6-tabells ER-modell i 3NF, RBAC-matrise, Big O/datastrukturer og WCAG AA-kontrast for Bane NORs fargeprofil). Registrerte `ADR-004` (Java 25/Temurin JDK 27 + Spring Boot 4.1.1 + Vaadin 25.2.8 + Mobil-PWA + PostgreSQL 17, verifisert lokal `~/.m2`-cache og Docker 29) og `ADR-005` (3NF-datamodell).
+- **13:44** — Gjennomførte **Checkpoint 2** (uavhengig skrivebeskyttet `claude`, `KI-005`): `PASS WITH MINOR FIXES`. Rettet samtlige funn før koding: fjernet transitiv `alvorlighet_rang` for ekte 3NF, løste `FR-10`/`FR-7`-konflikt med myk arkivering (`arkivert = TRUE`) + `ON DELETE RESTRICT`, rettet `_Avoid_`-lekkasjer, la til `Kilde` i NFR, forenklet til én felles Spring Security-sesjon og enkel SQL-duplikatsjekk for realistisk solo-MVP til onsdag.
 
 ---
 
 ## Neste steg
-1. Gjennomføre **Kundemøte 1** steg for steg langs beslutningskartet (`S0`–`S7`) i [`docs/01-kundemote.md`](./01-kundemote.md) og logge hvert svar.
-2. Synkronisere `CONTEXT.md`, utlede `BR-*`, og utarbeide prioritert kravspesifikasjon (`docs/02-kravspesifikasjon.md`), teknologivalg (`ADR`) og ER-datamodell (`docs/03-systemdokumentasjon.md`) + Checkpoint 2.
-3. Bygge vertikal MVP (database, REST API + auth/RBAC, Web og Mobil/PWA) klar for oppfølgingsmøtet onsdag 2. desember.
+1. Gjennomføre **Checkpoint 2** (uavhengig `claude`-revisjon av kravspesifikasjon, ER-modell og ADR-er), committe og flytte `#2` og `#3` på Project #6.
+2. Starte OrbStack/Docker, sette opp Spring Boot 4.1.1 + Vaadin 25.2.8 + Docker Compose (PostgreSQL 17) + Flyway-skjema og fiktive seed-data (`#4`).
+3. Implementere REST API (`/api/*`), BCrypt/RBAC, duplikatsjekk, faglige vurderinger og historikk (`#5`) + Vaadin Web (`#6`) + Mobil-PWA `/felt/` (`#7`) + JUnit 5/Testcontainers-tester (`#9`) klar for demo i oppfølgingsmøtet i morgen onsdag.

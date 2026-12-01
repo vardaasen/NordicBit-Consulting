@@ -67,7 +67,7 @@ For å unngå både koordineringsstøy og *alignment bias* (at en agent bekrefte
 | Sjekkpunkt | Tidspunkt | Omfang | Revisor | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Checkpoint 1** | Mandag 30.11 (før kundemøte 1) | Domeneordliste (`CONTEXT.md`), organisering (`00`), kundemøteforberedelse (`01`) og sikkerhet i offentlig repo | Uavhengig `claude` (skrivebeskyttet, null delt historikk) | Gjennomført (`PASS WITH MINOR FIXES` → harde og prioriterte funn utbedret; re-verifisert før commit) |
-| **Checkpoint 2** | Mandag 30.11 (etter kundemøte 1) | Referat/`BR-*`, MoSCoW-kravspesifikasjon (`02`), systemarkitektur og ER-datamodell (`03`) | Uavhengig `claude` / `copilot` | Planlagt |
+| **Checkpoint 2** | Tirsdag 01.12 (etter kundemøte 1) | Referat/`BR-*`, MoSCoW-kravspesifikasjon (`02`), systemarkitektur, ER-datamodell (`03`) og `ADR-004`/`005` | Uavhengig `claude` (skrivebeskyttet, null delt historikk) | Gjennomført (`PASS WITH MINOR FIXES` → 3NF, arkivering/historikk, `_Avoid_` og forenklet solo-auth utbedret før koding) |
 | **Checkpoint 3** | Tirsdag 1.12 / Onsdag 2.12 | Kjørende MVP, REST API, SQL-skjema, tilgangskontroll, endringshåndtering (`05`) og testdekning | Uavhengig `claude` (`two-axis-review` + testrevisjon) | Planlagt |
 | **Checkpoint 4** | Torsdag 3.12 (før salgspitch) | Komplett slutt-kontroll av kode, sikkerhet (`public-repo-security`), testdokumentasjon (`06`), `README.md` og salgspitch | Uavhengig `claude` + `copilot` | Planlagt |
 

@@ -1,53 +1,49 @@
 # Kundemøte 1: Behovskartlegging — Bane NOR (RailTrack)
 
-**Oppdragsgiver:** Bane NOR *(fiktiv driftsavdeling, 45 ansatte fordelt på 3 geografiske områder)*  
+**Oppdragsgiver:** Bane NOR *(fiktiv driftsavdeling, 45 ansatte på tvers av Område 1, Område 2 og Område 3)*  
 **Konsulentselskap:** NordicBit Consulting  
 **Deltakere (konsulent):** Willads Storm-Ritter  
-**Deltakere (kunde):** *(Navn og rolle fylles ut ved møtestart)*  
-**Dato:** 1. desember 2026 *(flyttet fra 30. november — se `AVV-004`)*  
-**Planlagt varighet:** 10–15 minutter  
-**Status:** Forberedt med Hasse-diagram for beslutningsavhengigheter (`poset`) etter multiagent-revisjon (`KI-004`) — klar for gjennomføring
+**Deltakere (kunde):** Kunde (Bane NOR — simulert av faglærer)  
+**Dato:** 1. desember 2026 kl. 11:05–11:26 *(flyttet fra 30. november — se `AVV-004`)*  
+**Kilder:** Muntlig kundemøte (rånotater i lokal `backlog/log-kundemote-1.json`) + utleverte prosjektvedlegg (`BaneNOR RailTrack FSV.pdf`, `BaneNOR fargeprofil.pdf`)  
+**Status:** Gjennomført og dokumentert — oppsummering sendt til kunde for bekreftelse
 
 ---
 
-## 1. Forretningsforståelse: Operativt triageringssystem
+## 1. Forretningsforståelse: Operativt triageringssystem på tvers av skift og fag
 
-Utgangspunktet i Bane NOR-oppdraget er et **operativt triageringssystem for tekniske avvik**:
-
-`Oppdagelse i felt` → `Triagering (vurdere, hindre duplikat, prioritere, tildele)` → `Utbedring og lukking (status + historikk)` → `Styringsoversikt (nøkkeltall)`
-
-Kjerneproblemet er en **harmoneringskonflikt mellom tre roller med ulike hverdager**:
-- **Felttekniker** vil registrere på under 30 sekunder med minst mulig friksjon, og se om feilen allerede er meldt.
-- **Driftskoordinator** vil ha strukturerte data (område, lokasjon, kategori, prioritet, ansvarlig) for å fordele uten telefonrunder.
-- **Leder** vil ha sammenlignbare nøkkeltall på tvers av alle tre områdene uten manuell sammenstilling.
+Kundemøtet og prosjektvedlegget bekreftet at RailTrack skal løse et **operativt triagerings- og samarbeidsproblem**:
+- I dag havner alle tekniske avvik som **fritekst i én felles, åpen Outlook e-postpool** uten struktur på område, sted eller kategori.
+- Forskjellige **skift i felt** registrerer samme avvik flere ganger fordi det ikke finnes noe felles avviksregister eller varsling om mulige duplikater.
+- **Seks faggrupper** samarbeider om samme avvik på tvers av **Område 1, 2 og 3** (*Felttekniker, Feltingeniør, Geolog, Kvalitetsingeniør, Driftskoordinator og Ledelse*). Område knyttes til selve avviket, ikke låses til brukeren.
+- I dag finnes det **ingen mulighet for prioritering** og **ingen samlet oversikt for ledelsen**.
 
 ---
 
-## 2. Beslutningskart som Hasse-diagram (delvis ordning)
+## 2. Oppdatert Hasse-diagram etter avklaring (før → etter møtet)
 
-Et kundemøte følger ikke en fast lineær sjekkliste. Vi modellerer derfor spørsmålene som et **Hasse-diagram** (leses nedenfra og opp, kun direkte avhengigheter):
-- **Noder på samme nivå** (`F1`, `F2`, `K1`, `L1`) er **uavhengige** og tas i den rekkefølgen kunden naturlig løfter temaene.
-- **Kanter** viser **direkte forutsetninger** (`F2 < F2b`, `K1 < K2a/K2b`, `K1, L1 < L2`), slik at oppfølgingsspørsmål kun åpnes når undernoden krever det.
-- **Toppelementet (`Z`)** samler de avklarte grenene — eller nås direkte ved 10-minutters tidsvakt.
+Fargekoding etter gjennomført kundemøte og vedlegg:
+- **Grønn (`✓`)** = Avklart i møtet og/eller prosjektvedlegget (`BaneNOR RailTrack FSV.pdf`)
+- **Grå (`–`)** = Utelukket/lukket gren
+- **Gul (`?`)** = Åpen detalj som tas med til avklaring i oppfølgingsmøtet onsdag 2. desember (jf. vedlegget §6)
 
 ```mermaid
 flowchart BT
-    S0["Nivå 0 — S0: Situasjonsbilde (30 sek) + største smerte og dagens flyt"]
+    S0["✓ N0 — S0: Åpen Outlook-pool, fritekst, duplikater på tvers av skift, 6 faggrupper"]
 
-    F1["Nivå 1 — F1: Felt: duplikater og minimumsfelt"]
-    F2["Nivå 1 — F2: Kodeverk på tvers av 3 områder"]
-    K1["Nivå 1 — K1: Eierskap til prioritet og tildeling"]
-    L1["Nivå 1 — L1: Leders 2-3 nøkkeltall"]
+    F1["✓ N1 — F1: Felles arbeidsflate + varsel om mulige duplikater på tvers av skift"]
+    F2["✓ N1 — F2: Område 1-3 på avvik (ikke bruker), sted, kategori, alvorlighetsgrad"]
+    K1["✓ N1 — K1: Driftskoordinator fordeler/prioriterer på tvers av områder; 6 roller"]
+    L1["✓ N1 — L1: Ledelsen får samlet status, kritiske avvik og nøkkeltall (fra ingen oversikt)"]
 
-    F2b["Nivå 2 — F2b: Mandat for felles standard (ved lokale lister)"]
-    K2a["Nivå 2 — K2a: Godkjenning av lukking (hvis koordinator låser)"]
-    K2b["Nivå 2 — K2b: Eskalering og historikk (hvis felt setter selv)"]
-    L2["Nivå 2 — L2: Tilgang, sporbarhet og sletting/arkivering"]
+    F2b["– N2 — F2b: Lukket (felles struktur fastsatt i vedlegg)"]
+    K2a["✓/? N2 — K2a: Kvalitetskontroll + lukking (Koordinator / Feltingeniør — bekreftes ons)"]
+    K2b["– N2 — K2b: Lukket via K1 (koordinator triagerer; historikk uansett påkrevd)"]
+    L2["? N2 — L2: Skjerming av sensitive data, endring av alvorlighetsgrad og sletteregel (ons)"]
 
-    Z["Nivå 3 — Z: Topp 3 for v1 (MoSCoW) + forventning onsdag"]
+    Z["✓ N3 — Z: Enkel, strukturert v1-prototype som erstatter Outlook-poolen + Bane NOR fargeprofil"]
 
-    P(["Sideelement — P: v2-parkering (foto / lyd / GPS / offline)"])
-    T{{"Tidsvakt 10 min -> gå direkte til Z"}}
+    P(["Side — P: Vedlegg/bilder og avansert varsling (modell klar for v2)"])
 
     S0 --- F1
     S0 --- F2
@@ -66,69 +62,54 @@ flowchart BT
     K2b --- Z
     L2 --- Z
 
-    T -.-> Z
+    classDef done fill:#E6F4EA,stroke:#137333,color:#0D652D,stroke-width:2px;
+    classDef skip fill:#F1F3F4,stroke:#9AA0A6,color:#5F6368,stroke-dasharray: 4 4;
+    classDef open fill:#FEF7E0,stroke:#B06000,color:#7A4100,stroke-width:2px;
+    classDef side fill:#E8F2FC,stroke:#005EB8,color:#142B49;
+
+    class S0,F1,F2,K1,L1,Z done;
+    class F2b,K2b skip;
+    class K2a,L2 open;
+    class P side;
 ```
 
 ---
 
-## 3. Kort åpning (`S0` — 1 min)
+## 3. Referat og beslutningslogg (skiller bekreftede behov fra antakelser)
 
-> *«Hei, jeg heter Willads fra NordicBit Consulting. Slik vi forstår utgangspunktet, har driftsavdelingen 45 ansatte på tre geografiske områder som i dag melder og følger opp tekniske avvik via regneark, e-post og manuell kontakt. Det gir dobbeltregistreringer, uklart ansvar, manglende historikk og tung rapportering. Før vi går i detaljer: hva er den største smerten i hverdagen i dag, og hvordan går et typisk avvik fra det oppdages i felt til det er avsluttet?»*
-
----
-
-## 4. Spørsmålsbank per node (velges dynamisk fra Hub)
-
-*Hopp over noder kunden allerede svarte på i `S0`. Ikke introduser foto, lydopptak, kart/GPS eller full offline-synk selv — parker dem i `P` kun hvis kunden tar dem opp.*
-
-| Node | Tema | Spørsmål (med konkrete alternativer) | Ekte forgrening / konsekvens |
+| Node | Status | Kundens faktiske svar / vedlegg | Konsekvens for krav og datamodell |
 | :--- | :--- | :--- | :--- |
-| **F1** | **Felt & duplikater** | *Oppstår dobbeltregistreringer fordi teknikerne ikke ser hva andre allerede har meldt inn? Og hva er absolutt minimum en felttekniker må registrere ute på linjen for at koordinatoren skal slippe å ringe tilbake?* | Avklarer innsyn på tvers av områder (`D1`) og obligatoriske felt (`NOT NULL`). |
-| **F2** | **Kodeverk (3 områder)** | *Har de tre geografiske områdene egne lister for lokasjoner og kategorier i dag, eller bruker hele avdelingen samme inndeling — eventuelt fritekst?* | **Ja** → normaliserte oppslagstabeller. **Nei** → gå til `F2b`. |
-| **F2b** | **Eierskap til standard** | *Hvis områdene bruker ulike begreper i dag — hvem har mandat til å fastsette én felles liste så ledelsen får sammenlignbare tall?* | Avklarer harmoneringsmandat og evt. administrasjonsbehov (`D2`). |
-| **K1** | **Eierskap til prioritet** | *Setter feltteknikeren prioriteten selv, foreslår hen bare et nivå, eller er det alltid driftskoordinatoren som bestemmer prioritet og tildeler ansvarlig?* | **Koordinator låser** → gå til kort `K2a`. **Felt setter selv** → gå til `K2b`. |
-| **K2a** | **Godkjenning av lukking** | *Siden koordinator styrer prioriteringen — må koordinator også godkjenne før et avvik lukkes, eller kan felttekniker lukke direkte?* | Avklarer statusflyt (`Utbedret → Lukket` vs. direkte `Lukket`) og gjenåpning (`D4`). |
-| **K2b** | **Eskalering & historikk** | *Når felt setter prioritet selv — hvilke endringer må alltid spores i historikken, og hva skjer når et kritisk avvik blir liggende for lenge uten oppfølging?* | Avklarer uforanderlig `Historikk` (1:N) og eskaleringsbehov (`D5`). |
-| **L1** | **Leders nøkkeltall** | *Når lederen henter ut oversikt — sammenligner dere først og fremst de tre områdene mot hverandre (f.eks. åpne/kritiske per område), eller ser dere på utvikling over tid?* | Avklarer eksakte SQL-aggregeringer og visning i web (`D6`). |
-| **L2** | **Tilgang & sletting** | *Er det opplysninger eller handlinger dere er ekstra strenge på hvem som får se eller endre — og hvem skal eventuelt kunne slette eller arkivere et avvik?* | Avklarer RBAC-grenser og slette-/arkiveringsregel (`D3`/`D5`). |
-| **Z** | **Topp 3 & avslutning** | *Hvis første versjon bare skulle løse **tre ting** skikkelig godt til torsdag — hvilke tre gir størst verdi? Og hva forventer dere å se i oppfølgingsmøtet på onsdag?* | Låser MoSCoW-prioritering og akseptanse for onsdag/torsdag. |
+| **S0** | Dekket | Alt ligger i Outlook e-postpool og regneark; kommunikasjon er manuell. Forskjellige skift i felt dobbeltregistrerer avvik. 6 faggrupper samarbeider (felttekniker, feltingeniør, geolog, kvalitetsingeniør, driftskoordinator, ledelse). Ingen prioritering i dag. | Én felles database og arbeidsflate som erstatter Outlook-poolen; felles avvik på tvers av alle faggrupper. |
+| **F1** | Dekket | Bekreftet: alle avvik ligger åpent i samme Outlook-pool uten oversikt på tvers av skift. Vedlegg §5 krever varsling om mulige duplikater. | Felles avviksliste synlig på tvers av skift/områder + automatisk duplikatsjekk ved registrering. |
+| **F2** | Dekket | I dag kun fritekst uten faste felter for område, sted eller kategori. Vedlegg §1 & §5 fastsetter **Område 1, 2 og 3** knyttet til avviket (ikke låst til bruker), samt sted, kategori, beskrivelse, alvorlighetsgrad og status. | Normaliserte tabeller for `omrader` og `kategorier`; fremmednøkkel `omrade_id` på `avvik` (ikke låst på `brukere`). |
+| **F2b** | Lukket | Felles standard fastsatt gjennom prosjektvedlegget. | Ikke nødvendig med eget harmoneringsmøte i v1. |
+| **K1** | Dekket | Driftskoordinator tildeler oppgaver og prioriterer på tvers av områder. Feltingeniør vurderer tekniske tiltak i felt; geolog vurderer grunnforhold/rasfare; kvalitetsingeniør verifiserer dokumentasjon. | Rollebasert tilgangsstyring (RBAC) + egen tabell `faglige_vurderinger` (1:N mot `avvik`) for tverrfaglig samarbeid i samme avvik. |
+| **K2a** | Delvis / avklares ons | I muntlig møte nevnte kunde at feltingeniør styrer i felt og kan lukke; vedlegg §4–5 angir at kvalitetsingeniør kontrollerer dokumentasjonen og driftskoordinator lukker etter faglig avklaring. | I v1-prototypen kan driftskoordinator (og evt. feltingeniør via konfigurerbar RBAC) lukke avvik; endelig regel bekreftes i oppfølgingsmøtet onsdag (§6). |
+| **K2b** | Lukket | Driftskoordinator styrer triagering, men historikk er uansett et kjernekrav i vedlegg §4–5. | Uforanderlig `avvik_historikk`-tabell (1:N mot `avvik`) for alle status-, alvorlighetsgrads- og tildelingsendringer. |
+| **L1** | Dekket | Ledelsen har i dag ingen samlet oversikt og ønsker status, kritiske avvik, utvikling og nøkkeltall på tvers av Område 1–3. | Dashboard med SQL-aggregeringer per område, status og alvorlighetsgrad. |
+| **L2** | Avklares ons | Vedlegg §3 & §6: Tilgang til endring, godkjenning og sensitiv informasjon styres etter rolle og tjenstlig behov; eksakt skjermingsregel og hvem som kan endre alvorlighetsgrad/slette avklares i oppfølgingsmøtet onsdag. | Serverside RBAC håndheves i v1 (minst 2–3 demonstrerte roller + støtte for alle 6 i datamodellen); enkel å justere etter onsdag. |
+| **Z** | Dekket | Kunden ønsker det **enkelt** og løst direkte mot det beskrevne problemet — med Bane NORs fargeprofil (`#142B49`, `#005EB8`, `#E8F2FC`, `#FFFFFF`, `#F3F5F7`, `#202B38`) og WCAG AA-kontrast. | Fokusert, solid MVP med mobil feltflyt + web administrasjon/ledelse, klar for demo onsdag. |
 
-### Parkeringsnode (`P` — kun hvis kunden spør selv)
-- **Foto / lydopptak / GPS-kart:** *«Godt innspill — jeg parkerer det i v2-listen. I første leveranse prioriterer vi en dønn solid triageringsflyt, historikk og oversikt, og bygger datamodellen slik at vedlegg/koordinater kan kobles på rent senere uten omskriving.»*
-- **Dårlig dekning i tunnel/fjell:** *«Full offline-synk med konfliktløsning er for risikabelt å levere halvferdig på tre dager. I v1 sikrer vi at utfylte skjemadata ikke går tapt ved nettverksfeil med tydelig prøv-igjen-melding, og parkerer offline-kø i v2.»*
-
----
-
-## 5. Strukturerte møtenotater og beslutningslogg (fylles ut under / rett etter møtet)
-
-> **Sporbarhet:** Skill alltid tydelig mellom **hva kunden faktisk svarte** og **egne antakelser/forslag**. Kryss av status (`Dekket`, `Hoppet over — besvart i S0`, `Uavklart`).
-
-| Node | Status | Kundens faktiske svar / sitat | Valgt gren / konsekvens for design |
-| :--- | :--- | :--- | :--- |
-| **S0** | | *(fylles ut)* | |
-| **F1** | | *(fylles ut)* | |
-| **F2 / F2b** | | *(fylles ut)* | |
-| **K1** | | *(fylles ut)* | |
-| **K2a / K2b** | | *(fylles ut)* | |
-| **L1** | | *(fylles ut)* | |
-| **L2** | | *(fylles ut)* | |
-| **P (v2)** | | *(fylles ut hvis relevant)* | |
-| **Z** | | *(fylles ut)* | |
-
-### Beslutninger, avgrensninger og uavklarte spørsmål (speiler kundemøtemalen Del B)
-| Avklaring | Beslutning / notat |
+### Avgrensninger og åpne punkter til oppfølgingsmøtet onsdag 2. desember (vedlegg §6)
+| Kategori | Beslutning / avklaring |
 | :--- | :--- |
-| **Avtalte prioriteringer (topp 3)** | *(fylles ut)* |
-| **Avgrensninger (parkert i `P` / v2)** | *(fylles ut)* |
-| **Uavklarte spørsmål / antakelser** | *(fylles ut)* |
-| **Forventninger til oppfølgingsmøtet (ons 2.12)** | *(fylles ut)* |
+| **Avklart i v1** | Felles arbeidsflate for Område 1–3, strukturert registrering, søk/filtrering/sortering, duplikatvarsel, tildeling, faglige vurderinger i samme avvik, historikk, rollebasert tilgang, mobil feltflyt + web oversikt, og fargeprofilen fra vedlegget. |
+| **Avgrensning (v2)** | Ekte e-postutsending/Outlook-integrasjon, full binær bildelagring i sky (felt/referanse klargjøres i datamodellen), og full offline-synk med konfliktløsning. |
+| **Avklares i oppfølgingsmøtet ons 2.12** | 1) Eksakt regel for endring av alvorlighetsgrad, godkjenning av tiltak og lukking (kun driftskoordinator eller også feltingeniør). 2) Hvilke opplysninger som skal skjermes per rolle. 3) Ønsket regel/terskel for duplikatvarsling. |
 
 ---
 
-## 6. Utledede forretningsbehov (`BR-*`)
+## 4. Utledede forretningsbehov (`BR-*`)
 
-*Utledes umiddelbart etter kundemøte 1 og brukes som sporbarhetsgrunnlag for `docs/02-kravspesifikasjon.md`. Kildekolonnen skal peke direkte på node (`S0`, `F1`–`Z`) og konkret sitat fra tabellen over.*
+Alle sentrale krav i `docs/02-kravspesifikasjon.md` spores direkte tilbake til disse åtte dokumenterte forretningsbehovene:
 
-| ID | Forretningsbehov | Kilde / sitat (node) | Foreløpig MoSCoW |
-| :--- | :--- | :--- | :--- |
-| **BR-1** | *(Utledes etter kundemøte 1)* | | |
+| ID | Forretningsbehov | Kilde (møte / vedlegg) | Prioritet (MoSCoW) |
+| :--- | :--- | :--- | :---: |
+| **BR-1** | Erstatte dagens fritekst-baserte Outlook e-postpool med strukturert registrering av tekniske avvik (område 1–3, sted, kategori, beskrivelse, alvorlighetsgrad, status), der område knyttes til avviket og ikke brukeren. | `S0`, `F2`, Vedlegg §1 & §5 | Must |
+| **BR-2** | Én samlet, søkbar, filtrerbar og sorterbar avviksoversikt på tvers av Område 1–3 og skift. | `S0`, `F1`, Vedlegg §5 | Must |
+| **BR-3** | Automatisk varsling om mulige duplikater ved registrering for å hindre dobbeltregistrering mellom skift. | `S0` («registrert flere ganger av forskjellige skift»), `F1`, Vedlegg §5 | Must |
+| **BR-4** | Prioritering og tildeling av ansvar på tvers av geografiske områder utført av driftskoordinator. | `S0` («Ingen mulighet for prioritering»), `K1`, Vedlegg §2 & §4 | Must |
+| **BR-5** | Felles tverrfaglig arbeidsflate på samme avvik (faglige vurderinger fra feltingeniør, geolog, kvalitetsingeniør og utførte tiltak fra felttekniker) uten å opprette parallelle registreringer. | `S0` («5-6 grupper som samarbeider»), Vedlegg §2, §3 & §4 | Must |
+| **BR-6** | Sporbar, uforanderlig historikk for status-, alvorlighetsgrads- og tildelingsendringer samt kontrollert lukking. | `K2a`, Vedlegg §4 & §5 | Must |
+| **BR-7** | Samlet ledelsesoversikt med nøkkeltall (status, kritiske avvik, fordeling per område) uten manuell sammenstilling. | `L1` («Ledelsen ønsker oversikt fra ingen oversikt»), Vedlegg §2 & §4 | Must |
+| **BR-8** | Rollebasert tilgangsstyring og sikker databehandling tilrettelagt for både mobil bruk i felt og web på kontor, med Bane NORs fargeprofil og universell utforming (WCAG AA). | `S0` («alt spredt og åpent»), Vedlegg §3, §5 & Fargeprofil | Must |
