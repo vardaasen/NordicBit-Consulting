@@ -1,0 +1,104 @@
+/* Bane NOR fargeprofil (vedlegg BaneNOR fargeprofil.pdf) — WCAG AA >= 4,5:1 */
+:root {
+    --bn-navy: #142B49;
+    --bn-blue: #005EB8;
+    --bn-blue-dark: #004A93;
+    --bn-blue-light: #E8F2FC;
+    --bn-white: #FFFFFF;
+    --bn-gray-bg: #F3F5F7;
+    --bn-text: #202B38;
+    --bn-border: #D5DCE4;
+
+    /* Overstyr Vaadin Aura / Lumo tokens til Bane NORs fargeprofil */
+    --aura-accent-color: #005EB8;
+    --lumo-primary-color: #005EB8;
+    --lumo-primary-text-color: #005EB8;
+    --lumo-header-text-color: #142B49;
+    --lumo-body-text-color: #202B38;
+    --lumo-base-color: #FFFFFF;
+}
+
+body {
+    background-color: var(--bn-gray-bg);
+    color: var(--bn-text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.rt-header {
+    background-color: var(--bn-navy);
+    color: var(--bn-white);
+    padding: 0.75rem 1.25rem;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.rt-header a,
+.rt-header span,
+.rt-header h1 {
+    color: var(--bn-white);
+}
+
+.rt-card {
+    background-color: var(--bn-white);
+    border: 1px solid var(--bn-border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(20, 43, 73, 0.06);
+}
+
+.rt-info-banner {
+    background-color: var(--bn-blue-light);
+    border-left: 4px solid var(--bn-blue);
+    color: var(--bn-navy);
+    padding: 0.85rem 1rem;
+    border-radius: 6px;
+}
+
+.rt-dup-warning {
+    background-color: #FEF7E0;
+    border-left: 4px solid #B06000;
+    color: #5C3300;
+    padding: 0.85rem 1rem;
+    border-radius: 6px;
+}
+
+.rt-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.rt-sev-kritisk { background: #FCE8E6; color: #A50E0E; border: 1px solid #F6AEA9; }
+.rt-sev-hoy     { background: #FEF3E0; color: #9A4D00; border: 1px solid #F6CE95; }
+.rt-sev-middels { background: #E8F2FC; color: #142B49; border: 1px solid #B7D4F4; }
+.rt-sev-lav     { background: #E6F4EA; color: #0D652D; border: 1px solid #B3DFC0; }
+
+.rt-status-pill {
+    background: #F3F5F7;
+    color: #142B49;
+    border: 1px solid #C5D0DC;
+}
+
+.rt-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    width: 100%;
+}
+
+.rt-kpi-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--bn-navy);
+    line-height: 1.1;
+}
+
+.rt-kpi-label {
+    font-size: 0.9rem;
+    color: #465466;
+}

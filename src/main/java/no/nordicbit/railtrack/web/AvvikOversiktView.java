@@ -1,0 +1,682 @@
+package no.nordicbit.railtrack.web;
+
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.grid.GridVariant;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.orderedlayout.FlexLayout;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.value.ValueChangeMode;
+import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.Route;
+import jakarta.annotation.security.PermitAll;
+import no.nordicbit.railtrack.domain.Alvorlighetsgrad;
+import no.nordicbit.railtrack.domain.AvvikStatus;
+import no.nordicbit.railtrack.domain.DomeneUnntak;
+import no.nordicbit.railtrack.domain.Handling;
+import no.nordicbit.railtrack.domain.RailTrackModels.AvvikDetalj;
+import no.nordicbit.railtrack.domain.RailTrackModels.AvvikFilter;
+import no.nordicbit.railtrack.domain.RailTrackModels.AvvikOversikt;
+import no.nordicbit.railtrack.domain.RailTrackModels.BrukerInfo;
+import no.nordicbit.railtrack.domain.RailTrackModels.DuplikatTreff;
+import no.nordicbit.railtrack.domain.RailTrackModels.FagligVurdering;
+import no.nordicbit.railtrack.domain.RailTrackModels.HistorikkInnslag;
+import no.nordicbit.railtrack.domain.RailTrackModels.Kategori;
+import no.nordicbit.railtrack.domain.RailTrackModels.Omrade;
+import no.nordicbit.railtrack.domain.RailTrackModels.OppdaterAvvikKommando;
+import no.nordicbit.railtrack.domain.RailTrackModels.OpprettAvvikKommando;
+import no.nordicbit.railtrack.domain.RailTrackModels.OpprettVurderingKommando;
+import no.nordicbit.railtrack.domain.Rolle;
+import no.nordicbit.railtrack.domain.Vurderingstype;
+import no.nordicbit.railtrack.service.AvvikService;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+@Route(value = "", layout = MainLayout.class)
+@PageTitle("Avviksoversikt | RailTrack")
+@PermitAll
+public class AvvikOversiktView extends VerticalLayout {
+
+    private final AvvikService service;
+    private final SecurityHelper security;
+
+    private final List<Omrade> omrader;
+    private final List<Kategori> kategorier;
+    private final List<BrukerInfo> brukere;
+
+    private final TextField sokFelt = new TextField("Søk");
+    private final ComboBox<Omrade> omradeFilter = new ComboBox<>("Område");
+    private final ComboBox<Kategori> kategoriFilter = new ComboBox<>("Kategori");
+    private final ComboBox<AvvikStatus> statusFilter = new ComboBox<>("Status");
+    private final ComboBox<Alvorlighetsgrad> alvorlighetFilter = new ComboBox<>("Alvorlighetsgrad");
+    private final ComboBox<String> sorteringFilter = new ComboBox<>("Sortering");
+
+    private final Grid<AvvikOversikt> grid = new Grid<>(AvvikOversikt.class, false);
+    private final Span antallLabel = new Span();
+    private final Div tomTilstand = new Div();
+
+    public AvvikOversiktView(AvvikService service, SecurityHelper security) {
+        this.service = service;
+        this.security = security;
+        this.omrader = service.hentOmrader();
+        this.kategorier = service.hentKategorier();
+        this.brukere = service.hentAktiveBrukere();
+
+        setSizeFull();
+        setPadding(true);
+        setSpacing(true);
+
+        add(lagToppseksjon(), lagFilterBar(), lagTabellKort());
+        oppdaterListe();
+    }
+
+    private HorizontalLayout lagToppseksjon() {
+        H2 tittel = new H2("Avviksoversikt — felles arbeidsflate");
+        tittel.getStyle().set("margin", "0").set("color", "#142B49");
+
+        Paragraph beskrivelse = new Paragraph(
+                "Strukturert oversikt på tvers av Område 1, 2 og 3. Klikk på et avvik for tverrfaglige vurderinger, oppdatering og sporbar historikk.");
+        beskrivelse.getStyle().set("margin", "0.2rem 0 0 0").set("color", "#465466").set("font-size", "0.92rem");
+
+        VerticalLayout tekst = new VerticalLayout(tittel, beskrivelse);
+        tekst.setPadding(false);
+        tekst.setSpacing(false);
+
+        HorizontalLayout rad = new HorizontalLayout(tekst);
+        rad.setWidthFull();
+        rad.setJustifyContentMode(JustifyContentMode.BETWEEN);
+        rad.setAlignItems(Alignment.CENTER);
+
+        if (security.harTilgang(Handling.REGISTRER_AVVIK)) {
+            Button nyttBtn = new Button("+ Registrer nytt avvik", e -> apneOpprettDialog());
+            nyttBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            rad.add(nyttBtn);
+        }
+        return rad;
+    }
+
+    private Div lagFilterBar() {
+        Div kort = new Div();
+        kort.addClassName("rt-card");
+        kort.setWidthFull();
+
+        sokFelt.setPlaceholder("Tittel, sted eller beskrivelse...");
+        sokFelt.setClearButtonVisible(true);
+        sokFelt.setValueChangeMode(ValueChangeMode.LAZY);
+        sokFelt.addValueChangeListener(e -> oppdaterListe());
+
+        omradeFilter.setItems(omrader);
+        omradeFilter.setItemLabelGenerator(Omrade::navn);
+        omradeFilter.setPlaceholder("Alle områder");
+        omradeFilter.setClearButtonVisible(true);
+        omradeFilter.addValueChangeListener(e -> oppdaterListe());
+
+        kategoriFilter.setItems(kategorier);
+        kategoriFilter.setItemLabelGenerator(Kategori::navn);
+        kategoriFilter.setPlaceholder("Alle kategorier");
+        kategoriFilter.setClearButtonVisible(true);
+        kategoriFilter.addValueChangeListener(e -> oppdaterListe());
+
+        statusFilter.setItems(AvvikStatus.values());
+        statusFilter.setItemLabelGenerator(AvvikStatus::dbVerdi);
+        statusFilter.setPlaceholder("Alle statuser");
+        statusFilter.setClearButtonVisible(true);
+        statusFilter.addValueChangeListener(e -> oppdaterListe());
+
+        alvorlighetFilter.setItems(Alvorlighetsgrad.values());
+        alvorlighetFilter.setItemLabelGenerator(Alvorlighetsgrad::etikettMedSymbol);
+        alvorlighetFilter.setPlaceholder("Alle grader");
+        alvorlighetFilter.setClearButtonVisible(true);
+        alvorlighetFilter.addValueChangeListener(e -> oppdaterListe());
+
+        sorteringFilter.setItems("alvorlighet", "nyeste", "eldste");
+        sorteringFilter.setItemLabelGenerator(s -> switch (s) {
+            case "nyeste" -> "Nyeste først";
+            case "eldste" -> "Eldste først";
+            default -> "Alvorlighetsgrad (høyest først)";
+        });
+        sorteringFilter.setValue("alvorlighet");
+        sorteringFilter.addValueChangeListener(e -> oppdaterListe());
+
+        Button nullstill = new Button("Nullstill filter", e -> {
+            sokFelt.clear();
+            omradeFilter.clear();
+            kategoriFilter.clear();
+            statusFilter.clear();
+            alvorlighetFilter.clear();
+            sorteringFilter.setValue("alvorlighet");
+            oppdaterListe();
+        });
+
+        FlexLayout flex = new FlexLayout(
+                sokFelt, omradeFilter, kategoriFilter, statusFilter, alvorlighetFilter, sorteringFilter, nullstill);
+        flex.setFlexWrap(FlexLayout.FlexWrap.WRAP);
+        flex.getStyle().set("gap", "0.75rem").set("align-items", "flex-end");
+
+        kort.add(flex);
+        return kort;
+    }
+
+    private Div lagTabellKort() {
+        Div kort = new Div();
+        kort.addClassName("rt-card");
+        kort.setWidthFull();
+        kort.getStyle().set("flex-grow", "1").set("display", "flex").set("flex-direction", "column");
+
+        antallLabel.getStyle().set("font-weight", "600").set("color", "#142B49").set("margin-bottom", "0.5rem");
+
+        grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_WRAP_CELL_CONTENT);
+        grid.setWidthFull();
+        grid.setMinHeight("360px");
+
+        grid.addColumn(a -> "#" + a.id()).setHeader("ID").setAutoWidth(true).setFlexGrow(0);
+        grid.addComponentColumn(a -> {
+            Span badge = new Span(a.alvorlighetsgrad().etikettMedSymbol());
+            badge.setClassName(SecurityHelper.alvorlighetCssKlasse(a.alvorlighetsgrad()));
+            return badge;
+        }).setHeader("Alvorlighet").setAutoWidth(true).setFlexGrow(0);
+
+        grid.addComponentColumn(a -> {
+            Div boks = new Div();
+            Span t = new Span(a.tittel());
+            t.getStyle().set("font-weight", "600").set("display", "block").set("color", "#142B49");
+            Span s = new Span(a.sted());
+            s.getStyle().set("font-size", "0.84rem").set("color", "#465466");
+            boks.add(t, s);
+            return boks;
+        }).setHeader("Avvik og sted").setFlexGrow(2);
+
+        grid.addColumn(AvvikOversikt::omradeNavn).setHeader("Område").setAutoWidth(true).setFlexGrow(0);
+        grid.addColumn(AvvikOversikt::kategoriNavn).setHeader("Kategori").setAutoWidth(true).setFlexGrow(0);
+
+        grid.addComponentColumn(a -> {
+            Span pill = new Span(a.status().dbVerdi());
+            pill.setClassName("rt-badge rt-status-pill");
+            return pill;
+        }).setHeader("Status").setAutoWidth(true).setFlexGrow(0);
+
+        grid.addColumn(a -> a.ansvarligNavn() == null ? "Ikke tildelt" : a.ansvarligNavn())
+                .setHeader("Ansvarlig").setAutoWidth(true);
+        grid.addColumn(a -> SecurityHelper.formaterTid(a.opprettetTid()))
+                .setHeader("Opprettet").setAutoWidth(true);
+
+        grid.addComponentColumn(a -> {
+            Button apne = new Button("Åpne", e -> apneDetaljDialog(a.id()));
+            apne.addThemeVariants(ButtonVariant.LUMO_SMALL);
+            return apne;
+        }).setHeader("").setAutoWidth(true).setFlexGrow(0);
+
+        grid.addItemClickListener(e -> apneDetaljDialog(e.getItem().id()));
+
+        tomTilstand.addClassName("rt-info-banner");
+        tomTilstand.setText("Ingen avvik samsvarer med gjeldende filter.");
+        tomTilstand.setVisible(false);
+
+        kort.add(antallLabel, tomTilstand, grid);
+        return kort;
+    }
+
+    private void oppdaterListe() {
+        try {
+            AvvikFilter filter = new AvvikFilter(
+                    omradeFilter.getValue() == null ? null : omradeFilter.getValue().id(),
+                    kategoriFilter.getValue() == null ? null : kategoriFilter.getValue().id(),
+                    statusFilter.getValue(),
+                    alvorlighetFilter.getValue(),
+                    sokFelt.getValue(),
+                    sorteringFilter.getValue()
+            );
+            List<AvvikOversikt> treff = service.sokAvvik(security.krevBruker(), filter);
+            grid.setItems(treff);
+            antallLabel.setText("Viser " + treff.size() + " aktive avvik");
+            tomTilstand.setVisible(treff.isEmpty());
+            grid.setVisible(!treff.isEmpty());
+        } catch (RuntimeException ex) {
+            visFeil(ex.getMessage());
+        }
+    }
+
+    private void apneOpprettDialog() {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Registrer nytt teknisk avvik");
+        dialog.setWidth("min(680px, 95vw)");
+
+        ComboBox<Omrade> omradeFelt = new ComboBox<>("Område *");
+        omradeFelt.setItems(omrader);
+        omradeFelt.setItemLabelGenerator(Omrade::navn);
+        omradeFelt.setWidthFull();
+
+        ComboBox<Kategori> kategoriFelt = new ComboBox<>("Kategori *");
+        kategoriFelt.setItems(kategorier);
+        kategoriFelt.setItemLabelGenerator(Kategori::navn);
+        kategoriFelt.setWidthFull();
+
+        ComboBox<Alvorlighetsgrad> alvorlighetFelt = new ComboBox<>("Alvorlighetsgrad *");
+        alvorlighetFelt.setItems(Alvorlighetsgrad.values());
+        alvorlighetFelt.setItemLabelGenerator(Alvorlighetsgrad::etikettMedSymbol);
+        alvorlighetFelt.setValue(Alvorlighetsgrad.MIDDELS);
+        alvorlighetFelt.setWidthFull();
+
+        TextField tittelFelt = new TextField("Kort tittel *");
+        tittelFelt.setPlaceholder("F.eks. Ustabilt hovedsignal ved sporveksel 14");
+        tittelFelt.setWidthFull();
+
+        TextField stedFelt = new TextField("Sted / strekning *");
+        stedFelt.setPlaceholder("F.eks. Skjæring km 142,8 eller Stasjon Øst");
+        stedFelt.setWidthFull();
+        stedFelt.setValueChangeMode(ValueChangeMode.LAZY);
+
+        TextArea beskrivelseFelt = new TextArea("Beskrivelse *");
+        beskrivelseFelt.setPlaceholder("Beskriv observasjon, omfang og eventuelle midlertidige tiltak...");
+        beskrivelseFelt.setWidthFull();
+        beskrivelseFelt.setMinHeight("110px");
+
+        TextField vedleggFelt = new TextField("Vedleggsreferanse (valgfritt)");
+        vedleggFelt.setPlaceholder("F.eks. bilde-km142-skjaering.jpg");
+        vedleggFelt.setWidthFull();
+
+        Div duplikatBanner = new Div();
+        duplikatBanner.addClassName("rt-dup-warning");
+        duplikatBanner.setWidthFull();
+        duplikatBanner.setVisible(false);
+
+        Runnable kjorDuplikatSjekk = () -> {
+            if (omradeFelt.getValue() == null) {
+                duplikatBanner.setVisible(false);
+                return;
+            }
+            String stedVal = stedFelt.getValue() == null ? "" : stedFelt.getValue().trim();
+            if (stedVal.length() < 3 && kategoriFelt.getValue() == null) {
+                duplikatBanner.setVisible(false);
+                return;
+            }
+            List<DuplikatTreff> treff = service.sjekkDuplikater(
+                    security.krevBruker(),
+                    omradeFelt.getValue().id(),
+                    kategoriFelt.getValue() == null ? null : kategoriFelt.getValue().id(),
+                    stedVal);
+            if (treff.isEmpty()) {
+                duplikatBanner.setVisible(false);
+                return;
+            }
+            duplikatBanner.removeAll();
+            Span overskrift = new Span("Mulig duplikat oppdaget (" + treff.size() + " åpne avvik i "
+                    + omradeFelt.getValue().navn() + "). Sjekk før du oppretter nytt:");
+            overskrift.getStyle().set("font-weight", "700").set("display", "block").set("margin-bottom", "0.4rem");
+            duplikatBanner.add(overskrift);
+            for (DuplikatTreff d : treff) {
+                HorizontalLayout rad = new HorizontalLayout();
+                rad.setAlignItems(Alignment.CENTER);
+                Span info = new Span("#" + d.id() + " " + d.tittel() + " (" + d.sted() + " — " + d.status().dbVerdi() + ")");
+                info.getStyle().set("font-size", "0.86rem");
+                Button apneEks = new Button("Åpne #" + d.id(), ev -> {
+                    dialog.close();
+                    apneDetaljDialog(d.id());
+                });
+                apneEks.addThemeVariants(ButtonVariant.LUMO_SMALL);
+                rad.add(info, apneEks);
+                duplikatBanner.add(rad);
+            }
+            duplikatBanner.setVisible(true);
+        };
+
+        omradeFelt.addValueChangeListener(e -> kjorDuplikatSjekk.run());
+        kategoriFelt.addValueChangeListener(e -> kjorDuplikatSjekk.run());
+        stedFelt.addValueChangeListener(e -> kjorDuplikatSjekk.run());
+
+        HorizontalLayout toppRad = new HorizontalLayout(omradeFelt, kategoriFelt, alvorlighetFelt);
+        toppRad.setWidthFull();
+
+        VerticalLayout innhold = new VerticalLayout(
+                toppRad, tittelFelt, stedFelt, duplikatBanner, beskrivelseFelt, vedleggFelt);
+        innhold.setPadding(false);
+        innhold.setSpacing(true);
+        dialog.add(innhold);
+
+        Button avbryt = new Button("Avbryt", e -> dialog.close());
+        Button lagre = new Button("Lagre avvik", e -> {
+            try {
+                OpprettAvvikKommando cmd = new OpprettAvvikKommando(
+                        omradeFelt.getValue() == null ? null : omradeFelt.getValue().id(),
+                        kategoriFelt.getValue() == null ? null : kategoriFelt.getValue().id(),
+                        tittelFelt.getValue(),
+                        stedFelt.getValue(),
+                        beskrivelseFelt.getValue(),
+                        alvorlighetFelt.getValue() == null ? null : alvorlighetFelt.getValue().dbVerdi(),
+                        vedleggFelt.getValue());
+                AvvikDetalj opprettet = service.opprettAvvik(security.krevBruker(), cmd);
+                dialog.close();
+                oppdaterListe();
+                visSuksess("Avvik #" + opprettet.avvik().id() + " ble registrert.");
+            } catch (DomeneUnntak ex) {
+                visFeil(ex.getMessage());
+            }
+        });
+        lagre.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        dialog.getFooter().add(avbryt, lagre);
+        dialog.open();
+    }
+
+    private void apneDetaljDialog(long avvikId) {
+        Dialog dialog = new Dialog();
+        dialog.setWidth("min(860px, 96vw)");
+        dialog.setMaxHeight("92vh");
+
+        VerticalLayout rot = new VerticalLayout();
+        rot.setPadding(false);
+        rot.setSpacing(true);
+        dialog.add(rot);
+
+        Button lukkBtn = new Button("Lukk vindu", e -> dialog.close());
+        dialog.getFooter().add(lukkBtn);
+
+        byggDetaljInnhold(dialog, rot, avvikId);
+        dialog.open();
+    }
+
+    private void byggDetaljInnhold(Dialog dialog, VerticalLayout rot, long avvikId) {
+        rot.removeAll();
+        AvvikDetalj detalj;
+        try {
+            detalj = service.hentDetalj(security.krevBruker(), avvikId);
+        } catch (DomeneUnntak ex) {
+            visFeil(ex.getMessage());
+            dialog.close();
+            return;
+        }
+
+        AvvikOversikt a = detalj.avvik();
+        dialog.setHeaderTitle("Avvik #" + a.id() + " — " + a.tittel());
+
+        // Meta-rad
+        Span sevBadge = new Span(a.alvorlighetsgrad().etikettMedSymbol());
+        sevBadge.setClassName(SecurityHelper.alvorlighetCssKlasse(a.alvorlighetsgrad()));
+        Span statusBadge = new Span("Status: " + a.status().dbVerdi());
+        statusBadge.setClassName("rt-badge rt-status-pill");
+        Span omradeBadge = new Span(a.omradeNavn() + " • " + a.kategoriNavn());
+        omradeBadge.setClassName("rt-badge rt-status-pill");
+
+        HorizontalLayout badges = new HorizontalLayout(sevBadge, statusBadge, omradeBadge);
+        badges.setSpacing(true);
+
+        Div faktaBoks = new Div();
+        faktaBoks.addClassName("rt-info-banner");
+        faktaBoks.setWidthFull();
+        faktaBoks.add(
+                new Div(new Span("Sted: " + a.sted() + " | Innmelder: " + a.innmelderNavn()
+                        + " | Ansvarlig: " + (a.ansvarligNavn() == null ? "Ikke tildelt" : a.ansvarligNavn()))),
+                new Div(new Span("Opprettet: " + SecurityHelper.formaterTid(a.opprettetTid())
+                        + " | Sist oppdatert: " + SecurityHelper.formaterTid(a.oppdatertTid())
+                        + (a.lukketTid() != null ? " | Lukket: " + SecurityHelper.formaterTid(a.lukketTid()) : "")))
+        );
+        if (a.vedleggRef() != null && !a.vedleggRef().isBlank()) {
+            faktaBoks.add(new Div(new Span("Vedleggsreferanse: " + a.vedleggRef())));
+        }
+
+        Paragraph beskr = new Paragraph(a.beskrivelse());
+        beskr.getStyle().set("margin", "0.25rem 0").set("white-space", "pre-wrap");
+
+        rot.add(badges, faktaBoks, beskr);
+
+        // Oppdateringspanel (kun hvis bruker har relevante rettigheter)
+        boolean kanPrioritere = security.harTilgang(Handling.ENDRE_PRIORITET_OG_TILDEL);
+        boolean kanOppdatereStatus = security.harTilgang(Handling.OPPDATER_ARBEIDSSTATUS);
+        boolean kanLukke = security.harTilgang(Handling.LUKK_AVVIK);
+        boolean kanArkivere = security.harTilgang(Handling.ARKIVER_AVVIK);
+
+        if ((kanPrioritere || kanOppdatereStatus || kanArkivere) && a.status() != AvvikStatus.LUKKET) {
+            rot.add(lagOppdateringsSeksjon(dialog, rot, a, kanPrioritere, kanOppdatereStatus, kanLukke, kanArkivere));
+        } else if (kanArkivere && a.status() == AvvikStatus.LUKKET) {
+            Button arkiverBtn = new Button("Arkiver feilregistrering", e -> bekreftArkivering(dialog, a.id()));
+            arkiverBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
+            rot.add(arkiverBtn);
+        }
+
+        // Faglige vurderinger
+        rot.add(lagVurderingsSeksjon(dialog, rot, detalj));
+
+        // Historikk
+        rot.add(lagHistorikkSeksjon(detalj.historikk()));
+    }
+
+    private Div lagOppdateringsSeksjon(
+            Dialog dialog,
+            VerticalLayout rot,
+            AvvikOversikt a,
+            boolean kanPrioritere,
+            boolean kanOppdatereStatus,
+            boolean kanLukke,
+            boolean kanArkivere) {
+        Div kort = new Div();
+        kort.addClassName("rt-card");
+        kort.setWidthFull();
+
+        H3 overskrift = new H3("Oppfølging og statusendring");
+        overskrift.getStyle().set("margin", "0 0 0.6rem 0").set("font-size", "1rem");
+
+        ComboBox<AvvikStatus> statusValg = new ComboBox<>("Neste lovlige status");
+        List<AvvikStatus> lovlige = new ArrayList<>();
+        Set<AvvikStatus> neste = a.status().lovligeNeste();
+        for (AvvikStatus s : AvvikStatus.values()) {
+            if (neste.contains(s) && (s != AvvikStatus.LUKKET || kanLukke)) {
+                lovlige.add(s);
+            }
+        }
+        statusValg.setItems(lovlige);
+        statusValg.setItemLabelGenerator(AvvikStatus::dbVerdi);
+        statusValg.setPlaceholder("Behold: " + a.status().dbVerdi());
+        statusValg.setClearButtonVisible(true);
+        statusValg.setVisible(kanOppdatereStatus && !lovlige.isEmpty());
+
+        ComboBox<Alvorlighetsgrad> alvorValg = new ComboBox<>("Alvorlighetsgrad");
+        alvorValg.setItems(Alvorlighetsgrad.values());
+        alvorValg.setItemLabelGenerator(Alvorlighetsgrad::etikettMedSymbol);
+        alvorValg.setValue(a.alvorlighetsgrad());
+        alvorValg.setVisible(kanPrioritere);
+
+        ComboBox<BrukerInfo> ansvarligValg = new ComboBox<>("Tildel ansvarlig");
+        ansvarligValg.setItems(brukere);
+        ansvarligValg.setItemLabelGenerator(b -> b.navn() + " (" + b.rolle().visningsnavn() + ")");
+        ansvarligValg.setClearButtonVisible(true);
+        if (a.ansvarligId() != null) {
+            brukere.stream().filter(b -> b.id() == a.ansvarligId()).findFirst().ifPresent(ansvarligValg::setValue);
+        }
+        ansvarligValg.setVisible(kanPrioritere);
+
+        TextField kommentarFelt = new TextField("Kommentar til endringslogg (valgfritt)");
+        kommentarFelt.setWidthFull();
+        kommentarFelt.setPlaceholder("F.eks. Tildelt etter befaring eller verifisert i felt");
+
+        Button lagreEndring = new Button("Lagre endring", e -> {
+            try {
+                String nyStatus = statusValg.getValue() == null ? null : statusValg.getValue().dbVerdi();
+                String nyAlvor = (kanPrioritere && alvorValg.getValue() != null
+                        && alvorValg.getValue() != a.alvorlighetsgrad())
+                        ? alvorValg.getValue().dbVerdi() : null;
+                Long nyAnsvId = null;
+                Boolean fjernAnsv = null;
+                if (kanPrioritere) {
+                    Long valgtId = ansvarligValg.getValue() == null ? null : ansvarligValg.getValue().id();
+                    if (valgtId != null && !valgtId.equals(a.ansvarligId())) {
+                        nyAnsvId = valgtId;
+                    } else if (valgtId == null && a.ansvarligId() != null) {
+                        fjernAnsv = Boolean.TRUE;
+                    }
+                }
+                service.oppdaterAvvik(security.krevBruker(), a.id(),
+                        new OppdaterAvvikKommando(nyStatus, nyAlvor, nyAnsvId, fjernAnsv, kommentarFelt.getValue()));
+                oppdaterListe();
+                byggDetaljInnhold(dialog, rot, a.id());
+                visSuksess("Avvik #" + a.id() + " ble oppdatert.");
+            } catch (DomeneUnntak ex) {
+                visFeil(ex.getMessage());
+            }
+        });
+        lagreEndring.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+
+        HorizontalLayout feltRad = new HorizontalLayout(statusValg, alvorValg, ansvarligValg);
+        feltRad.setWidthFull();
+
+        HorizontalLayout knapper = new HorizontalLayout(lagreEndring);
+        if (kanArkivere) {
+            Button arkiverBtn = new Button("Arkiver avvik", e -> bekreftArkivering(dialog, a.id()));
+            arkiverBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
+            knapper.add(arkiverBtn);
+        }
+
+        kort.add(overskrift, feltRad, kommentarFelt, knapper);
+        return kort;
+    }
+
+    private void bekreftArkivering(Dialog forelder, long avvikId) {
+        Dialog bekreft = new Dialog();
+        bekreft.setHeaderTitle("Arkiver avvik #" + avvikId + "?");
+        Paragraph p = new Paragraph("Avviket skjules fra aktiv liste, men all historikk bevares i databasen (myk arkivering).");
+        TextField grunn = new TextField("Begrunnelse");
+        grunn.setWidthFull();
+        grunn.setValue("Arkivert som feilregistrering");
+        bekreft.add(p, grunn);
+
+        Button avbryt = new Button("Avbryt", e -> bekreft.close());
+        Button bekreftBtn = new Button("Arkiver", e -> {
+            try {
+                service.arkiverAvvik(security.krevBruker(), avvikId, grunn.getValue());
+                bekreft.close();
+                forelder.close();
+                oppdaterListe();
+                visSuksess("Avvik #" + avvikId + " ble arkivert.");
+            } catch (DomeneUnntak ex) {
+                visFeil(ex.getMessage());
+            }
+        });
+        bekreftBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_ERROR);
+        bekreft.getFooter().add(avbryt, bekreftBtn);
+        bekreft.open();
+    }
+
+    private Div lagVurderingsSeksjon(Dialog dialog, VerticalLayout rot, AvvikDetalj detalj) {
+        Div kort = new Div();
+        kort.addClassName("rt-card");
+        kort.setWidthFull();
+
+        H3 overskrift = new H3("Tverrfaglige vurderinger og utførte tiltak (" + detalj.vurderinger().size() + ")");
+        overskrift.getStyle().set("margin", "0 0 0.6rem 0").set("font-size", "1rem");
+        kort.add(overskrift);
+
+        if (detalj.vurderinger().isEmpty()) {
+            Paragraph ingen = new Paragraph("Ingen faglige vurderinger lagt inn ennå.");
+            ingen.getStyle().set("color", "#465466").set("font-size", "0.9rem");
+            kort.add(ingen);
+        } else {
+            for (FagligVurdering v : detalj.vurderinger()) {
+                Div item = new Div();
+                item.getStyle()
+                        .set("border-left", "3px solid #005EB8")
+                        .set("padding", "0.5rem 0.75rem")
+                        .set("margin-bottom", "0.5rem")
+                        .set("background", "#F8FAFC")
+                        .set("border-radius", "4px");
+
+                Span meta = new Span(v.vurderingstype().dbVerdi() + " — " + v.forfatterNavn()
+                        + " (" + v.forfatterRolle().visningsnavn() + ") • " + SecurityHelper.formaterTid(v.opprettetTid()));
+                meta.getStyle().set("font-size", "0.82rem").set("font-weight", "600").set("color", "#142B49");
+
+                Paragraph tekst = new Paragraph(v.innhold());
+                tekst.getStyle().set("margin", "0.25rem 0 0 0").set("font-size", "0.92rem");
+
+                item.add(meta, tekst);
+                kort.add(item);
+            }
+        }
+
+        if (security.harTilgang(Handling.LEGG_TIL_VURDERING)) {
+            ComboBox<Vurderingstype> typeFelt = new ComboBox<>("Vurderingstype");
+            typeFelt.setItems(Vurderingstype.values());
+            typeFelt.setItemLabelGenerator(Vurderingstype::dbVerdi);
+            typeFelt.setValue(standardVurderingForRolle(security.krevBruker().rolle()));
+
+            TextArea innholdFelt = new TextArea("Ny faglig vurdering / dokumentasjon");
+            innholdFelt.setWidthFull();
+            innholdFelt.setPlaceholder("Dokumenter vurdering, risikobilde, utført arbeid eller kvalitetskontroll...");
+
+            Button leggTil = new Button("Legg til vurdering", e -> {
+                try {
+                    service.leggTilVurdering(security.krevBruker(), detalj.avvik().id(),
+                            new OpprettVurderingKommando(
+                                    typeFelt.getValue() == null ? null : typeFelt.getValue().dbVerdi(),
+                                    innholdFelt.getValue()));
+                    byggDetaljInnhold(dialog, rot, detalj.avvik().id());
+                    visSuksess("Faglig vurdering ble lagret.");
+                } catch (DomeneUnntak ex) {
+                    visFeil(ex.getMessage());
+                }
+            });
+            leggTil.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+
+            kort.add(typeFelt, innholdFelt, leggTil);
+        }
+
+        return kort;
+    }
+
+    private Div lagHistorikkSeksjon(List<HistorikkInnslag> historikk) {
+        Div kort = new Div();
+        kort.addClassName("rt-card");
+        kort.setWidthFull();
+
+        H3 overskrift = new H3("Sporbar endringshistorikk (" + historikk.size() + ")");
+        overskrift.getStyle().set("margin", "0 0 0.6rem 0").set("font-size", "1rem");
+        kort.add(overskrift);
+
+        for (HistorikkInnslag h : historikk) {
+            Div rad = new Div();
+            rad.getStyle()
+                    .set("padding", "0.35rem 0")
+                    .set("border-bottom", "1px solid #E6EBF1")
+                    .set("font-size", "0.86rem");
+
+            String endring = h.gammelVerdi() == null
+                    ? h.felt() + ": " + h.nyVerdi()
+                    : h.felt() + ": " + h.gammelVerdi() + " → " + h.nyVerdi();
+            String komm = (h.kommentar() == null || h.kommentar().isBlank()) ? "" : " — «" + h.kommentar() + "»";
+
+            rad.setText(SecurityHelper.formaterTid(h.endretTid()) + " | " + h.endretAvNavn() + " | " + endring + komm);
+            kort.add(rad);
+        }
+        return kort;
+    }
+
+    private static Vurderingstype standardVurderingForRolle(Rolle rolle) {
+        return switch (rolle) {
+            case GEOLOG -> Vurderingstype.GEOLOGISK_RISIKO;
+            case KVALITETSINGENIOR -> Vurderingstype.KVALITETSKONTROLL;
+            case FELTTEKNIKER -> Vurderingstype.UTFORT_ARBEID;
+            case DRIFTSKOORDINATOR -> Vurderingstype.KOORDINERING;
+            default -> Vurderingstype.TEKNISK_TILTAK;
+        };
+    }
+
+    private static void visSuksess(String melding) {
+        Notification n = Notification.show(melding, 3500, Notification.Position.TOP_END);
+        n.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+    }
+
+    private static void visFeil(String melding) {
+        Notification n = Notification.show(melding, 4500, Notification.Position.TOP_END);
+        n.addThemeVariants(NotificationVariant.LUMO_ERROR);
+    }
+}

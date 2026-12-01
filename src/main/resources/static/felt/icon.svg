@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="RailTrack logo">
+  <rect width="128" height="128" rx="24" fill="#142B49"/>
+  <path d="M40 24 L28 104 M88 24 L100 104" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+  <path d="M37 42 H91 M34 64 H94 M31 86 H97" stroke="#005EB8" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="96" cy="30" r="12" fill="#E8F2FC"/>
+</svg>

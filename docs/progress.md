@@ -19,16 +19,16 @@ flowchart BT
     Krav["✓ Kravspesifikasjon (MoSCoW)"]
     Design["✓ Arkitektur, teknologivalg og datamodell"]
 
-    DB["▶ Relasjonsdatabase (PostgreSQL) og testdata"]
-    Profil["▶ Bane NOR fargeprofil og design"]
+    DB["✓ Relasjonsdatabase (PostgreSQL) og testdata"]
+    Profil["✓ Bane NOR fargeprofil og design"]
 
-    API["REST API, forretningslogikk og tilgangsstyring"]
+    API["✓ REST API, forretningslogikk og tilgangsstyring"]
 
-    Web["Webapplikasjon (Vaadin)"]
-    Mobil["Mobilapplikasjon (PWA for felt)"]
-    Tester["Automatiske API- og databasetester"]
+    Web["✓ Webapplikasjon (Vaadin)"]
+    Mobil["✓ Mobilapplikasjon (PWA for felt)"]
+    Tester["✓ Automatiske API- og databasetester"]
 
-    Mote2["Oppfølgingsmøte onsdag og endringshåndtering"]
+    Mote2["▶ Oppfølgingsmøte onsdag og endringshåndtering"]
     Sluttest["Sluttesting, sikkerhet og testprotokoll"]
     Pitch["Salgspitch, live demo og sluttleveranse"]
 
@@ -58,9 +58,9 @@ flowchart BT
     classDef front fill:#E8F2FC,stroke:#005EB8,color:#142B49,stroke-width:2px;
     classDef todo fill:#FFFFFF,stroke:#9AA0A6,color:#202B38;
 
-    class Org,Mote1,Krav,Design done;
-    class DB,Profil front;
-    class API,Web,Mobil,Tester,Mote2,Sluttest,Pitch todo;
+    class Org,Mote1,Krav,Design,DB,Profil,API,Web,Mobil,Tester done;
+    class Mote2 front;
+    class Sluttest,Pitch todo;
 ```
 
 ---
@@ -73,24 +73,24 @@ flowchart BT
 | Kundedokumentasjon | Spørsmålsguide + referat fra kundemøte 1 og 2 | `docs/01-kundemote.md`, `docs/05-oppfolgingsmote.md` | Møte 1 ferdig (`BR-1`–`BR-8`) |
 | Kravspesifikasjon | Prioriterte krav (MoSCoW) og akseptansekriterier | `docs/02-kravspesifikasjon.md` | Ferdig (v1.0) |
 | Systemdokumentasjon | Arkitektur, teknologivalg, ER-modell, sikkerhet og UU | `docs/03-systemdokumentasjon.md` | Ferdig (v1.0) |
-| Database | ER-diagram, SQL-skript og fiktive testdata | `database/` | Planlagt |
-| API-dokumentasjon | Endepunkter, payloads og feilhåndtering | `docs/04-api-dokumentasjon.md` | Planlagt |
-| Kildekode | Backend/API, Web og Mobil/App | `backend/`, `web/`, `app/` | Planlagt |
-| Testdokumentasjon | Testtilfeller (`TC-*`), forventet/faktisk resultat | `docs/06-testdokumentasjon.md` | Planlagt |
-| README | Installasjon, oppstart, arkitektur- og testguide | `README.md` | Opprettet (grunnstruktur) |
-| Presentasjon | Salgspitch og live demonstrasjon (15 min) | `docs/07-salgspitch.*` | Planlagt |
+| Database | ER-diagram, SQL-skript og fiktive testdata | `database/`, `src/main/resources/db/migration/` | Ferdig (PostgreSQL 17, 3NF) |
+| API-dokumentasjon | Endepunkter, payloads og feilhåndtering | `docs/04-api-dokumentasjon.md` | Ferdig (v1.0) |
+| Kildekode | Backend/API, Vaadin Web og Mobil-PWA (`/felt/`) | `src/main/java/no/nordicbit/railtrack/`, `src/main/resources/static/felt/` | MVP v1.0 ferdig |
+| Testdokumentasjon | Testtilfeller (`TC-01`–`TC-12`), forventet/faktisk resultat | `docs/06-testdokumentasjon.md` | MVP verifisert (11/11 PASS) |
+| README | Installasjon, oppstart, arkitektur- og testguide | `README.md` | Oppdatert for MVP v1.0 |
+| Presentasjon | Salgspitch og live demonstrasjon (15 min) | `docs/07-salgspitch.*` | Planlagt (torsdag) |
 
 ## Statusoversikt mot vurderingsgrunnlag (oppgave side 38)
 
 | Vurderingsområde | Vekt (forslag) | Status |
 | :--- | :---: | :--- |
-| Webutvikling | 20 % | Ikke påbegynt |
-| Apputvikling | 20 % | Ikke påbegynt |
-| Datastrukturer og databaser | 20 % | Ikke påbegynt |
-| Systemintegrasjon og sikkerhet | 15 % | Ikke påbegynt |
-| Kundedialog og prosjektprosess | 10 % | Pågår (organisering + møteforberedelse klar) |
-| Testing og dokumentasjon | 10 % | Pågår (rammeverk og logger etablert) |
-| Salgspitch og demonstrasjon | 5 % | Ikke påbegynt |
+| Webutvikling | 20 % | MVP v1.0 ferdig (Vaadin 25, Bane NOR fargeprofil, WCAG AA) |
+| Apputvikling | 20 % | MVP v1.0 ferdig (Mobil-PWA `/felt/` mot felles REST API) |
+| Datastrukturer og databaser | 20 % | MVP v1.0 ferdig (PostgreSQL 17, 3NF, Flyway, parameterisert SQL) |
+| Systemintegrasjon og sikkerhet | 15 % | MVP v1.0 ferdig (BCrypt, sesjonsautentisering, RBAC, SQLi-vern) |
+| Kundedialog og prosjektprosess | 10 % | Møte 1 dokumentert; klar for oppfølgingsmøte onsdag |
+| Testing og dokumentasjon | 10 % | 11/11 automatiserte tester grønne; API- og testdok v1.0 ferdig |
+| Salgspitch og demonstrasjon | 5 % | Planlagt torsdag etter endringshåndtering |
 
 ---
 
@@ -127,10 +127,23 @@ flowchart BT
 - **11:26** — Gjennomførte **Kundemøte 1** med Bane NOR og mottok prosjektvedlegg (`BaneNOR RailTrack FSV.pdf`, `BaneNOR fargeprofil.pdf`). Dokumenterte referat, fargekodet etter-møtet Hasse-diagram og `BR-1`–`BR-8` i `docs/01-kundemote.md`, samt synkroniserte alle 6 roller og Område 1–3 i `CONTEXT.md`.
 - **13:39** — Fullførte kravspesifikasjon (`docs/02-kravspesifikasjon.md`: `FR-1`–`FR-12`, `NFR-1`–`NFR-6`, `BH-01`–`BH-06`) og systemdokumentasjon (`docs/03-systemdokumentasjon.md`: arkitektur, normalisert 6-tabells ER-modell i 3NF, RBAC-matrise, Big O/datastrukturer og WCAG AA-kontrast for Bane NORs fargeprofil). Registrerte `ADR-004` (Java 25/Temurin JDK 27 + Spring Boot 4.1.1 + Vaadin 25.2.8 + Mobil-PWA + PostgreSQL 17, verifisert lokal `~/.m2`-cache og Docker 29) og `ADR-005` (3NF-datamodell).
 - **13:44** — Gjennomførte **Checkpoint 2** (uavhengig skrivebeskyttet `claude`, `KI-005`): `PASS WITH MINOR FIXES`. Rettet samtlige funn før koding: fjernet transitiv `alvorlighet_rang` for ekte 3NF, løste `FR-10`/`FR-7`-konflikt med myk arkivering (`arkivert = TRUE`) + `ON DELETE RESTRICT`, rettet `_Avoid_`-lekkasjer, la til `Kilde` i NFR, forenklet til én felles Spring Security-sesjon og enkel SQL-duplikatsjekk for realistisk solo-MVP til onsdag.
+- **15:10** — Bygget og verifisert komplett vertikal **MVP v1.0** (`KI-006`):
+  - **PostgreSQL 17 + Flyway (`#4`):** `compose.yaml`, `.env.example`, `V1__init_schema.sql`, `V2__seed_data.sql` (speilet i `database/`), 6 tabeller i 3NF og 100 % fiktive data for Område 1–3 og 6 roller.
+  - **Backend + REST API + Sikkerhet (`#5`):** Java 25 / Spring Boot 4.1.1, parameterisert `JdbcClient`, sentral `TilgangsKontroll` (RBAC), dyp `AvvikService` (validering, duplikatsjekk, lovlige statusoverganger, myk arkivering, uforanderlig historikk, SQL `GROUP BY`-statistikk) og REST-endepunkter under `/api/*`.
+  - **Webapplikasjon (`#6`):** Vaadin 25.2.8 (`/web/*`) med Bane NORs fargeprofil (`styles.css`), `LoginView`, `MainLayout`, `AvvikOversiktView` (søk/filter/sortering, opprett med live duplikatvarsel, detaljdialog med vurderinger og historikk) og `LedelseDashboardView` (`/web/ledelse`).
+  - **Mobil-PWA (`#7`):** Frittstående mobilklient under `/felt/` (`index.html`, `felt.css`, `felt.js`, `manifest.webmanifest`, `sw.js`) koblet til felles `/api/*`.
+  - **Testing & dokumentasjon (`#9`):** 10/10 automatiserte JUnit 5 + Testcontainers (PostgreSQL 17) + MockMvc-tester bestått (`./mvnw test`), live smoke-test mot kjørende server verifisert, samt `docs/04-api-dokumentasjon.md`, `docs/06-testdokumentasjon.md` og oppdatert `README.md`.
+- **15:20** — Gjennomførte **Checkpoint 3** (uavhengig skrivebeskyttet `claude`, `KI-007`): `PASS WITH MINOR FIXES` (ingen hemmeligheter, maskinstier, ekte data eller `_Avoid_`-lekkasjer). Rettet samtlige 7 funn umiddelbart:
+  - Synkroniserte all `FR-*`/`NFR-*`/`BR-*`-sporing i `docs/04-api-dokumentasjon.md` og `docs/06-testdokumentasjon.md` nøyaktig mot `docs/02-kravspesifikasjon.md`
+  - La inn sesjons-ID-rotasjon (`changeSessionId()`) og enhetlig `AuthenticationException`-håndtering (`401`) i `AuthRestController`
+  - Dokumenterte CSRF-avveining og JSON-kodeverksformat eksplisitt i `SecurityConfiguration` og `docs/04-api-dokumentasjon.md`
+  - La til maks lengdevalidering (255 tegn) for `vedleggRef` og `kommentar` i `AvvikService` (`NFR-2`)
+  - La til PostgreSQL-trigger (`V3__historikk_immutability_trigger.sql` + `database/schema.sql`) som håndhever uforanderlighet på `avvik_historikk` direkte i databasen (`FR-7`)
+  - Utvidet testsuiten med `TC-12` (11/11 grønne tester).
 
 ---
 
 ## Neste steg
-1. Gjennomføre **Checkpoint 2** (uavhengig `claude`-revisjon av kravspesifikasjon, ER-modell og ADR-er), committe og flytte `#2` og `#3` på Project #6.
-2. Starte OrbStack/Docker, sette opp Spring Boot 4.1.1 + Vaadin 25.2.8 + Docker Compose (PostgreSQL 17) + Flyway-skjema og fiktive seed-data (`#4`).
-3. Implementere REST API (`/api/*`), BCrypt/RBAC, duplikatsjekk, faglige vurderinger og historikk (`#5`) + Vaadin Web (`#6`) + Mobil-PWA `/felt/` (`#7`) + JUnit 5/Testcontainers-tester (`#9`) klar for demo i oppfølgingsmøtet i morgen onsdag.
+1. Gjennomføre **Oppfølgingsmøte onsdag 2. desember** med live demo av både Vaadin Web (`/web/`) og Mobil-PWA (`/felt/`), avklare lukkerettighet/skjerming/duplikatterskel og logge endringsbestillinger (`END-*`) i `docs/05-oppfolgingsmote.md`.
+2. Implementere vedtatte endringer (`END-*`), utvide sluttesting og gjennomføre Checkpoint 4 (før sluttleveranse).
+3. Utarbeide salgspitch og demo-manus (`docs/07-salgspitch.*`) til torsdag/fredag.

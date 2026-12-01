@@ -1,0 +1,138 @@
+package no.nordicbit.railtrack.domain;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+
+public final class RailTrackModels {
+    private RailTrackModels() {}
+
+    public record Omrade(long id, String navn, String beskrivelse) {}
+
+    public record Kategori(long id, String navn) {}
+
+    public record BrukerInfo(long id, String navn, String epost, Rolle rolle) {}
+
+    public record BrukerMedHash(long id, String navn, String epost, String passordHash, Rolle rolle, boolean aktiv) {
+        public BrukerInfo utenHash() {
+            return new BrukerInfo(id, navn, epost, rolle);
+        }
+    }
+
+    public record AvvikOversikt(
+            long id,
+            long omradeId,
+            String omradeNavn,
+            long kategoriId,
+            String kategoriNavn,
+            long innmelderId,
+            String innmelderNavn,
+            Long ansvarligId,
+            String ansvarligNavn,
+            String tittel,
+            String sted,
+            String beskrivelse,
+            Alvorlighetsgrad alvorlighetsgrad,
+            AvvikStatus status,
+            boolean arkivert,
+            String vedleggRef,
+            OffsetDateTime opprettetTid,
+            OffsetDateTime oppdatertTid,
+            OffsetDateTime lukketTid
+    ) {}
+
+    public record FagligVurdering(
+            long id,
+            long avvikId,
+            long forfatterId,
+            String forfatterNavn,
+            Rolle forfatterRolle,
+            Vurderingstype vurderingstype,
+            String innhold,
+            OffsetDateTime opprettetTid
+    ) {}
+
+    public record HistorikkInnslag(
+            long id,
+            long avvikId,
+            long endretAvId,
+            String endretAvNavn,
+            String felt,
+            String gammelVerdi,
+            String nyVerdi,
+            String kommentar,
+            OffsetDateTime endretTid
+    ) {}
+
+    public record AvvikDetalj(
+            AvvikOversikt avvik,
+            List<FagligVurdering> vurderinger,
+            List<HistorikkInnslag> historikk
+    ) {}
+
+    public record DuplikatTreff(
+            long id,
+            String tittel,
+            String sted,
+            String omradeNavn,
+            String kategoriNavn,
+            AvvikStatus status,
+            Alvorlighetsgrad alvorlighetsgrad,
+            OffsetDateTime opprettetTid
+    ) {}
+
+    public record AvvikFilter(
+            Long omradeId,
+            Long kategoriId,
+            AvvikStatus status,
+            Alvorlighetsgrad alvorlighetsgrad,
+            String sok,
+            String sortering
+    ) {
+        public static AvvikFilter tomt() {
+            return new AvvikFilter(null, null, null, null, null, "alvorlighet");
+        }
+    }
+
+    public record OpprettAvvikKommando(
+            Long omradeId,
+            Long kategoriId,
+            String tittel,
+            String sted,
+            String beskrivelse,
+            String alvorlighetsgrad,
+            String vedleggRef
+    ) {}
+
+    public record OppdaterAvvikKommando(
+            String status,
+            String alvorlighetsgrad,
+            Long ansvarligId,
+            Boolean fjernAnsvarlig,
+            String kommentar
+    ) {}
+
+    public record OpprettVurderingKommando(
+            String vurderingstype,
+            String innhold
+    ) {}
+
+    public record OmradeStatistikk(
+            long omradeId,
+            String omradeNavn,
+            long totaltAktive,
+            long aapne,
+            long kritiskeAapne,
+            long lukkede
+    ) {}
+
+    public record AntallRad(String navn, long antall) {}
+
+    public record StatistikkOversikt(
+            long totaltAapne,
+            long totaltKritiskeAapne,
+            long totaltLukkede,
+            List<OmradeStatistikk> perOmrade,
+            List<AntallRad> perStatus,
+            List<AntallRad> perKategori
+    ) {}
+}

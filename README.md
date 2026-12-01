@@ -1,27 +1,68 @@
 # NordicBit Consulting — RailTrack (Bane NOR)
 
 **Konsulentselskap:** NordicBit Consulting  
-**Oppdragsgiver:** Bane NOR *(fiktivt kundeoppdrag — driftsavdeling, 45 ansatte på 3 geografiske områder)*  
+**Oppdragsgiver:** Bane NOR *(fiktivt kundeoppdrag — driftsavdeling, 45 ansatte på Område 1, 2 og 3)*  
 **Løsning:** **RailTrack** — Digitalt system for teknisk avvikshåndtering  
 **Fag:** Programvareutvikling 2 — Samlingsuke 49 (30. november – 4. desember 2026), Fagskolen i Viken  
 **Repository:** [github.com/vardaasen/NordicBit-Consulting](https://github.com/vardaasen/NordicBit-Consulting)
 
-> **Merk om data:** Alle data, brukere, lokasjoner og avvik i dette prosjektet er 100 % fiktive og brukes kun til utdannings- og demonstrasjonsformål.
+> **Merk om data:** Alle data, brukere, lokasjoner og avvik i dette prosjektet er 100 % fiktive (`@railtrack.example`, RFC 2606) og brukes kun til utdannings- og demonstrasjonsformål.
 
 ---
 
 ## Prosjektstatus
 
-Prosjektet er i **Fase 0–1 (Prosjektorganisering og forberedelse til kundemøte 1)**.  
-Teknologivalg, kravspesifikasjon og datamodell låses etter behovskartlegging med kunden mandag 30. november 2026.
+**MVP v1.0 er ferdig bygget, verifisert og klar for demo i oppfølgingsmøtet onsdag 2. desember 2026:**
+- **Webutvikling (`01TD01C`):** Vaadin 25.2.8 Flow (`/web/*`) med Bane NORs fargeprofil (`#142B49`, `#005EB8`, `#E8F2FC`), WCAG AA-kontrast, søk/filter/sortering, duplikatvarsel, tverrfaglige vurderinger, uforanderlig historikk og ledelsesoversikt (`/web/ledelse`).
+- **Apputvikling (`01TD01D`):** Frittstående mobil-PWA (`/felt/`) for feltarbeid mot samme REST API (`/api/*`) og sesjon, med store trykkflater, automatisk duplikatvarsel og registrering av utført arbeid.
+- **Datastrukturer og databaser (`01TD01E`):** PostgreSQL 17 i 3NF (6 normaliserte tabeller via Flyway, uforanderlighetstrigger på `avvik_historikk`), parameterisert SQL (`JdbcClient`), myk arkivering (`ON DELETE RESTRICT`) og 11 automatiserte integrasjonstester (JUnit 5 + Testcontainers + MockMvc).
 
-Se [`docs/progress.md`](./docs/progress.md) for fortløpende tidsstemplet arbeidslogg og status mot alle leveransekrav.
+Se [`docs/progress.md`](./docs/progress.md) for fremdriftskart (Hasse-diagram) og tidsstemplet arbeidslogg.
+
+---
+
+## Installasjon, oppstart og testing
+
+### Forutsetninger
+- **Java 25+** (verifisert med Temurin OpenJDK 27; prosjektet bruker vedlagt Maven Wrapper `./mvnw`)
+- **Docker** (Docker Desktop / OrbStack) for PostgreSQL 17 og Testcontainers
+
+### 1. Start databasen (PostgreSQL 17)
+```bash
+docker compose up -d
+```
+*(Valgfritt: kopier [`.env.example`](./.env.example) til `.env` dersom du ønsker egne lokale databaseparametre.)*
+
+### 2. Start RailTrack (Backend + REST API + Vaadin Web + Mobil-PWA)
+```bash
+./mvnw spring-boot:run
+```
+Flyway oppretter automatisk skjema (`V1__init_schema.sql`) og fiktive testdata (`V2__seed_data.sql`) ved oppstart.
+
+- **Webapplikasjon (Vaadin):** [http://localhost:8080/web/](http://localhost:8080/web/)
+- **Ledelsesoversikt (Web):** [http://localhost:8080/web/ledelse](http://localhost:8080/web/ledelse)
+- **Mobil-PWA for felt:** [http://localhost:8080/felt/](http://localhost:8080/felt/)
+- **REST API:** `http://localhost:8080/api/*` (se [`docs/04-api-dokumentasjon.md`](./docs/04-api-dokumentasjon.md))
+
+### 3. Kjør alle automatiserte integrasjonstester
+```bash
+./mvnw test
+```
+Starter en ren, isolert PostgreSQL 17-container via Testcontainers og verifiserer autentisering, RBAC, validering, SQL-injeksjonsvern, duplikatvarsel, livssyklus, vurderinger, myk arkivering, historikk og statistikk.
+
+### Syntetiske demokontoer (passord for alle: `railtrack2026`)
+| Rolle | E-postadresse |
+| :--- | :--- |
+| Driftskoordinator | `koordinator@railtrack.example` |
+| Felttekniker | `felttekniker@railtrack.example` |
+| Feltingeniør | `feltingenior@railtrack.example` |
+| Geolog | `geolog@railtrack.example` |
+| Kvalitetsingeniør | `kvalitet@railtrack.example` |
+| Ledelse | `ledelse@railtrack.example` |
 
 ---
 
 ## Leveranseoversikt
-
-Strukturen i repositoriet speiler de ti leveransepunktene i oppgavebeskrivelsen:
 
 | Leveranse | Plassering | Status |
 | :--- | :--- | :--- |
@@ -29,11 +70,11 @@ Strukturen i repositoriet speiler de ti leveransepunktene i oppgavebeskrivelsen:
 | Kundedokumentasjon (referat, Hasse-diagram & `BR-*`) | [`docs/01-kundemote.md`](./docs/01-kundemote.md) | Møte 1 ferdig |
 | Kravspesifikasjon (MoSCoW, `FR`/`NFR` & `BH-*`) | [`docs/02-kravspesifikasjon.md`](./docs/02-kravspesifikasjon.md) | Ferdig (v1.0) |
 | Systemdokumentasjon (arkitektur, ER-modell, RBAC, UU) | [`docs/03-systemdokumentasjon.md`](./docs/03-systemdokumentasjon.md) | Ferdig (v1.0) |
-| API-dokumentasjon (endepunkter & feilhåndtering) | `docs/04-api-dokumentasjon.md` *(opprettes ved API-design)* | Planlagt |
-| Oppfølgingsmøte & endringshåndtering | `docs/05-oppfolgingsmote.md` *(opprettes onsdag 2. des.)* | Planlagt |
-| Testdokumentasjon (testtilfeller & resultater) | `docs/06-testdokumentasjon.md` *(opprettes ved utvikling/test)* | Planlagt |
-| Database (ER-diagram, SQL-skript, fiktive testdata) | `database/` *(opprettes ved systemdesign)* | Planlagt |
-| Kildekode (Backend/API, Web, Mobil/App) | `backend/`, `web/`, `app/` *(opprettes ved utvikling)* | Planlagt |
+| API-dokumentasjon (endepunkter & feilhåndtering) | [`docs/04-api-dokumentasjon.md`](./docs/04-api-dokumentasjon.md) | Ferdig (v1.0) |
+| Oppfølgingsmøte & endringshåndtering | `docs/05-oppfolgingsmote.md` *(opprettes onsdag 2. des.)* | Neste steg |
+| Testdokumentasjon (`TC-01`–`TC-12` & resultater) | [`docs/06-testdokumentasjon.md`](./docs/06-testdokumentasjon.md) | MVP verifisert (11/11 PASS) |
+| Database (SQL-skjema, seed & Flyway-migreringer) | [`database/`](./database/) & [`src/main/resources/db/migration/`](./src/main/resources/db/migration/) | Ferdig (3NF, PostgreSQL 17) |
+| Kildekode (Backend/API, Vaadin Web, Mobil-PWA, Tester) | [`src/main/java/no/nordicbit/railtrack/`](./src/main/java/no/nordicbit/railtrack/) & [`src/main/resources/static/felt/`](./src/main/resources/static/felt/) | MVP v1.0 ferdig |
 | Presentasjon (Salgspitch & live demo) | `docs/07-salgspitch.*` *(opprettes torsdag 3. des.)* | Planlagt |
 
 ### Støttedokumenter, agentisk metode og sporbarhetslogger
@@ -43,10 +84,4 @@ Strukturen i repositoriet speiler de ti leveransepunktene i oppgavebeskrivelsen:
 - [`docs/decisions.md`](./docs/decisions.md) — Arkitektur- og prosessbeslutninger (`ADR-*`)
 - [`docs/deviations.md`](./docs/deviations.md) — Avviks- og risikologg (`AVV-*`)
 - [`docs/ki-logg.md`](./docs/ki-logg.md) — Dokumentert bruk av kunstig intelligens (`KI-*`)
-- [`docs/refleksjonslogg.md`](./docs/refleksjonslogg.md) — Kort individuell refleksjon etter fagskolens mal (Dokument 3/05)
-
----
-
-## Installasjon og oppstart
-
-*Fylles inn så snart teknologistakk og systemarkitektur er besluttet etter kundemøte 1 (mandag ettermiddag / tirsdag morgen).*
+- [`docs/refleksjonslogg.md`](./docs/refleksjonslogg.md) — Kort individuell refleksjon etter fagskolens mal

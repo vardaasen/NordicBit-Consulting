@@ -1,0 +1,19 @@
+{
+  "name": "RailTrack Felt — Teknisk avvikshåndtering",
+  "short_name": "RailTrack Felt",
+  "description": "Mobil arbeidsflate for teknisk avvikshåndtering på tvers av Område 1, 2 og 3.",
+  "start_url": "/felt/",
+  "scope": "/felt/",
+  "display": "standalone",
+  "background_color": "#F3F5F7",
+  "theme_color": "#142B49",
+  "lang": "nb",
+  "icons": [
+    {
+      "src": "/felt/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

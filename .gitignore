@@ -10,6 +10,10 @@
 *.pem
 
 # Avhengigheter og bygg
+target/
+src/main/frontend/generated/
+frontend/generated/
+vite.generated.ts
 node_modules/
 .venv/
 venv/
