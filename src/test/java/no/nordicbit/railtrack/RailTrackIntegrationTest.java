@@ -449,4 +449,59 @@ class RailTrackIntegrationTest {
         assertThat(no.nordicbit.railtrack.web.LedelseDashboardView.class.isAnnotationPresent(jakarta.annotation.security.RolesAllowed.class)).isTrue();
         assertThat(no.nordicbit.railtrack.web.LoginView.class.isAnnotationPresent(com.vaadin.flow.server.auth.AnonymousAllowed.class)).isTrue();
     }
+
+    @Test
+    void tc13_rolletilpasning_feltteknikerDataminimeringStedsforslagOgLedelseTrend() throws Exception {
+        MockHttpSession koordinator = loggInnSom("koordinator@railtrack.example");
+        MockHttpSession tekniker = loggInnSom("felttekniker@railtrack.example");
+        MockHttpSession ledelse = loggInnSom("ledelse@railtrack.example");
+
+        // 1. Koordinator oppretter et avvik (ikke tildelt felttekniker)
+        String opprettetJson = mvc.perform(post("/api/avvik")
+                        .session(koordinator)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "omradeId": 1,
+                                  "kategoriId": 2,
+                                  "tittel": "Skjult for annen felttekniker inntil tildelt",
+                                  "sted": "Kontorstasjon km 12",
+                                  "beskrivelse": "Verifiserer serverside dataminimering for Felttekniker.",
+                                  "alvorlighetsgrad": "Middels"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long id = ekstraherAvvikId(opprettetJson);
+
+        // Felttekniker skal IKKE se dette avviket i sin liste ennå
+        mvc.perform(get("/api/avvik").param("sok", "Kontorstasjon km 12").session(tekniker))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        // Så snart koordinator tildeler oppdraget til Henrik (bruker_id = 1), vises det i Henriks «Mine oppdrag»
+        mvc.perform(patch("/api/avvik/" + id)
+                        .session(koordinator)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ansvarligId\":1,\"kommentar\":\"Tildelt felttekniker\"}"))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/avvik").param("sok", "Kontorstasjon km 12").session(tekniker))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].ansvarligId").value(1));
+
+        // 2. Metadata inneholder kjente steder per område for stedsforslag
+        mvc.perform(get("/api/metadata").session(tekniker))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stederPerOmrade.1").isArray())
+                .andExpect(jsonPath("$.stederPerOmrade.2").isArray());
+
+        // 3. Ledelsesstatistikk inneholder 7-dagers trend og triage-tellere
+        mvc.perform(get("/api/statistikk").session(ledelse))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.trendSiste7Dager", hasSize(7)))
+                .andExpect(jsonPath("$.ikkeTildelteAapne").isNumber())
+                .andExpect(jsonPath("$.tilKontroll").isNumber());
+    }
 }

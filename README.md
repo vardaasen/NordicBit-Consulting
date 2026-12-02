@@ -15,7 +15,7 @@
 **MVP v1.0 er ferdig bygget, verifisert og klar for demo i oppfølgingsmøtet onsdag 2. desember 2026:**
 - **Webutvikling (`01TD01C`):** Vaadin 25.2.8 Flow (`/web/*`) med Bane NORs fargeprofil (`#142B49`, `#005EB8`, `#E8F2FC`), WCAG AA-kontrast, søk/filter/sortering, duplikatvarsel, tverrfaglige vurderinger, uforanderlig historikk og ledelsesoversikt (`/web/ledelse`).
 - **Apputvikling (`01TD01D`):** Frittstående mobil-PWA (`/felt/`) for feltarbeid mot samme REST API (`/api/*`) og sesjon, med store trykkflater, automatisk duplikatvarsel og registrering av utført arbeid.
-- **Datastrukturer og databaser (`01TD01E`):** PostgreSQL 17 i 3NF (6 normaliserte tabeller via Flyway, uforanderlighetstrigger på `avvik_historikk`), parameterisert SQL (`JdbcClient`), myk arkivering (`ON DELETE RESTRICT`) og 11 automatiserte integrasjonstester (JUnit 5 + Testcontainers + MockMvc).
+- **Datastrukturer og databaser (`01TD01E`):** PostgreSQL 17 i 3NF (6 normaliserte tabeller via Flyway, uforanderlighetstrigger på `avvik_historikk`), parameterisert SQL (`JdbcClient`), myk arkivering (`ON DELETE RESTRICT`) og 12 automatiserte integrasjonstester (JUnit 5 + Testcontainers + MockMvc).
 
 Se [`docs/progress.md`](./docs/progress.md) for fremdriftskart (Hasse-diagram) og tidsstemplet arbeidslogg.
 
@@ -68,11 +68,11 @@ Starter en ren, isolert PostgreSQL 17-container via Testcontainers og verifisere
 | :--- | :--- | :--- |
 | Prosjektdokumentasjon (organisering, roller, fremdrift) | [`docs/00-prosjektorganisering.md`](./docs/00-prosjektorganisering.md) & [`docs/progress.md`](./docs/progress.md) | Etablert |
 | Kundedokumentasjon (referat, Hasse-diagram & `BR-*`) | [`docs/01-kundemote.md`](./docs/01-kundemote.md) | Møte 1 ferdig |
-| Kravspesifikasjon (MoSCoW, `FR`/`NFR` & `BH-*`) | [`docs/02-kravspesifikasjon.md`](./docs/02-kravspesifikasjon.md) | Ferdig (v1.0) |
+| Kravspesifikasjon (MoSCoW, `FR`/`NFR` & `BH-*`) | [`docs/02-kravspesifikasjon.md`](./docs/02-kravspesifikasjon.md) & [`docs/02b-brukerreiser.md`](./docs/02b-brukerreiser.md) | Ferdig (v1.0 + `UJ-01`–`UJ-06`) |
 | Systemdokumentasjon (arkitektur, ER-modell, RBAC, UU) | [`docs/03-systemdokumentasjon.md`](./docs/03-systemdokumentasjon.md) | Ferdig (v1.0) |
 | API-dokumentasjon (endepunkter & feilhåndtering) | [`docs/04-api-dokumentasjon.md`](./docs/04-api-dokumentasjon.md) | Ferdig (v1.0) |
-| Oppfølgingsmøte & endringshåndtering | `docs/05-oppfolgingsmote.md` *(opprettes onsdag 2. des.)* | Neste steg |
-| Testdokumentasjon (`TC-01`–`TC-12` & resultater) | [`docs/06-testdokumentasjon.md`](./docs/06-testdokumentasjon.md) | MVP verifisert (11/11 PASS) |
+| Oppfølgingsmøte & endringshåndtering | [`docs/05-oppfolgingsmote.md`](./docs/05-oppfolgingsmote.md) | Klargjort for møte ons 2. des. |
+| Testdokumentasjon (`TC-01`–`TC-13` & resultater) | [`docs/06-testdokumentasjon.md`](./docs/06-testdokumentasjon.md) | Verifisert (12/12 PASS) |
 | Database (SQL-skjema, seed & Flyway-migreringer) | [`database/`](./database/) & [`src/main/resources/db/migration/`](./src/main/resources/db/migration/) | Ferdig (3NF, PostgreSQL 17) |
 | Kildekode (Backend/API, Vaadin Web, Mobil-PWA, Tester) | [`src/main/java/no/nordicbit/railtrack/`](./src/main/java/no/nordicbit/railtrack/) & [`src/main/resources/static/felt/`](./src/main/resources/static/felt/) | MVP v1.0 ferdig |
 | Presentasjon (Salgspitch & live demo) | `docs/07-salgspitch.*` *(opprettes torsdag 3. des.)* | Planlagt |

@@ -18,6 +18,8 @@ import no.nordicbit.railtrack.domain.RailTrackModels.OppdaterAvvikKommando;
 import no.nordicbit.railtrack.domain.RailTrackModels.OpprettAvvikKommando;
 import no.nordicbit.railtrack.domain.RailTrackModels.OpprettVurderingKommando;
 import no.nordicbit.railtrack.domain.RailTrackModels.StatistikkOversikt;
+import no.nordicbit.railtrack.domain.RailTrackModels.StedForslag;
+import no.nordicbit.railtrack.domain.Rolle;
 import no.nordicbit.railtrack.domain.Vurderingstype;
 import no.nordicbit.railtrack.repository.AvvikRepository;
 import no.nordicbit.railtrack.repository.BrukerRepository;
@@ -26,7 +28,10 @@ import no.nordicbit.railtrack.security.TilgangsKontroll;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -64,9 +69,22 @@ public class AvvikService {
         return brukerRepository.hentAlleAktive();
     }
 
+    public Map<Long, List<String>> hentKjenteStederPerOmrade() {
+        Map<Long, List<String>> resultat = new LinkedHashMap<>();
+        for (StedForslag s : avvikRepository.hentKjenteSteder()) {
+            resultat.computeIfAbsent(s.omradeId(), k -> new ArrayList<>()).add(s.sted());
+        }
+        return resultat;
+    }
+
     public List<AvvikOversikt> sokAvvik(BrukerInfo aktor, AvvikFilter filter) {
         tilgang.krevTilgang(aktor.rolle(), Handling.SE_AVVIK);
-        return avvikRepository.sok(filter == null ? AvvikFilter.tomt() : filter);
+        AvvikFilter effektivt = filter == null ? AvvikFilter.tomt() : filter;
+        // Serverside dataminimering (UJ-01): Felttekniker ser kun egne innmeldte og egne tildelte oppdrag i listene.
+        if (aktor.rolle() == Rolle.FELTTEKNIKER) {
+            effektivt = effektivt.medKunForBruker(aktor.id());
+        }
+        return avvikRepository.sok(effektivt);
     }
 
     public AvvikDetalj hentDetalj(BrukerInfo aktor, long avvikId) {
@@ -245,9 +263,12 @@ public class AvvikService {
                 aapne,
                 kritiske,
                 lukkede,
+                avvikRepository.hentIkkeTildelteAapne(),
+                avvikRepository.hentTilKontroll(),
                 perOmrade,
                 avvikRepository.hentStatistikkPerStatus(),
-                avvikRepository.hentStatistikkPerKategori());
+                avvikRepository.hentStatistikkPerKategori(),
+                avvikRepository.hentTrendSiste7Dager());
     }
 
     private static String validerTekst(String verdi, String feltnavn, int minLen, int maxLen) {

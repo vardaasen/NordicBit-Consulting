@@ -64,7 +64,7 @@
     <section id="appSection" class="hidden">
       <nav class="tabbar" aria-label="Hovednavigasjon">
         <button id="tabNy" type="button" class="tab-btn active">+ Registrer avvik</button>
-        <button id="tabListe" type="button" class="tab-btn">Åpne avvik</button>
+        <button id="tabListe" type="button" class="tab-btn">Mine oppdrag</button>
         <a href="/web/" class="tab-link">Web (/web/)</a>
       </nav>
 
@@ -99,8 +99,12 @@
 
           <label class="field">
             <span>Sted / strekning *</span>
-            <input id="nySted" type="text" minlength="2" maxlength="140" required
-                   placeholder="F.eks. Skjæring km 142,8 eller Stasjon Øst">
+            <input id="nySted" type="text" list="kjenteSteder" minlength="2" maxlength="140" required
+                   placeholder="Velg kjent sted i området eller skriv nytt (f.eks. km 142,8)">
+            <datalist id="kjenteSteder"></datalist>
+            <small class="muted" style="margin:0;font-weight:400;">
+              Forslag hentes fra tidligere registreringer i valgt område for å fange opp duplikater og sammenhenger.
+            </small>
           </label>
 
           <div id="duplikatBoks" class="dup-warning hidden" role="alert"></div>
@@ -111,23 +115,19 @@
                       placeholder="Beskriv feilen, observasjoner og eventuelle midlertidige tiltak..."></textarea>
           </label>
 
-          <label class="field">
-            <span>Vedleggsreferanse (valgfritt)</span>
-            <input id="nyVedlegg" type="text" maxlength="255" placeholder="F.eks. foto-sporveksel14.jpg">
-          </label>
-
           <div id="opprettError" class="alert-error hidden" role="alert"></div>
           <button id="opprettSubmit" type="submit" class="btn-primary btn-block">Send inn avvik</button>
         </form>
       </section>
 
-      <!-- Fane 2: Liste over avvik -->
+      <!-- Fane 2: Mine oppdrag / avvik -->
       <section id="listeSection" class="hidden stack">
         <div class="card stack-sm">
           <div class="row-between">
-            <h2>Aktive avvik</h2>
+            <h2 id="listeOverskrift">Mine oppdrag og innmeldinger</h2>
             <button id="refreshBtn" type="button" class="btn-secondary">Oppdater</button>
           </div>
+          <p id="listeUndertekst" class="muted" style="margin:0;"></p>
           <div id="filterOmrader" class="chip-group"></div>
           <input id="sokInput" type="search" placeholder="Søk på tittel, sted eller beskrivelse...">
         </div>

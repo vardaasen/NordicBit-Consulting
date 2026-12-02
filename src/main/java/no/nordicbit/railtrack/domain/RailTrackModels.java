@@ -73,12 +73,16 @@ public final class RailTrackModels {
             long id,
             String tittel,
             String sted,
+            String beskrivelse,
             String omradeNavn,
+            long kategoriId,
             String kategoriNavn,
             AvvikStatus status,
             Alvorlighetsgrad alvorlighetsgrad,
             OffsetDateTime opprettetTid
     ) {}
+
+    public record StedForslag(long omradeId, String sted) {}
 
     public record AvvikFilter(
             Long omradeId,
@@ -86,10 +90,28 @@ public final class RailTrackModels {
             AvvikStatus status,
             Alvorlighetsgrad alvorlighetsgrad,
             String sok,
-            String sortering
+            String sortering,
+            Long kunForBrukerId,
+            Boolean kunAapne,
+            Boolean kunUtildelte
     ) {
+        public AvvikFilter(
+                Long omradeId,
+                Long kategoriId,
+                AvvikStatus status,
+                Alvorlighetsgrad alvorlighetsgrad,
+                String sok,
+                String sortering) {
+            this(omradeId, kategoriId, status, alvorlighetsgrad, sok, sortering, null, null, null);
+        }
+
+        public AvvikFilter medKunForBruker(Long brukerId) {
+            return new AvvikFilter(
+                    omradeId, kategoriId, status, alvorlighetsgrad, sok, sortering, brukerId, kunAapne, kunUtildelte);
+        }
+
         public static AvvikFilter tomt() {
-            return new AvvikFilter(null, null, null, null, null, "alvorlighet");
+            return new AvvikFilter(null, null, null, null, null, "alvorlighet", null, null, null);
         }
     }
 
@@ -127,12 +149,17 @@ public final class RailTrackModels {
 
     public record AntallRad(String navn, long antall) {}
 
+    public record DagTrend(String dato, long innmeldte, long lukkede) {}
+
     public record StatistikkOversikt(
             long totaltAapne,
             long totaltKritiskeAapne,
             long totaltLukkede,
+            long ikkeTildelteAapne,
+            long tilKontroll,
             List<OmradeStatistikk> perOmrade,
             List<AntallRad> perStatus,
-            List<AntallRad> perKategori
+            List<AntallRad> perKategori,
+            List<DagTrend> trendSiste7Dager
     ) {}
 }

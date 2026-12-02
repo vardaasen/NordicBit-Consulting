@@ -98,6 +98,16 @@ function showApp() {
   const kanRegistrere = state.user.rolle !== 'LEDELSE';
   $('opprettForm').classList.toggle('hidden', !kanRegistrere);
   $('kanIkkeRegistrere').classList.toggle('hidden', kanRegistrere);
+
+  const erFelttekniker = state.user.rolle === 'FELTTEKNIKER';
+  $('tabListe').textContent = erFelttekniker ? 'Mine oppdrag' : 'Aktive avvik';
+  $('listeOverskrift').textContent = erFelttekniker
+    ? 'Mine oppdrag og innmeldinger'
+    : 'Aktive avvik på tvers av områder';
+  $('listeUndertekst').textContent = erFelttekniker
+    ? 'Viser kun oppdrag tildelt deg og avvik du selv har meldt inn. Bruk «Registrer avvik» for å sjekke steds- og duplikatkontekst.'
+    : 'Filtrer per område eller søk i åpne og aktive avvik.';
+
   if (!kanRegistrere) {
     switchTab('liste');
   } else {
@@ -145,10 +155,12 @@ function renderSkjemaValg() {
       state.selectedOmradeId = o.id;
       omrContainer.querySelectorAll('.chip').forEach((c) => c.classList.remove('selected'));
       btn.classList.add('selected');
+      oppdaterStedForslag();
       planleggDuplikatSjekk();
     });
     omrContainer.appendChild(btn);
   });
+  oppdaterStedForslag();
 
   const katSelect = $('nyKategori');
   katSelect.textContent = '';
@@ -217,6 +229,18 @@ function renderFilterOmrader() {
   });
 }
 
+function oppdaterStedForslag() {
+  const list = $('kjenteSteder');
+  if (!list || !state.metadata || !state.metadata.stederPerOmrade) return;
+  list.textContent = '';
+  const steder = state.metadata.stederPerOmrade[String(state.selectedOmradeId)] || [];
+  steder.forEach((s) => {
+    const opt = document.createElement('option');
+    opt.value = s;
+    list.appendChild(opt);
+  });
+}
+
 function planleggDuplikatSjekk() {
   clearTimeout(state.dupTimer);
   state.dupTimer = setTimeout(kjorDuplikatSjekk, 250);
@@ -229,9 +253,10 @@ async function kjorDuplikatSjekk() {
     boks.classList.add('hidden');
     return;
   }
+  const valgtKatId = Number($('nyKategori').value);
   const params = new URLSearchParams({
     omradeId: String(state.selectedOmradeId),
-    kategoriId: $('nyKategori').value,
+    kategoriId: String(valgtKatId),
     sted
   });
   try {
@@ -242,26 +267,81 @@ async function kjorDuplikatSjekk() {
     }
     boks.textContent = '';
     const title = document.createElement('strong');
-    title.textContent = `Mulig duplikat oppdaget (${treff.length} åpne avvik i samme område):`;
+    title.textContent = `Eksisterende åpne avvik på dette stedet/området (${treff.length}) — sjekk for duplikat eller sammenheng:`;
     boks.appendChild(title);
 
     treff.forEach((d) => {
-      const row = document.createElement('div');
-      row.className = 'row-between mt';
-      const txt = document.createElement('span');
-      txt.textContent = `#${d.id} ${d.tittel} (${d.sted} — ${STATUS_LABEL[d.status] || d.status})`;
+      const card = document.createElement('div');
+      card.style.marginTop = '0.6rem';
+      card.style.paddingTop = '0.5rem';
+      card.style.borderTop = '1px solid rgba(92,51,0,0.2)';
+
+      const tag = document.createElement('span');
+      tag.className = 'badge pill-status';
+      tag.textContent = d.kategoriId === valgtKatId
+        ? `Mulig duplikat (${d.kategoriNavn})`
+        : `Relatert på samme sted (${d.kategoriNavn})`;
+
+      const head = document.createElement('div');
+      head.style.fontWeight = '700';
+      head.style.marginTop = '0.25rem';
+      head.textContent = `#${d.id} ${d.tittel} — ${d.sted} (${STATUS_LABEL[d.status] || d.status})`;
+
+      const utdrag = document.createElement('div');
+      utdrag.style.fontSize = '0.82rem';
+      utdrag.style.marginTop = '0.2rem';
+      const rawBeskr = d.beskrivelse || '';
+      utdrag.textContent = rawBeskr.length > 130 ? rawBeskr.slice(0, 130) + '…' : rawBeskr;
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn-secondary';
-      btn.textContent = `Åpne #${d.id}`;
+      btn.style.marginTop = '0.4rem';
+      btn.textContent = `Åpne #${d.id} og legg til observasjon`;
       btn.addEventListener('click', () => apneDetalj(d.id));
-      row.append(txt, btn);
-      boks.appendChild(row);
+
+      card.append(tag, head, utdrag, btn);
+      boks.appendChild(card);
     });
     boks.classList.remove('hidden');
   } catch {
     boks.classList.add('hidden');
   }
+}
+
+function lagAvvikKort(a) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'avvik-card';
+
+  const badges = document.createElement('div');
+  badges.className = 'badge-row';
+
+  const sev = document.createElement('span');
+  sev.className = `badge sev-${a.alvorlighetsgrad}`;
+  sev.textContent = (ALVOR_META[a.alvorlighetsgrad] || {}).label || a.alvorlighetsgrad;
+
+  const st = document.createElement('span');
+  st.className = 'badge pill-status';
+  st.textContent = STATUS_LABEL[a.status] || a.status;
+
+  const omr = document.createElement('span');
+  omr.className = 'badge pill-status';
+  omr.textContent = `${a.omradeNavn} • ${a.kategoriNavn}`;
+
+  badges.append(sev, st, omr);
+
+  const t = document.createElement('strong');
+  t.textContent = `#${a.id} ${a.tittel}`;
+
+  const meta = document.createElement('span');
+  meta.className = 'muted';
+  meta.style.margin = '0';
+  meta.textContent = `${a.sted} • Ansvarlig: ${a.ansvarligNavn || 'Ikke tildelt'}`;
+
+  btn.append(badges, t, meta);
+  btn.addEventListener('click', () => apneDetalj(a.id));
+  return btn;
 }
 
 async function lastAvvikListe() {
@@ -278,44 +358,41 @@ async function lastAvvikListe() {
     if (!avvik.length) {
       const empty = document.createElement('div');
       empty.className = 'info-banner';
-      empty.textContent = 'Ingen aktive avvik funnet for valgt filter.';
+      empty.textContent = state.user.rolle === 'FELTTEKNIKER'
+        ? 'Du har ingen tildelte oppdrag eller innmeldte avvik for valgt filter.'
+        : 'Ingen aktive avvik funnet for valgt filter.';
       liste.appendChild(empty);
       return;
     }
-    avvik.forEach((a) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'avvik-card';
 
-      const badges = document.createElement('div');
-      badges.className = 'badge-row';
+    if (state.user.rolle === 'FELTTEKNIKER') {
+      const tildeltMeg = avvik.filter((a) => a.ansvarligId === state.user.id && a.status !== 'LUKKET');
+      const andreMine = avvik.filter((a) => !(a.ansvarligId === state.user.id && a.status !== 'LUKKET'));
 
-      const sev = document.createElement('span');
-      sev.className = `badge sev-${a.alvorlighetsgrad}`;
-      sev.textContent = (ALVOR_META[a.alvorlighetsgrad] || {}).label || a.alvorlighetsgrad;
+      const h1 = document.createElement('h3');
+      h1.textContent = `Tildelt meg — oppdrag å utføre (${tildeltMeg.length})`;
+      liste.appendChild(h1);
 
-      const st = document.createElement('span');
-      st.className = 'badge pill-status';
-      st.textContent = STATUS_LABEL[a.status] || a.status;
+      if (!tildeltMeg.length) {
+        const ingen = document.createElement('div');
+        ingen.className = 'info-banner';
+        ingen.textContent = 'Ingen åpne oppdrag er tildelt deg akkurat nå.';
+        liste.appendChild(ingen);
+      } else {
+        tildeltMeg.forEach((a) => liste.appendChild(lagAvvikKort(a)));
+      }
 
-      const omr = document.createElement('span');
-      omr.className = 'badge pill-status';
-      omr.textContent = `${a.omradeNavn} • ${a.kategoriNavn}`;
+      if (andreMine.length) {
+        const h2 = document.createElement('h3');
+        h2.style.marginTop = '0.75rem';
+        h2.textContent = `Mine øvrige innmeldte avvik (${andreMine.length})`;
+        liste.appendChild(h2);
+        andreMine.forEach((a) => liste.appendChild(lagAvvikKort(a)));
+      }
+      return;
+    }
 
-      badges.append(sev, st, omr);
-
-      const t = document.createElement('strong');
-      t.textContent = `#${a.id} ${a.tittel}`;
-
-      const meta = document.createElement('span');
-      meta.className = 'muted';
-      meta.style.margin = '0';
-      meta.textContent = `${a.sted} • Ansvarlig: ${a.ansvarligNavn || 'Ikke tildelt'}`;
-
-      btn.append(badges, t, meta);
-      btn.addEventListener('click', () => apneDetalj(a.id));
-      liste.appendChild(btn);
-    });
+    avvik.forEach((a) => liste.appendChild(lagAvvikKort(a)));
   } catch (err) {
     liste.textContent = '';
     const eDiv = document.createElement('div');
@@ -478,14 +555,13 @@ $('opprettForm').addEventListener('submit', async (e) => {
         sted: $('nySted').value,
         beskrivelse: $('nyBeskrivelse').value,
         alvorlighetsgrad: state.selectedAlvor,
-        vedleggRef: $('nyVedlegg').value || null
+        vedleggRef: null
       })
     });
     // Tøm feltene kun ved suksess (bevarer skjemadata ved nettverksfeil — NFR-4)
     $('nyTittel').value = '';
     $('nySted').value = '';
     $('nyBeskrivelse').value = '';
-    $('nyVedlegg').value = '';
     $('duplikatBoks').classList.add('hidden');
     showToast(`Avvik #${res.avvik.id} ble registrert!`);
     apneDetalj(res.avvik.id);

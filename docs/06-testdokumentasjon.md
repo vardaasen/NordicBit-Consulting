@@ -19,9 +19,9 @@ I tråd med [`codebase-design`](../.agents/skills/codebase-design/SKILL.md) og [
 
 ---
 
-## 2. Automatisert testprotokoll (`TC-01`–`TC-12`)
+## 2. Automatisert testprotokoll (`TC-01`–`TC-13`)
 
-Sist kjørt: **2026-12-01** med `./mvnw test` — **11 av 11 testmetoder bestått (0 feil, 0 hoppet over)**.
+Sist kjørt: **2026-12-02** med `./mvnw test` — **12 av 12 testmetoder bestått (0 feil, 0 hoppet over)**.
 
 | Test-ID | Kravsporing | Testmetode | Hva som testes | Forventet resultat | Faktisk resultat | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :---: |
@@ -36,7 +36,8 @@ Sist kjørt: **2026-12-01** med `./mvnw test` — **11 av 11 testmetoder beståt
 | **TC-09** | `FR-10`, `FR-7`, `NFR-3` | `tc09_mykArkiveringSkjulerAvvikMenBevarerHistorikkIDatabasen` | `DELETE /api/avvik/{id}` som Driftskoordinator + oppslag etterpå + sletting av ukjent ID | `204` ved arkivering, `404` ved oppslag og ukjent ID, men ≥ 2 historikkrader bevart i PostgreSQL | `204`, `404` og bevarte rader i `avvik_historikk` bekreftet | **PASS** |
 | **TC-10** | `BR-7`, `FR-8` | `tc10_ledelsesstatistikkOppdateresDynamiskEtterNyttKritiskAvvik` | Leser `/api/statistikk`, oppretter nytt `Kritisk` avvik, leser `/api/statistikk` på nytt | `totaltKritiskeAapne` øker med nøyaktig `+1` | Dynamisk økning `+1` verifisert direkte mot PostgreSQL | **PASS** |
 | **TC-11** | `BR-8`, `FR-9`, `NFR-5` | `tc11_mobilPwaOgRotRedirectErTilgjengelige` | `GET /`, `GET /felt/index.html`, `GET /felt/manifest.webmanifest` | `302` til `/web/`, og `200 OK` på PWA-filer | Alle 3 sjekker bestått | **PASS** |
-| **TC-12** | `FR-7`, `NFR-1`, `NFR-2`, `NFR-3` | `tc12_sikkerhetOgDataintegritet_sesjonsrotasjonLengdevalideringOgHistorikkTrigger` | Sesjonsrotasjon ved innlogging, `vedleggRef` > 255 tegn, samt direkte `UPDATE`/`DELETE` mot `avvik_historikk` | Ny sesjons-ID ved login; `400` for for lang tekst; PostgreSQL-trigger avviser `UPDATE`/`DELETE` | Alle 3 sjekker bestått | **PASS** |
+| **TC-12** | `FR-7`, `NFR-1`, `NFR-2`, `NFR-3` | `tc12_sikkerhetOgDataintegritet_sesjonsrotasjonLengdevalideringOgHistorikkTrigger` | Sesjonsrotasjon ved innlogging, `vedleggRef` > 255 tegn, direkte `UPDATE`/`DELETE` mot `avvik_historikk`, samt Vaadin sikkerhetsannotasjoner | Ny sesjons-ID ved login; `400` for for lang tekst; PostgreSQL-trigger avviser `UPDATE`/`DELETE`; annotasjoner bekreftet | Alle 4 sjekker bestått | **PASS** |
+| **TC-13** | `FR-3`, `FR-4`, `FR-8`, `FR-9`, `NFR-1` | `tc13_rolletilpasning_feltteknikerDataminimeringStedsforslagOgLedelseTrend` | Serverside dataminimering for Felttekniker (ser ikke andres avvik før tildeling, ser umiddelbart etter tildeling), `stederPerOmrade` i `/api/metadata`, og `trendSiste7Dager` + triage-tellere i `/api/statistikk` | 0 treff før tildeling → 1 treff etter tildeling; stedsforslag-arrays for Område 1–2; 7 trendrader og tellere | Alle 3 sjekker bestått | **PASS** |
 
 ---
 

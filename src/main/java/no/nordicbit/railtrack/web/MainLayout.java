@@ -10,9 +10,13 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouterLink;
 import jakarta.annotation.security.PermitAll;
 import no.nordicbit.railtrack.domain.Handling;
+import no.nordicbit.railtrack.domain.Rolle;
+
+import java.util.Map;
 
 @PermitAll
 public class MainLayout extends AppLayout {
@@ -85,14 +89,35 @@ public class MainLayout extends AppLayout {
         meny.setPadding(true);
         meny.setSpacing(true);
 
-        RouterLink oversiktLenke = new RouterLink("Avviksoversikt", AvvikOversiktView.class);
-        oversiktLenke.getStyle().set("font-weight", "600").set("color", "#142B49");
-        meny.add(oversiktLenke);
+        Rolle rolle = securityHelper.hentPrincipal().map(p -> p.rolle()).orElse(null);
 
-        if (securityHelper.harTilgang(Handling.SE_STATISTIKK)) {
-            RouterLink ledelseLenke = new RouterLink("Ledelsesoversikt", LedelseDashboardView.class);
-            ledelseLenke.getStyle().set("font-weight", "600").set("color", "#142B49");
+        if (rolle == Rolle.LEDELSE) {
+            RouterLink ledelseLenke = new RouterLink("Styringsoversikt (nøkkeltall)", LedelseDashboardView.class);
+            ledelseLenke.getStyle().set("font-weight", "700").set("color", "#142B49");
             meny.add(ledelseLenke);
+
+            RouterLink nedboring = new RouterLink("Enkeltavvik (lesemodus)", AvvikOversiktView.class);
+            nedboring.setQueryParameters(QueryParameters.simple(Map.of("vis", "alle")));
+            nedboring.getStyle().set("font-weight", "500").set("color", "#465466");
+            meny.add(nedboring);
+        } else {
+            String arbeidsNavn = switch (rolle) {
+                case DRIFTSKOORDINATOR -> "Koordinering & oppdrag";
+                case FELTTEKNIKER -> "Mine oppdrag";
+                case KVALITETSINGENIOR -> "Kontrollkø";
+                case GEOLOG -> "Geologisk fagkø";
+                case FELTINGENIOR -> "Teknisk fagkø";
+                case null, default -> "Avviksoversikt";
+            };
+            RouterLink oversiktLenke = new RouterLink(arbeidsNavn, AvvikOversiktView.class);
+            oversiktLenke.getStyle().set("font-weight", "700").set("color", "#142B49");
+            meny.add(oversiktLenke);
+
+            if (securityHelper.harTilgang(Handling.SE_STATISTIKK)) {
+                RouterLink ledelseLenke = new RouterLink("Ledelsesoversikt & trender", LedelseDashboardView.class);
+                ledelseLenke.getStyle().set("font-weight", "600").set("color", "#142B49");
+                meny.add(ledelseLenke);
+            }
         }
 
         Anchor mobilLenke = new Anchor("/felt/", "Mobil-PWA for felt (/felt/)");

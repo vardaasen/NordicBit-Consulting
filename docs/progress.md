@@ -76,7 +76,7 @@ flowchart BT
 | Database | ER-diagram, SQL-skript og fiktive testdata | `database/`, `src/main/resources/db/migration/` | Ferdig (PostgreSQL 17, 3NF) |
 | API-dokumentasjon | Endepunkter, payloads og feilhåndtering | `docs/04-api-dokumentasjon.md` | Ferdig (v1.0) |
 | Kildekode | Backend/API, Vaadin Web og Mobil-PWA (`/felt/`) | `src/main/java/no/nordicbit/railtrack/`, `src/main/resources/static/felt/` | MVP v1.0 ferdig |
-| Testdokumentasjon | Testtilfeller (`TC-01`–`TC-12`), forventet/faktisk resultat | `docs/06-testdokumentasjon.md` | MVP verifisert (11/11 PASS) |
+| Testdokumentasjon | Testtilfeller (`TC-01`–`TC-13`), forventet/faktisk resultat | `docs/06-testdokumentasjon.md` | Verifisert (12/12 PASS) |
 | README | Installasjon, oppstart, arkitektur- og testguide | `README.md` | Oppdatert for MVP v1.0 |
 | Presentasjon | Salgspitch og live demonstrasjon (15 min) | `docs/07-salgspitch.*` | Planlagt (torsdag) |
 
@@ -89,7 +89,7 @@ flowchart BT
 | Datastrukturer og databaser | 20 % | MVP v1.0 ferdig (PostgreSQL 17, 3NF, Flyway, parameterisert SQL) |
 | Systemintegrasjon og sikkerhet | 15 % | MVP v1.0 ferdig (BCrypt, sesjonsautentisering, RBAC, SQLi-vern) |
 | Kundedialog og prosjektprosess | 10 % | Møte 1 dokumentert; klar for oppfølgingsmøte onsdag |
-| Testing og dokumentasjon | 10 % | 11/11 automatiserte tester grønne; API- og testdok v1.0 ferdig |
+| Testing og dokumentasjon | 10 % | 12/12 automatiserte tester grønne; API-, brukerreise- og møtedok klar |
 | Salgspitch og demonstrasjon | 5 % | Planlagt torsdag etter endringshåndtering |
 
 ---
@@ -140,6 +140,15 @@ flowchart BT
   - La til maks lengdevalidering (255 tegn) for `vedleggRef` og `kommentar` i `AvvikService` (`NFR-2`)
   - La til PostgreSQL-trigger (`V3__historikk_immutability_trigger.sql` + `database/schema.sql`) som håndhever uforanderlighet på `avvik_historikk` direkte i databasen (`FR-7`)
   - Utvidet testsuiten med `TC-12` (11/11 grønne tester).
+
+### 2026-12-02 (Onsdag — Samlingsdag 3)
+- **07:56** — Gjennomgikk brukeropplevelsen på tvers av alle 6 demokontoer og avdekket manglende rolletilpasning (alle roller landet på identisk tabellvisning). Utarbeidet komplett sett med brukerreiser (`UJ-01`–`UJ-06`) i `docs/02b-brukerreiser.md` med tydelig skille mellom signal og støy per rolle, stedshistorikk for felt og styrings-/trendfokus for ledelse, samt konkret beslutningsgrunnlag (Modell A vs. Modell B) for oppfølgingsmøtet.
+- **08:50** — Gjennomførte multiagent-sparring (`claude` + `copilot`, `KI-008`), logget `AVV-005` (manglende feltinnsikt — kun ledelse i møte 1), oppdaterte `docs/05-oppfolgingsmote.md` etter fagskolens mal (`Del B`), og implementerte rolletilpassede arbeidsflater for alle 6 roller:
+  - **Felttekniker (`UJ-01`):** Fjernet rått vedleggsfelt fra v1-skjema; innførte serverside dataminimering i `AvvikService` (ser kun egne oppdrag/innmeldinger på `GET /api/avvik`), stedsforslag per område (`stederPerOmrade`), skille mellom *Mulig duplikat* og *Relatert sted* i duplikatvarselet, samt delt visning *Tildelt meg — oppdrag å utføre* / *Mine øvrige innmeldte* i `/felt/`.
+  - **Driftskoordinator / mellomledelse (`UJ-02`):** Klikkbar triage- og oppdragsstripe (*Ikke tildelt*, *Kritiske åpne*, *Til kontroll — klar for lukking*, *Alle åpne*).
+  - **Fagspesialister (`UJ-03`–`UJ-05`):** Rolletilpassede startfiltre (Geolog → *Grunnforhold og ras*, Kvalitetsingeniør → *Til kontroll*, Feltingeniør → åpne tekniske avvik) med valgfri bryter til full liste.
+  - **Ledelse (`UJ-06`):** Rutes direkte til `/web/ledelse` ved innlogging, utvidet med 4 KPI-kort, 7-dagers tidsserie (`trendSiste7Dager` i PostgreSQL) og valgfri skrivebeskyttet nedboring.
+  - Utvidet `RailTrackIntegrationTest` med `TC-13` (12/12 grønne tester).
 
 ---
 

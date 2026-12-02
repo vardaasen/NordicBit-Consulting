@@ -81,6 +81,9 @@ Webapplikasjonen (`/web/*`, Vaadin 25) og den frittstående mobilapplikasjonen (
 - `alvorlighetsgrad` (`String`): `Lav`, `Middels`, `Høy`, `Kritisk`
 - `sok` (`String`): parameterisert fritekstsøk (`ILIKE`) mot tittel, sted og beskrivelse
 - `sortering` (`String`): `alvorlighet` *(standard — `Kritisk` øverst via SQL `CASE`)*, `nyeste`, `eldste`
+- `kunAapne` (`Boolean`): filtrerer bort lukkede avvik (`status <> 'Lukket'`)
+- `kunUtildelte` (`Boolean`): returnerer kun åpne avvik uten tildelt ansvarlig
+- **Serverside dataminimering (`UJ-01`):** For rollen `FELTTEKNIKER` begrenser tjeneren automatisk `GET /api/avvik` til avvik der innlogget bruker er innmelder eller tildelt ansvarlig.
 
 ---
 
@@ -176,6 +179,8 @@ Tilgjengelig for `LEDELSE`, `DRIFTSKOORDINATOR` og `KVALITETSINGENIOR` (`403` fo
   "totaltAapne": 5,
   "totaltKritiskeAapne": 1,
   "totaltLukkede": 1,
+  "ikkeTildelteAapne": 1,
+  "tilKontroll": 1,
   "perOmrade": [
     { "omradeId": 1, "omradeNavn": "Område 1", "totaltAktive": 2, "aapne": 2, "kritiskeAapne": 0, "lukkede": 0 }
   ],
@@ -184,6 +189,9 @@ Tilgjengelig for `LEDELSE`, `DRIFTSKOORDINATOR` og `KVALITETSINGENIOR` (`403` fo
   ],
   "perKategori": [
     { "navn": "Signal", "antall": 2 }
+  ],
+  "trendSiste7Dager": [
+    { "dato": "02.12", "innmeldte": 1, "lukkede": 0 }
   ]
 }
 ```

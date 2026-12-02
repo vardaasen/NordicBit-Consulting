@@ -3,7 +3,7 @@
 **Konsulentselskap:** NordicBit Consulting  
 **Oppdragsgiver:** Bane NOR *(fiktiv driftsavdeling, 45 ansatte på Område 1, 2 og 3)*  
 **Versjon:** 1.0 (etter Kundemøte 1 og prosjektvedlegg 01.12.2026)  
-**Sporbarhetsgrunnlag:** [`docs/01-kundemote.md`](./01-kundemote.md) (`BR-1`–`BR-8`), [`CONTEXT.md`](../CONTEXT.md)
+**Sporbarhetsgrunnlag:** [`docs/01-kundemote.md`](./01-kundemote.md) (`BR-1`–`BR-8`), [`docs/02b-brukerreiser.md`](./02b-brukerreiser.md) (`UJ-01`–`UJ-06`), [`CONTEXT.md`](../CONTEXT.md)
 
 ---
 

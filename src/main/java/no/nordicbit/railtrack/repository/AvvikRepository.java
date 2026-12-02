@@ -5,10 +5,12 @@ import no.nordicbit.railtrack.domain.AvvikStatus;
 import no.nordicbit.railtrack.domain.RailTrackModels.AntallRad;
 import no.nordicbit.railtrack.domain.RailTrackModels.AvvikFilter;
 import no.nordicbit.railtrack.domain.RailTrackModels.AvvikOversikt;
+import no.nordicbit.railtrack.domain.RailTrackModels.DagTrend;
 import no.nordicbit.railtrack.domain.RailTrackModels.DuplikatTreff;
 import no.nordicbit.railtrack.domain.RailTrackModels.FagligVurdering;
 import no.nordicbit.railtrack.domain.RailTrackModels.HistorikkInnslag;
 import no.nordicbit.railtrack.domain.RailTrackModels.OmradeStatistikk;
+import no.nordicbit.railtrack.domain.RailTrackModels.StedForslag;
 import no.nordicbit.railtrack.domain.Rolle;
 import no.nordicbit.railtrack.domain.Vurderingstype;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -66,6 +68,16 @@ public class AvvikRepository {
         if (filter.alvorlighetsgrad() != null) {
             sql.append(" AND a.alvorlighetsgrad = :alvorlighet ");
             params.put("alvorlighet", filter.alvorlighetsgrad().dbVerdi());
+        }
+        if (filter.kunForBrukerId() != null) {
+            sql.append(" AND (a.innmelder_id = :kunForBrukerId OR a.ansvarlig_id = :kunForBrukerId) ");
+            params.put("kunForBrukerId", filter.kunForBrukerId());
+        }
+        if (Boolean.TRUE.equals(filter.kunAapne())) {
+            sql.append(" AND a.status <> 'Lukket' ");
+        }
+        if (Boolean.TRUE.equals(filter.kunUtildelte())) {
+            sql.append(" AND a.ansvarlig_id IS NULL AND a.status <> 'Lukket' ");
         }
         if (filter.sok() != null && !filter.sok().isBlank()) {
             sql.append("""
@@ -234,7 +246,8 @@ public class AvvikRepository {
     public List<DuplikatTreff> finnMuligeDuplikater(long omradeId, Long kategoriId, String sted) {
         String stedSok = (sted == null || sted.trim().length() < 3) ? null : "%" + sted.trim() + "%";
         return jdbc.sql("""
-                SELECT a.avvik_id, a.tittel, a.sted, o.navn AS omrade_navn, k.navn AS kategori_navn,
+                SELECT a.avvik_id, a.tittel, a.sted, a.beskrivelse,
+                       o.navn AS omrade_navn, a.kategori_id, k.navn AS kategori_navn,
                        a.status, a.alvorlighetsgrad, a.opprettet_tid
                 FROM avvik a
                 INNER JOIN omrader o ON o.omrade_id = a.omrade_id
@@ -256,11 +269,71 @@ public class AvvikRepository {
                         rs.getLong("avvik_id"),
                         rs.getString("tittel"),
                         rs.getString("sted"),
+                        rs.getString("beskrivelse"),
                         rs.getString("omrade_navn"),
+                        rs.getLong("kategori_id"),
                         rs.getString("kategori_navn"),
                         AvvikStatus.fraTekst(rs.getString("status")),
                         Alvorlighetsgrad.fraTekst(rs.getString("alvorlighetsgrad")),
                         rs.getObject("opprettet_tid", OffsetDateTime.class)))
+                .list();
+    }
+
+    public List<StedForslag> hentKjenteSteder() {
+        return jdbc.sql("""
+                SELECT DISTINCT omrade_id, sted
+                FROM avvik
+                WHERE arkivert = FALSE
+                ORDER BY omrade_id ASC, sted ASC
+                """)
+                .query((rs, rowNum) -> new StedForslag(
+                        rs.getLong("omrade_id"),
+                        rs.getString("sted")))
+                .list();
+    }
+
+    public long hentIkkeTildelteAapne() {
+        Long antall = jdbc.sql("""
+                SELECT COUNT(*)
+                FROM avvik
+                WHERE arkivert = FALSE AND status <> 'Lukket' AND ansvarlig_id IS NULL
+                """)
+                .query(Long.class)
+                .single();
+        return antall == null ? 0L : antall;
+    }
+
+    public long hentTilKontroll() {
+        Long antall = jdbc.sql("""
+                SELECT COUNT(*)
+                FROM avvik
+                WHERE arkivert = FALSE AND status = 'Til kontroll'
+                """)
+                .query(Long.class)
+                .single();
+        return antall == null ? 0L : antall;
+    }
+
+    public List<DagTrend> hentTrendSiste7Dager() {
+        return jdbc.sql("""
+                SELECT TO_CHAR(d.dag, 'DD.MM') AS dato,
+                       COUNT(a_inn.avvik_id) AS innmeldte,
+                       COUNT(a_luk.avvik_id) AS lukkede
+                FROM generate_series(CURRENT_DATE - INTERVAL '6 days', CURRENT_DATE, INTERVAL '1 day') AS d(dag)
+                LEFT JOIN avvik a_inn
+                       ON a_inn.arkivert = FALSE
+                      AND (a_inn.opprettet_tid AT TIME ZONE 'Europe/Oslo')::date = d.dag::date
+                LEFT JOIN avvik a_luk
+                       ON a_luk.arkivert = FALSE
+                      AND a_luk.lukket_tid IS NOT NULL
+                      AND (a_luk.lukket_tid AT TIME ZONE 'Europe/Oslo')::date = d.dag::date
+                GROUP BY d.dag
+                ORDER BY d.dag ASC
+                """)
+                .query((rs, rowNum) -> new DagTrend(
+                        rs.getString("dato"),
+                        rs.getLong("innmeldte"),
+                        rs.getLong("lukkede")))
                 .list();
     }
 

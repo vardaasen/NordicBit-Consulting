@@ -8,6 +8,7 @@ Logger prosessavvik, begrensninger og tekniske eller fremdriftsmessige risikopun
 | AVV-002 | 2026-11-30 | Sikkerhet / Data | Aktiv / håndtert | Bane NOR er samfunnskritisk infrastruktur; alle data i løsning, database og skjermbilder må være 100 % fiktive. |
 | AVV-003 | 2026-11-30 | Organisering | Aktiv / håndtert | Prosjektet gjennomføres individuelt (solo) i stedet for gruppe på 2–4 personer; krever stram MoSCoW-prioritering og enkel, fokusert arkitektur. |
 | AVV-004 | 2026-11-30 | Fremdrift | Aktiv / håndtert | Kundemøte 1 flyttet fra mandag 30.11 til tirsdag 01.12; utviklingsvinduet mot oppfølgingsmøte onsdag blir kortere. |
+| AVV-005 | 2026-12-02 | Domene / Innsikt | Aktiv / håndtert | Kundemøte 1 ble holdt med ledelse uten felttekniker til stede; detaljert lokasjonsstruktur i felt er en dokumentert antakelse inntil brukertest med feltpersonell. |
 
 ---
 
@@ -39,3 +40,11 @@ Logger prosessavvik, begrensninger og tekniske eller fremdriftsmessige risikopun
   2. Bruke gjenstående tid mandag til kundeuavhengig klargjøring: verifisere lokalt utviklingsmiljø, vurdere teknologialternativer i forkant, og fullføre klargjøring av GitHub-repo og Kanban-tavle.
   3. Gå rett fra kundemøte tirsdag til spiss MoSCoW-kravspesifikasjon, ER-modell og vertikal MVP for demo onsdag.
 - **Konsekvens:** Kravspesifikasjon, design og MVP-bygging må gjennomføres tett sammen tirsdag; god forberedelse mandag reduserer oppsettstid til nær null.
+
+## AVV-005: Manglende feltinnsikt — kundemøte 1 kun gjennomført med ledelse
+- **Kontekst:** I kundemøte 1 deltok representanter fra ledelsen, som selv påpekte begrenset detaljinnsikt i den daglige feltpraksisen ved sporet (hvordan lokasjoner, strekninger og anleggsobjekter faktisk navngis under rapportering).
+- **Tiltak:**
+  1. Unngå å gjette et strengt, låst anleggsregister i v1 som kan blokkere feltteknikere i praksis.
+  2. Bruke «myk struktur» i v1: faste valg for `Område 1–3` og `Kategori`, kombinert med `Sted`-felt som foreslår kjente steder i valgt område (`stederPerOmrade`), men tillater fri tekst ved nye lokasjoner — pluss live visning av både mulige duplikater og relaterte åpne avvik på samme sted.
+  3. Løfte konkret avklaringsspørsmål i oppfølgingsmøtet onsdag om eksisterende lokasjonskodeverk / anleggsregister og behov for brukertest med felttekniker i v2.
+- **Konsekvens:** Lav risiko for å bygge feil domeneantakelser inn i datamodellen, samtidig som datakvalitet og duplikatsjekk styrkes umiddelbart.

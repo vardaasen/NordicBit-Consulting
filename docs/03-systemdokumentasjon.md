@@ -2,7 +2,7 @@
 
 **Konsulentselskap:** NordicBit Consulting  
 **Versjon:** 1.0 (01.12.2026)  
-**Sporbarhet:** [`docs/02-kravspesifikasjon.md`](./02-kravspesifikasjon.md), [`docs/decisions.md`](./decisions.md) (`ADR-004`, `ADR-005`)
+**Sporbarhet:** [`docs/02-kravspesifikasjon.md`](./02-kravspesifikasjon.md), [`docs/02b-brukerreiser.md`](./02b-brukerreiser.md) (`UJ-01`–`UJ-06`), [`docs/decisions.md`](./decisions.md) (`ADR-004`, `ADR-005`)
 
 ---
 

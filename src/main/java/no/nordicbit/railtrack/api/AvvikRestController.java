@@ -48,6 +48,7 @@ public class AvvikRestController {
                 "omrader", service.hentOmrader(),
                 "kategorier", service.hentKategorier(),
                 "brukere", service.hentAktiveBrukere(),
+                "stederPerOmrade", service.hentKjenteStederPerOmrade(),
                 "alvorlighetsgrader", Arrays.stream(Alvorlighetsgrad.values()).map(Alvorlighetsgrad::dbVerdi).toList(),
                 "statuser", Arrays.stream(AvvikStatus.values()).map(AvvikStatus::dbVerdi).toList(),
                 "vurderingstyper", Arrays.stream(Vurderingstype.values()).map(Vurderingstype::dbVerdi).toList()
@@ -62,12 +63,14 @@ public class AvvikRestController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String alvorlighetsgrad,
             @RequestParam(required = false) String sok,
-            @RequestParam(required = false, defaultValue = "alvorlighet") String sortering) {
+            @RequestParam(required = false, defaultValue = "alvorlighet") String sortering,
+            @RequestParam(required = false) Boolean kunAapne,
+            @RequestParam(required = false) Boolean kunUtildelte) {
         AvvikStatus statusEnum = (status == null || status.isBlank()) ? null : AvvikStatus.fraTekst(status);
         Alvorlighetsgrad alvEnum = (alvorlighetsgrad == null || alvorlighetsgrad.isBlank())
                 ? null : Alvorlighetsgrad.fraTekst(alvorlighetsgrad);
         return service.sokAvvik(principal.tilBrukerInfo(),
-                new AvvikFilter(omradeId, kategoriId, statusEnum, alvEnum, sok, sortering));
+                new AvvikFilter(omradeId, kategoriId, statusEnum, alvEnum, sok, sortering, null, kunAapne, kunUtildelte));
     }
 
     @GetMapping("/avvik/duplikater")
