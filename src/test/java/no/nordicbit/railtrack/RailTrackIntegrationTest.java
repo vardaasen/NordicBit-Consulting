@@ -448,6 +448,13 @@ class RailTrackIntegrationTest {
         assertThat(no.nordicbit.railtrack.web.AvvikOversiktView.class.isAnnotationPresent(jakarta.annotation.security.PermitAll.class)).isTrue();
         assertThat(no.nordicbit.railtrack.web.LedelseDashboardView.class.isAnnotationPresent(jakarta.annotation.security.RolesAllowed.class)).isTrue();
         assertThat(no.nordicbit.railtrack.web.LoginView.class.isAnnotationPresent(com.vaadin.flow.server.auth.AnonymousAllowed.class)).isTrue();
+
+        // 5. Hvert eneste avvik i databasen har minst ett sporingsinnslag i avvik_historikk (V6)
+        long utenHistorikk = jdbc.sql("""
+                SELECT COUNT(*) FROM avvik a
+                WHERE NOT EXISTS (SELECT 1 FROM avvik_historikk h WHERE h.avvik_id = a.avvik_id)
+                """).query(Long.class).single();
+        assertThat(utenHistorikk).isZero();
     }
 
     @Test

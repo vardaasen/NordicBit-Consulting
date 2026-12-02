@@ -137,7 +137,8 @@ flowchart TD
     Fag --> Vurd["Legg inn faglig vurdering<br/>på samme avvik (uten duplikat)"]
 
     Rolle -->|"Kvalitetsingeniør (UJ-05)"| Kval["Kontrollkø (status: Til kontroll)"]
-    Kval --> Kont{"Dokumentasjon<br/>tilstrekkelig?"}
+    Kval --> LesHist["Gjennomgår faglige vurderinger<br/>og uforanderlig endringshistorikk"]
+    LesHist --> Kont{"Dokumentasjon og<br/>sporbarhet ok?"}
     Kont -->|"Ja"| Godk["Registrer 'Kvalitetskontroll'<br/>→ klar for lukking"]
     Kont -->|"Nei"| Retur["Send tilbake til 'Under utbedring'<br/>med begrunnelse i historikk"]
 ```
