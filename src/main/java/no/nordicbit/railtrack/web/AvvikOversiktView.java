@@ -3,6 +3,7 @@ package no.nordicbit.railtrack.web;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
@@ -347,12 +348,24 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
             }
         });
 
-        FlexLayout flex = new FlexLayout(
-                sokFelt, omradeFilter, kategoriFilter, statusFilter, alvorlighetFilter, sorteringFilter, nullstill);
-        flex.setFlexWrap(FlexLayout.FlexWrap.WRAP);
-        flex.getStyle().set("gap", "0.75rem").set("align-items", "flex-end");
+        FlexLayout avansertFlex = new FlexLayout(
+                omradeFilter, kategoriFilter, statusFilter, alvorlighetFilter, sorteringFilter);
+        avansertFlex.setFlexWrap(FlexLayout.FlexWrap.WRAP);
+        avansertFlex.getStyle().set("gap", "0.75rem").set("align-items", "flex-end").set("padding-top", "0.5rem");
 
-        kort.add(flex);
+        Details flereFiltre = new Details("Flere filtre og sortering", avansertFlex);
+        flereFiltre.setOpened(false);
+
+        sokFelt.setWidth("min(420px, 100%)");
+        sokFelt.setLabel(null);
+        sokFelt.setAriaLabel("Søk i avvik");
+        sokFelt.setPlaceholder("Søk på sted, tittel eller beskrivelse...");
+
+        HorizontalLayout sokRad = new HorizontalLayout(sokFelt, nullstill);
+        sokRad.setWidthFull();
+        sokRad.setAlignItems(Alignment.CENTER);
+
+        kort.add(sokRad, flereFiltre);
         return kort;
     }
 
@@ -368,7 +381,6 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         grid.setWidthFull();
         grid.setMinHeight("360px");
 
-        grid.addColumn(a -> "#" + a.id()).setHeader("ID").setAutoWidth(true).setFlexGrow(0);
         grid.addComponentColumn(a -> {
             Span badge = new Span(a.alvorlighetsgrad().etikettMedSymbol());
             badge.setClassName(SecurityHelper.alvorlighetCssKlasse(a.alvorlighetsgrad()));
@@ -379,14 +391,11 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
             Div boks = new Div();
             Span t = new Span(a.tittel());
             t.getStyle().set("font-weight", "600").set("display", "block").set("color", "#142B49");
-            Span s = new Span(a.sted());
+            Span s = new Span(a.sted() + " · " + a.omradeNavn() + " · " + a.kategoriNavn());
             s.getStyle().set("font-size", "0.84rem").set("color", "#465466");
             boks.add(t, s);
             return boks;
-        }).setHeader("Avvik og sted").setFlexGrow(2);
-
-        grid.addColumn(AvvikOversikt::omradeNavn).setHeader("Område").setAutoWidth(true).setFlexGrow(0);
-        grid.addColumn(AvvikOversikt::kategoriNavn).setHeader("Kategori").setAutoWidth(true).setFlexGrow(0);
+        }).setHeader("Avvik og lokasjon").setFlexGrow(2);
 
         grid.addComponentColumn(a -> {
             Span pill = new Span(a.status().dbVerdi());
@@ -396,8 +405,8 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
 
         grid.addColumn(a -> a.ansvarligNavn() == null ? "Ikke tildelt" : a.ansvarligNavn())
                 .setHeader("Ansvarlig").setAutoWidth(true);
-        grid.addColumn(a -> SecurityHelper.formaterTid(a.opprettetTid()))
-                .setHeader("Opprettet").setAutoWidth(true);
+        grid.addColumn(a -> SecurityHelper.formaterRelativTid(a.opprettetTid()))
+                .setHeader("Meldt").setAutoWidth(true);
 
         grid.addComponentColumn(a -> {
             Button apne = new Button("Åpne", e -> apneDetaljDialog(a.id()));
@@ -830,25 +839,27 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         kort.addClassName("rt-card");
         kort.setWidthFull();
 
-        H3 overskrift = new H3("Sporbar endringshistorikk (" + historikk.size() + ")");
-        overskrift.getStyle().set("margin", "0 0 0.6rem 0").set("font-size", "1rem");
-        kort.add(overskrift);
-
+        Div innhold = new Div();
         for (HistorikkInnslag h : historikk) {
             Div rad = new Div();
             rad.getStyle()
                     .set("padding", "0.35rem 0")
                     .set("border-bottom", "1px solid #E6EBF1")
-                    .set("font-size", "0.86rem");
+                    .set("font-size", "0.85rem");
 
             String endring = h.gammelVerdi() == null
                     ? h.felt() + ": " + h.nyVerdi()
                     : h.felt() + ": " + h.gammelVerdi() + " → " + h.nyVerdi();
             String komm = (h.kommentar() == null || h.kommentar().isBlank()) ? "" : " — «" + h.kommentar() + "»";
 
-            rad.setText(SecurityHelper.formaterTid(h.endretTid()) + " | " + h.endretAvNavn() + " | " + endring + komm);
-            kort.add(rad);
+            rad.setText(SecurityHelper.formaterTid(h.endretTid()) + " · " + h.endretAvNavn() + " · " + endring + komm);
+            innhold.add(rad);
         }
+
+        Details detaljer = new Details("Sporbar endringshistorikk (" + historikk.size() + " innslag)", innhold);
+        detaljer.setOpened(false);
+        detaljer.setWidthFull();
+        kort.add(detaljer);
         return kort;
     }
 

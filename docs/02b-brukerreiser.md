@@ -7,7 +7,51 @@
 
 ---
 
-## 1. Designprinsipp: Fra felles databasevisning til målrettede brukerreiser
+## 1. Domeneanalyse: Styrings-use-cases for orden (`UC-L1`–`UC-L4`)
+
+Kundemøte 1 ble gjennomført med ledelsen, som uttrykte ett overordnet mål: **orden og oversikt** i en driftsavdeling på 45 ansatte fordelt på Område 1, 2 og 3 (erstatte en åpen Outlook-pool). Mens detaljene rundt feltarbeid har kjente domenehull inntil brukertest med felttekniker (`AVV-005`), er ledelsens og driftskoordinatorens beslutningsbehov godt dokumentert (`BR-2`, `BR-4`, `BR-7`).
+
+Grensesnittet i `/web/ledelse` og `/web/` styres derfor av **fire domene-use-cases** (*Spørsmål → Visuell innsikt → Beslutning*) — ikke av en generell databasetabell:
+
+| ID | Spørsmål i driftsledelsen | Visuell innsikt i RailTrack | Beslutning / handling |
+| :--- | :--- | :--- | :--- |
+| **UC-L1** | **Hva brenner akkurat nå?** | Handlingskort for kritiske åpne avvik med område, sted, ansvarlig og relativ alder (*«18 t siden»*) | Umiddelbar eskalering og oppfølging samme dag |
+| **UC-L2** | **Ligger noe ufordelt eller står fast?** | Teller for *uten ansvarlig* + visuelt 6-stegs statusløp (*Registrert → … → Til kontroll → Lukket*) som avslører flaskehals | Driftskoordinator tildeler ansvarlig på tvers av områder eller purrer kontroll |
+| **UC-L3** | **Hvilket område har størst trykk?** | Stablet horisontal stolpegraf per område (**Område 1, 2, 3**) segmentert etter *Kritisk / Høy / Middels / Lav* | Omfordele fagressurser (ingeniør/geolog) mellom områdene |
+| **UC-L4** | **Tar vi igjen etterslepet, eller vokser køen?** | Inline SVG-trendgraf (*Innmeldte vs. Lukkede siste 7 dager*) med én-setnings konklusjon + kategorifordeling | Proaktiv kapasitetsstyring og forebyggende vedlikehold |
+
+```mermaid
+flowchart LR
+    subgraph Sporsmal["Ledelsens & koordinatorens kjernespørsmål (Orden)"]
+        Q1["UC-L1: Hva brenner<br/>akkurat nå?"]
+        Q2["UC-L2: Ligger noe ufordelt<br/>eller står fast?"]
+        Q3["UC-L3: Hvilket område<br/>har størst trykk?"]
+        Q4["UC-L4: Vokser eller<br/>synker etterslepet?"]
+    end
+
+    subgraph Innsikt["Visuelt situasjonsbilde (/web/ledelse)"]
+        I1["Kontekst-KPI + kort for<br/>kritiske avvik med alder"]
+        I2["Ufordelt-signal + 6-stegs<br/>flaskehalsoversikt (statusløp)"]
+        I3["Stablet stolpegraf per område<br/>(Område 1–3 × alvorlighet)"]
+        I4["SVG-trendgraf (7 dager)<br/>Innmeldte vs. Lukkede + konklusjon"]
+    end
+
+    subgraph Beslutning["Operativ beslutning"]
+        B1["Prioriter & følg opp<br/>samme dag"]
+        B2["Tildel ansvarlig / purr<br/>Til kontroll (Driftskoordinator)"]
+        B3["Omfordel fagressurser<br/>på tvers av Område 1–3"]
+        B4["Styr kapasitet og<br/>forebyggende tiltak"]
+    end
+
+    Q1 --> I1 --> B1
+    Q2 --> I2 --> B2
+    Q3 --> I3 --> B3
+    Q4 --> I4 --> B4
+```
+
+---
+
+## 2. Designprinsipp: Fra felles databasevisning til målrettede brukerreiser
 
 I første tekniske prototype (MVP v1.0) ble felles datagrunnlag, tilgangsstyring (RBAC) og arbeidsflyt etablert, men alle seks roller landet på den samme samlede tabellvisningen i webapplikasjonen. En slik felles visning løser *strukturert lagring*, men gjenspeiler ikke det ulike behovet hver rolle har i arbeidshverdagen.
 

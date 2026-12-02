@@ -118,23 +118,23 @@ Vi velger den **normaliserte 6-tabellsmodellen i 3NF** i PostgreSQL, uten transi
 
 ---
 
-## ADR-006: Rolletilpassede arbeidsflater (`UJ-01`–`UJ-06`), serverside dataminimering og myk stedsstruktur
+## ADR-006: Domenedrevet brukergrensesnitt — styrings-use-cases (`UC-L1`–`UC-L4`), visuelle grafer og dataminimering
 
 ### Status
-Midlertidig akseptert (2026-12-02) — bekreftes med kunde i oppfølgingsmøtet (avklaringspunkter `A1` og `A2` i [`docs/05-oppfolgingsmote.md`](./05-oppfolgingsmote.md))
+Akseptert for prototype v1.1 (2026-12-02) — bekreftes med kunde i oppfølgingsmøtet (`A1`, `A2`, `A5` i [`docs/05-oppfolgingsmote.md`](./05-oppfolgingsmote.md))
 
 ### Problem
-Ved manuell gjennomgang av alle seks demokontoer i MVP v1.0 fremstod webflaten som én felles tabellvisning der alle roller landet identisk, uten brukertilpasning for ulike arbeidsoppgaver. Samtidig hadde *Felttekniker* tilgang til hele avdelingens avviksliste i `/felt/`, og registreringsskjemaet eksponerte et uferdig tekstfelt for vedleggsreferanse. I tillegg ble kundemøte 1 gjennomført uten felttekniker til stede (`AVV-005`), slik at eksakt lokasjonskodeverk ute ved sporet ikke er bekreftet.
+Første tekniske iterasjon (tirsdag) fokuserte bevisst på å etablere vertikal kjørbarhet i database, REST API og sikkerhet før brukergrensesnittene ble utformet ut fra en fullstendig use-case-analyse. Resultatet ble en felles tabellvisning med mange filterfelt og nakne nøkkeltall uten kontekst. Samtidig viste analysen av kundemøte 1 at vi har solid kunnskap om **ledelsens og koordinatorens behov for orden** (`BR-2`, `BR-4`, `BR-7`), mens detaljkunnskapen om feltarbeid har kjente hull fordi kun ledelsen deltok i møte 1 (`AVV-005`).
 
 ### Alternativer
-- **Beholde felles tabellvisning for alle roller:** Enklest å vedlikeholde, men skaper støy i faganalysen, bryter med dataminimering for felttekniker og gir svak brukeropplevelse for ledelse og mellomledelse (driftskoordinator).
-- **Hardt, låst anleggsregister + full bildeopplasting/GPS i v1:** Høy risiko for feil domeneantakelser (`AVV-005`) og uferdig sikkerhet (EXIF/filopplasting/personvern) dagen før presentasjon.
-- **Rolletilpassede startflater + serverside dataminimering for felttekniker + myk stedsstruktur:** Hver rolle lander på en flate tilpasset sin brukerreise (`UJ-01`–`UJ-06`); `FELTTEKNIKER` begrenses på tjeneren (`AvvikService`) til egne oppdrag/innmeldinger pluss live steds-/duplikatkontroll; kjente steder foreslås per område uten å blokkere nye steder; rått vedleggsfelt fjernes fra v1-UI (kolonnen beholdes i DB).
+- **Beholde en generell tabellvisning for alle roller:** Raskt teknisk, men tvinger ledelse og mellomledelse til å tolke rå datatabeller i stedet for å gi direkte beslutningsstøtte, og gir unødvendig eksponering av avvik til feltrollen.
+- **Bygge detaljert spesialgrensesnitt med antatt anleggsregister og GPS/bildeopplasting for felt:** Høy risiko for feil domeneantakelser (`AVV-005`) før vi har snakket med feltpersonell.
+- **Forankre grensesnittene i verifiserte styrings-use-cases (`UC-L1`–`UC-L4`) og tydelig dataminimering:** Utforme `/web/ledelse` som et visuelt situasjonsbilde med kontekst og grafer (innmeldt vs. lukket trend, områdebelastning per alvorlighet, visuelt statusløp og handlingskø), forenkle `/web/` ved å skjule avanserte databasefiltre bak «Flere filtre», og avgrense `FELTTEKNIKER` på serversiden til egne oppdrag + steds-/duplikatkontroll med myk stedsstruktur (`stederPerOmrade`).
 
 ### Valg
-Vi velger **rolletilpassede startflater, serverside dataminimering for `FELTTEKNIKER` og myk stedsstruktur** (`stederPerOmrade`), og legger inn en valgfri bryter (*«Vis alle aktive avvik»*) for fagspesialister frem til kunden velger mellom streng avgrensning (Modell A) og myk overgang (Modell B) i oppfølgingsmøtet.
+Vi forankrer grensesnittene direkte i de fire domene-use-casene for ledelse/koordinering (`UC-L1`–`UC-L4` i [`docs/02b-brukerreiser.md`](./02b-brukerreiser.md)), erstatter nakne tabeller i `/web/ledelse` med inline SVG-/CSS-grafer uten nye eksterne biblioteker, forenkler `/web/` til operativt verktøy fremfor databasevisning, og håndhever serverside dataminimering for `FELTTEKNIKER`.
 
 ### Konsekvens
-- Kravspesifikasjonen versjoneres kontrollert fra `v1.0` til `v1.1` med full sporbarhet til `ADR-006`, `AVV-005`, `UJ-01`–`UJ-06` og ny automatisk test `TC-13`.
-- Ledelse lander direkte på styringsoversikt med 7-dagers trend; driftskoordinator får triage-stripe for oppdrag og lukking; fagspesialister får fokuserte fagkøer; felttekniker skjermes for støy og ser egne tildelte oppdrag + duplikat-/sammenhengskontroll ved rapportering.
-- Eventuelle endringer fra kunden i oppfølgingsmøtet logges deretter som formelle `END-*` (v1.2).
+- Kravspesifikasjonen er oppdatert kontrollert til **v1.1** med full sporbarhet til `ADR-006`, `AVV-005`, `UC-L1`–`UC-L4` og `TC-13`.
+- Ledelsen får umiddelbart svar på hva som brenner, hvor flaskehalsene sitter, hvilket område som har størst trykk og om etterslepet vokser — uten å navigere i filter-dropdowns.
+- Eventuelle justeringer og nye bestillinger fra kunden i oppfølgingsmøtet kl. 12:30 logges som formelle `END-*` (v1.2).

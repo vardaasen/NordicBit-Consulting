@@ -344,6 +344,9 @@ public class AvvikRepository {
                        COUNT(a.avvik_id) FILTER (WHERE a.arkivert = FALSE) AS totalt_aktive,
                        COUNT(a.avvik_id) FILTER (WHERE a.arkivert = FALSE AND a.status <> 'Lukket') AS aapne,
                        COUNT(a.avvik_id) FILTER (WHERE a.arkivert = FALSE AND a.status <> 'Lukket' AND a.alvorlighetsgrad = 'Kritisk') AS kritiske_aapne,
+                       COUNT(a.avvik_id) FILTER (WHERE a.arkivert = FALSE AND a.status <> 'Lukket' AND a.alvorlighetsgrad = 'Høy') AS hoye_aapne,
+                       COUNT(a.avvik_id) FILTER (WHERE a.arkivert = FALSE AND a.status <> 'Lukket' AND a.alvorlighetsgrad = 'Middels') AS middels_aapne,
+                       COUNT(a.avvik_id) FILTER (WHERE a.arkivert = FALSE AND a.status <> 'Lukket' AND a.alvorlighetsgrad = 'Lav') AS lave_aapne,
                        COUNT(a.avvik_id) FILTER (WHERE a.arkivert = FALSE AND a.status = 'Lukket') AS lukkede
                 FROM omrader o
                 LEFT JOIN avvik a ON a.omrade_id = o.omrade_id
@@ -356,6 +359,9 @@ public class AvvikRepository {
                         rs.getLong("totalt_aktive"),
                         rs.getLong("aapne"),
                         rs.getLong("kritiske_aapne"),
+                        rs.getLong("hoye_aapne"),
+                        rs.getLong("middels_aapne"),
+                        rs.getLong("lave_aapne"),
                         rs.getLong("lukkede")))
                 .list();
     }

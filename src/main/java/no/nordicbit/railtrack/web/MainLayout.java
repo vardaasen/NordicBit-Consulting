@@ -92,11 +92,11 @@ public class MainLayout extends AppLayout {
         Rolle rolle = securityHelper.hentPrincipal().map(p -> p.rolle()).orElse(null);
 
         if (rolle == Rolle.LEDELSE) {
-            RouterLink ledelseLenke = new RouterLink("Styringsoversikt (nøkkeltall)", LedelseDashboardView.class);
+            RouterLink ledelseLenke = new RouterLink("Situasjonsbilde", LedelseDashboardView.class);
             ledelseLenke.getStyle().set("font-weight", "700").set("color", "#142B49");
             meny.add(ledelseLenke);
 
-            RouterLink nedboring = new RouterLink("Enkeltavvik (lesemodus)", AvvikOversiktView.class);
+            RouterLink nedboring = new RouterLink("Alle avvik (lesemodus)", AvvikOversiktView.class);
             nedboring.setQueryParameters(QueryParameters.simple(Map.of("vis", "alle")));
             nedboring.getStyle().set("font-weight", "500").set("color", "#465466");
             meny.add(nedboring);
@@ -114,7 +114,7 @@ public class MainLayout extends AppLayout {
             meny.add(oversiktLenke);
 
             if (securityHelper.harTilgang(Handling.SE_STATISTIKK)) {
-                RouterLink ledelseLenke = new RouterLink("Ledelsesoversikt & trender", LedelseDashboardView.class);
+                RouterLink ledelseLenke = new RouterLink("Situasjonsbilde & trender", LedelseDashboardView.class);
                 ledelseLenke.getStyle().set("font-weight", "600").set("color", "#142B49");
                 meny.add(ledelseLenke);
             }

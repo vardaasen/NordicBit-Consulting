@@ -8,6 +8,7 @@ import no.nordicbit.railtrack.security.RailTrackBrukerPrincipal;
 import no.nordicbit.railtrack.security.TilgangsKontroll;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -49,6 +50,26 @@ public class SecurityHelper {
 
     public static String formaterTid(OffsetDateTime tid) {
         return tid == null ? "—" : TID_FORMAT.format(tid);
+    }
+
+    public static String formaterRelativTid(OffsetDateTime tid) {
+        if (tid == null) {
+            return "—";
+        }
+        Duration d = Duration.between(tid, OffsetDateTime.now());
+        long min = Math.max(0, d.toMinutes());
+        if (min < 2) {
+            return "Akkurat nå";
+        }
+        if (min < 60) {
+            return min + " min siden";
+        }
+        long timer = d.toHours();
+        if (timer < 24) {
+            return timer + " t siden";
+        }
+        long dager = d.toDays();
+        return dager + (dager == 1 ? " dag siden" : " d siden");
     }
 
     public static String alvorlighetCssKlasse(Alvorlighetsgrad grad) {

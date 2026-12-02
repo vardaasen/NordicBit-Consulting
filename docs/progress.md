@@ -150,6 +150,10 @@ flowchart BT
   - **Ledelse (`UJ-06`):** Rutes direkte til `/web/ledelse` ved innlogging, utvidet med 4 KPI-kort, 7-dagers tidsserie (`trendSiste7Dager` i PostgreSQL) og valgfri skrivebeskyttet nedboring.
   - Utvidet `RailTrackIntegrationTest` med `TC-13` (12/12 grønne tester).
 - **10:18** — Formaliserte systematisk sporbarhet for morgenens rolletilpasning (ingen «fri justering» uten kravkobling): registrerte `ADR-006` i `docs/decisions.md`, versjonerte `docs/02-kravspesifikasjon.md` til **v1.1** med eksplisitt endringslogg (`v1.0` kundemøte 1 → `v1.1` egen UX-/dataminimeringsjustering til bekreftelse i møte 2 → `v1.2` reservert for `END-*`), utvidet `docs/02b-brukerreiser.md` med 3 brukerflytdiagrammer (helhet, felt, kontor/ledelse) og rendret PNG-er i `backlog/`.
+- **11:25** — Gjennomførte multiagent-triagering (`claude`, `copilot`, `agy`, `KI-009`) på domene-use-cases for ledelse/koordinering (`UC-L1`–`UC-L4`), rettet eierskapsformuleringen i `ADR-006` og bygget om grensesnittet bort fra databasevisning:
+  - **`/web/ledelse` (Situasjonsbilde):** Erstattet rå tabeller og nakne tall med kontekst-KPI-er, *Krever oppmerksomhet nå*-kort, inline **SVG-trendgraf** (7 dager innmeldte vs. lukkede + konklusjon), **stablet horisontal stolpegraf** per område (Område 1–3 × alvorlighet) og **6-stegs flaskehalsoversikt** (statusløp).
+  - **`/web/` (Arbeidsflate):** Skjulte 5 database-dropdowns bak sammenleggbar *Flere filtre og sortering*, fjernet teknisk ID-støy, la inn relative tider (*«6 t siden»*) og sammenleggbar historikk i detaljdialogen.
+  - Rendret domene-use-case-diagrammet (`backlog/usecase-ledelse-orden.png`) og verifiserte 12/12 grønne tester (`./mvnw test`).
 
 ---
 

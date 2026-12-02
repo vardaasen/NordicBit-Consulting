@@ -144,6 +144,9 @@ public final class RailTrackModels {
             long totaltAktive,
             long aapne,
             long kritiskeAapne,
+            long hoyeAapne,
+            long middelsAapne,
+            long laveAapne,
             long lukkede
     ) {}
 
