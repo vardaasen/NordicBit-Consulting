@@ -9,6 +9,7 @@ import no.nordicbit.railtrack.domain.RailTrackModels.DagTrend;
 import no.nordicbit.railtrack.domain.RailTrackModels.DuplikatTreff;
 import no.nordicbit.railtrack.domain.RailTrackModels.FagligVurdering;
 import no.nordicbit.railtrack.domain.RailTrackModels.HistorikkInnslag;
+import no.nordicbit.railtrack.domain.RailTrackModels.MaanedTrend;
 import no.nordicbit.railtrack.domain.RailTrackModels.OmradeStatistikk;
 import no.nordicbit.railtrack.domain.RailTrackModels.PeriodeSammenligning;
 import no.nordicbit.railtrack.domain.RailTrackModels.StedForslag;
@@ -376,31 +377,62 @@ public class AvvikRepository {
                 .list();
     }
 
+    public List<MaanedTrend> hentTrendSiste12Maaneder() {
+        return jdbc.sql("""
+                WITH maaneder AS (
+                    SELECT date_trunc('month', NOW() AT TIME ZONE 'Europe/Oslo') - (m * INTERVAL '1 month') AS mnd
+                    FROM generate_series(11, 0, -1) AS m
+                )
+                SELECT CASE EXTRACT(MONTH FROM m.mnd)::int
+                         WHEN 1 THEN 'Jan' WHEN 2 THEN 'Feb' WHEN 3 THEN 'Mar' WHEN 4 THEN 'Apr'
+                         WHEN 5 THEN 'Mai' WHEN 6 THEN 'Jun' WHEN 7 THEN 'Jul' WHEN 8 THEN 'Aug'
+                         WHEN 9 THEN 'Sep' WHEN 10 THEN 'Okt' WHEN 11 THEN 'Nov' ELSE 'Des'
+                       END AS etikett,
+                       COUNT(a_inn.avvik_id) AS innmeldte,
+                       COUNT(a_luk.avvik_id) AS lukkede
+                FROM maaneder m
+                LEFT JOIN avvik a_inn
+                       ON a_inn.arkivert = FALSE
+                      AND date_trunc('month', a_inn.opprettet_tid AT TIME ZONE 'Europe/Oslo') = m.mnd
+                LEFT JOIN avvik a_luk
+                       ON a_luk.arkivert = FALSE
+                      AND a_luk.lukket_tid IS NOT NULL
+                      AND date_trunc('month', a_luk.lukket_tid AT TIME ZONE 'Europe/Oslo') = m.mnd
+                GROUP BY m.mnd
+                ORDER BY m.mnd ASC
+                """)
+                .query((rs, rowNum) -> new MaanedTrend(
+                        rs.getString("etikett"),
+                        rs.getLong("innmeldte"),
+                        rs.getLong("lukkede")))
+                .list();
+    }
+
     public PeriodeSammenligning hentPeriodeSammenligning() {
         return jdbc.sql("""
                 SELECT
-                    COUNT(*) FILTER (WHERE opprettet_tid >= NOW() - INTERVAL '14 days') AS inn_naa,
-                    COUNT(*) FILTER (WHERE opprettet_tid >= NOW() - INTERVAL '28 days' AND opprettet_tid < NOW() - INTERVAL '14 days') AS inn_forrige,
-                    COUNT(*) FILTER (WHERE lukket_tid IS NOT NULL AND lukket_tid >= NOW() - INTERVAL '14 days') AS lukk_naa,
-                    COUNT(*) FILTER (WHERE lukket_tid IS NOT NULL AND lukket_tid >= NOW() - INTERVAL '28 days' AND lukket_tid < NOW() - INTERVAL '14 days') AS lukk_forrige,
-                    COUNT(*) FILTER (WHERE alvorlighetsgrad = 'Kritisk' AND opprettet_tid >= NOW() - INTERVAL '14 days') AS krit_naa,
-                    COUNT(*) FILTER (WHERE alvorlighetsgrad = 'Kritisk' AND opprettet_tid >= NOW() - INTERVAL '28 days' AND opprettet_tid < NOW() - INTERVAL '14 days') AS krit_forrige,
+                    COUNT(*) FILTER (WHERE opprettet_tid >= NOW() - INTERVAL '30 days') AS inn_naa,
+                    COUNT(*) FILTER (WHERE opprettet_tid >= NOW() - INTERVAL '395 days' AND opprettet_tid < NOW() - INTERVAL '335 days') AS inn_fjor,
+                    COUNT(*) FILTER (WHERE lukket_tid IS NOT NULL AND lukket_tid >= NOW() - INTERVAL '30 days') AS lukk_naa,
+                    COUNT(*) FILTER (WHERE lukket_tid IS NOT NULL AND lukket_tid >= NOW() - INTERVAL '395 days' AND lukket_tid < NOW() - INTERVAL '335 days') AS lukk_fjor,
+                    COUNT(*) FILTER (WHERE alvorlighetsgrad = 'Kritisk' AND opprettet_tid >= NOW() - INTERVAL '30 days') AS krit_naa,
+                    COUNT(*) FILTER (WHERE alvorlighetsgrad = 'Kritisk' AND opprettet_tid >= NOW() - INTERVAL '395 days' AND opprettet_tid < NOW() - INTERVAL '335 days') AS krit_fjor,
                     COALESCE(AVG(EXTRACT(EPOCH FROM (lukket_tid - opprettet_tid)) / 3600.0)
-                        FILTER (WHERE lukket_tid IS NOT NULL AND lukket_tid >= NOW() - INTERVAL '14 days'), 0) AS snitt_naa,
+                        FILTER (WHERE lukket_tid IS NOT NULL AND lukket_tid >= NOW() - INTERVAL '90 days'), 0) AS snitt_naa,
                     COALESCE(AVG(EXTRACT(EPOCH FROM (lukket_tid - opprettet_tid)) / 3600.0)
-                        FILTER (WHERE lukket_tid IS NOT NULL AND lukket_tid >= NOW() - INTERVAL '28 days' AND lukket_tid < NOW() - INTERVAL '14 days'), 0) AS snitt_forrige
+                        FILTER (WHERE lukket_tid IS NOT NULL AND lukket_tid >= NOW() - INTERVAL '395 days'), 0) AS snitt_aar
                 FROM avvik
                 WHERE arkivert = FALSE
                 """)
                 .query((rs, rowNum) -> new PeriodeSammenligning(
                         rs.getLong("inn_naa"),
-                        rs.getLong("inn_forrige"),
+                        rs.getLong("inn_fjor"),
                         rs.getLong("lukk_naa"),
-                        rs.getLong("lukk_forrige"),
+                        rs.getLong("lukk_fjor"),
                         rs.getLong("krit_naa"),
-                        rs.getLong("krit_forrige"),
+                        rs.getLong("krit_fjor"),
                         rs.getDouble("snitt_naa"),
-                        rs.getDouble("snitt_forrige")))
+                        rs.getDouble("snitt_aar")))
                 .single();
     }
 

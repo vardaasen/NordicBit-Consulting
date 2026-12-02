@@ -497,13 +497,14 @@ class RailTrackIntegrationTest {
                 .andExpect(jsonPath("$.stederPerOmrade.1").isArray())
                 .andExpect(jsonPath("$.stederPerOmrade.2").isArray());
 
-        // 3. Ledelsesstatistikk inneholder 7-dagers og 4-ukers trend, periode-sammenligning og triage-tellere
+        // 3. Ledelsesstatistikk inneholder 12-måneders sesongtrend, år-over-år sammenligning og triage-tellere
         mvc.perform(get("/api/statistikk").session(ledelse))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.trendSiste7Dager", hasSize(7)))
                 .andExpect(jsonPath("$.trendSiste4Uker", hasSize(4)))
-                .andExpect(jsonPath("$.periodeSammenligning.innmeldteNaa14d").isNumber())
-                .andExpect(jsonPath("$.periodeSammenligning.innmeldteForrige14d").isNumber())
+                .andExpect(jsonPath("$.trendSiste12Maaneder", hasSize(12)))
+                .andExpect(jsonPath("$.periodeSammenligning.innmeldteNaa30d").isNumber())
+                .andExpect(jsonPath("$.periodeSammenligning.innmeldteFjor30d").isNumber())
                 .andExpect(jsonPath("$.ikkeTildelteAapne").isNumber())
                 .andExpect(jsonPath("$.tilKontroll").isNumber());
     }

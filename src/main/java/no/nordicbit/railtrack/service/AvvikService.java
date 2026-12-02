@@ -270,6 +270,7 @@ public class AvvikService {
                 avvikRepository.hentStatistikkPerKategori(),
                 avvikRepository.hentTrendSiste7Dager(),
                 avvikRepository.hentTrendSiste4Uker(),
+                avvikRepository.hentTrendSiste12Maaneder(),
                 avvikRepository.hentPeriodeSammenligning());
     }
 

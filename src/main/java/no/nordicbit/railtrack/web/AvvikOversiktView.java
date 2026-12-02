@@ -108,11 +108,25 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        // UJ-06: Ledelse lander alltid direkte på styringsoversikten (med valgfri nedboring ?vis=alle)
+        // UJ-06: Ledelse lander alltid direkte på styringsoversikten (med valgfri nedboring ?vis=alle&omrade=2)
         BrukerInfo bruker = security.krevBruker();
-        boolean berOmAlle = event.getLocation().getQueryParameters().getParameters().containsKey("vis");
+        var params = event.getLocation().getQueryParameters().getParameters();
+        boolean berOmAlle = params.containsKey("vis");
         if (bruker.rolle() == Rolle.LEDELSE && !berOmAlle) {
             event.forwardTo(LedelseDashboardView.class);
+            return;
+        }
+        if (params.containsKey("omrade") && !params.get("omrade").isEmpty()) {
+            try {
+                long omrId = Long.parseLong(params.get("omrade").get(0));
+                omrader.stream().filter(o -> o.id() == omrId).findFirst().ifPresent(o -> {
+                    omradeFilter.setValue(o);
+                    kunAapne = true;
+                    oppdaterListe();
+                });
+            } catch (NumberFormatException ignored) {
+                // Ignorer ugyldig omrade-parameter i URL
+            }
         }
     }
 

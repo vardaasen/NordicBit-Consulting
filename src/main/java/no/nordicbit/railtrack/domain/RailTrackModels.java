@@ -156,15 +156,17 @@ public final class RailTrackModels {
 
     public record UkeTrend(String ukeEtikett, long innmeldte, long lukkede) {}
 
+    public record MaanedTrend(String maanedEtikett, long innmeldte, long lukkede) {}
+
     public record PeriodeSammenligning(
-            long innmeldteNaa14d,
-            long innmeldteForrige14d,
-            long lukkedeNaa14d,
-            long lukkedeForrige14d,
-            long kritiskeNaa14d,
-            long kritiskeForrige14d,
+            long innmeldteNaa30d,
+            long innmeldteFjor30d,
+            long lukkedeNaa30d,
+            long lukkedeFjor30d,
+            long kritiskeNaa30d,
+            long kritiskeFjor30d,
             double snittBehandlingTimerNaa,
-            double snittBehandlingTimerForrige
+            double snittBehandlingTimerAar
     ) {}
 
     public record StatistikkOversikt(
@@ -178,6 +180,7 @@ public final class RailTrackModels {
             List<AntallRad> perKategori,
             List<DagTrend> trendSiste7Dager,
             List<UkeTrend> trendSiste4Uker,
+            List<MaanedTrend> trendSiste12Maaneder,
             PeriodeSammenligning periodeSammenligning
     ) {}
 }
