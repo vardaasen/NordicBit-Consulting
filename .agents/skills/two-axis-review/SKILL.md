@@ -28,6 +28,7 @@ Presenter funnene side om side under `## Standarder` og `## Krav / Spec` uten å
 - `docs/00-prosjektorganisering.md` (etableringskrav før kundemøte)
 - `docs/01-kundemote.md` (`BR-*` og møteforberedelse/referat)
 - `docs/02-kravspesifikasjon.md` (`FR-*`, `NFR-*`, MoSCoW, akseptansekriterier)
+- `docs/02b-brukerreiser.md` (`UC-*`, `UJ-*` — kontroller at UI faktisk støtter brukerreisene fremfor rå databasevisninger, og at diagrammer oppdateres før/samtidig med UI-kode)
 - `docs/05-oppfolgingsmote.md` (`END-*` og konsekvensanalyse)
 - `docs/06-testdokumentasjon.md` (`TC-*` og verifiserte resultater)
 

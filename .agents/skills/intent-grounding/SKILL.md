@@ -21,7 +21,8 @@ Regel: **ingen kode før en kort grunnfestingsnotis.** Dokumentert intensjon sl�
 | `docs/decisions.md` | `ADR-*`: gjeldende arkitektur- og prosessbeslutninger. |
 | `docs/deviations.md` | `AVV-*`: kjente risikoer, begrensninger og bevisste avvik. |
 | `docs/02-kravspesifikasjon.md` | `FR-*` / `NFR-*` og akseptansekriterier (når opprettet). |
-| `AGENTS.md` & `docs/progress.md` | Prosessregler, sporbarhets-ID-er og gjeldende status. |
+| `docs/02b-brukerreiser.md` | Ledende use-cases (`UC-*`) og brukerflytdiagrammer (`UJ-*`). Påkrevd før UI-endringer. |
+| `AGENTS.md` & `docs/progress.md` | Prosessregler, sporbarhets-ID-er og Hasse-avhengigheter (sjekk at underliggende designnode er ferdig). |
 
 ## 2. Kort grunnfestingsnotis (før kodeendring)
 
@@ -32,7 +33,7 @@ Regel: **ingen kode før en kort grunnfestingsnotis.** Dokumentert intensjon sl�
 5. **Plan:** Konkret endring og hvorfor den hører hjemme på valgt seam.
 6. **Motbevis:** Hva ville vist at vi behandler et symptom i stedet for rotårsaken?
 
-Ved konflikt mot en `ADR-*` eller `BR-*`: stopp og avklar beslutningen før implementasjon.
+Ved konflikt mot en `ADR-*` eller `BR-*` — eller dersom en påkrevd designnode i Hasse-diagrammet / et brukerflytdiagram mangler før UI-koding: **stopp og ferdigstill diagram og beslutning før implementasjon.**
 
 ## 3. Løkkedetektor
 
