@@ -15,28 +15,24 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
-import no.nordicbit.railtrack.domain.Alvorlighetsgrad;
 import no.nordicbit.railtrack.domain.AvvikStatus;
 import no.nordicbit.railtrack.domain.RailTrackModels.AntallRad;
-import no.nordicbit.railtrack.domain.RailTrackModels.AvvikFilter;
-import no.nordicbit.railtrack.domain.RailTrackModels.AvvikOversikt;
-import no.nordicbit.railtrack.domain.RailTrackModels.DagTrend;
 import no.nordicbit.railtrack.domain.RailTrackModels.OmradeStatistikk;
+import no.nordicbit.railtrack.domain.RailTrackModels.PeriodeSammenligning;
 import no.nordicbit.railtrack.domain.RailTrackModels.StatistikkOversikt;
+import no.nordicbit.railtrack.domain.RailTrackModels.UkeTrend;
 import no.nordicbit.railtrack.domain.Rolle;
 import no.nordicbit.railtrack.service.AvvikService;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * Situasjonsbilde for Ledelse (og tilgjengelig for Driftskoordinator/Kvalitetsingeniør).
- * Direkte forankret i styrings-use-casene UC-L1..UC-L4 (ADR-006):
- *  - UC-L1: Hva brenner akkurat nå?
- *  - UC-L2: Ligger noe ufordelt eller står fast i prosessen?
- *  - UC-L3: Hvilket område (1, 2 eller 3) har størst trykk?
- *  - UC-L4: Tar vi igjen etterslepet, eller vokser køen?
+ * Strategisk styringsbilde for Ledelse (også tilgjengelig for Driftskoordinator/Kvalitetsingeniør).
+ * Bevisst fritt for operativ saksbehandling og individmåling (AML/GDPR): fokuserer på
+ * periode-sammenligning (nå vs. forrige periode), normalnivå, trender og gruppering per område/kategori.
  */
 @Route(value = "ledelse", layout = MainLayout.class)
 @PageTitle("Situasjonsbilde | RailTrack")
@@ -51,13 +47,10 @@ public class LedelseDashboardView extends VerticalLayout {
 
         var bruker = security.krevBruker();
         StatistikkOversikt stats = service.hentStatistikk(bruker);
-        List<AvvikOversikt> aapneAvvik = service.sokAvvik(bruker,
-                new AvvikFilter(null, null, null, null, null, "alvorlighet", null, Boolean.TRUE, null));
 
         add(
                 lagToppseksjon(bruker.rolle(), stats),
-                lagKontekstKpiRad(stats),
-                lagKreverOppmerksomhetKort(aapneAvvik),
+                lagPeriodeKpiRad(stats),
                 lagGrafRad(stats),
                 lagStatusLopKort(stats),
                 lagKategoriKort(stats.perKategori())
@@ -65,18 +58,15 @@ public class LedelseDashboardView extends VerticalLayout {
     }
 
     private HorizontalLayout lagToppseksjon(Rolle rolle, StatistikkOversikt stats) {
-        H2 tittel = new H2("Situasjonsbilde — driftsavdeling (Område 1–3)");
+        PeriodeSammenligning p = stats.periodeSammenligning();
+        String nivaaTekst = vurderNivaaMotForrige(p.innmeldteNaa14d(), p.innmeldteForrige14d());
+
+        H2 tittel = new H2("Styringsoversikt — trend og situasjon (Område 1–3)");
         tittel.getStyle().set("margin", "0").set("color", "#142B49");
 
-        String sammendrag = stats.totaltKritiskeAapne() > 0
-                ? stats.totaltKritiskeAapne() + " kritisk åpent avvik krever oppfølging · "
-                + stats.ikkeTildelteAapne() + " uten ansvarlig · "
-                + stats.totaltAapne() + " åpne avvik totalt på tvers av tre områder."
-                : "Ingen kritiske åpne avvik akkurat nå · "
-                + stats.ikkeTildelteAapne() + " uten ansvarlig · "
-                + stats.totaltAapne() + " åpne avvik totalt.";
-
-        Paragraph under = new Paragraph(sammendrag);
+        Paragraph under = new Paragraph(
+                "Sammenligning siste 14 dager mot forrige 14-dagersperiode (" + nivaaTekst
+                        + ") · Aggregert på område- og kategorinivå uten individovervåking.");
         under.getStyle().set("margin", "0.25rem 0 0 0").set("color", "#465466").set("font-weight", "500");
 
         VerticalLayout venstre = new VerticalLayout(tittel, under);
@@ -89,7 +79,7 @@ public class LedelseDashboardView extends VerticalLayout {
         rad.setAlignItems(Alignment.CENTER);
 
         if (rolle == Rolle.LEDELSE) {
-            Button nedboring = new Button("Åpne detaljliste (lesemodus) →", e ->
+            Button nedboring = new Button("Gå til avviksliste (lesemodus) →", e ->
                     getUI().ifPresent(ui -> ui.navigate(
                             AvvikOversiktView.class, QueryParameters.simple(Map.of("vis", "alle")))));
             nedboring.addThemeVariants(ButtonVariant.LUMO_CONTRAST);
@@ -98,56 +88,61 @@ public class LedelseDashboardView extends VerticalLayout {
         return rad;
     }
 
-    private Div lagKontekstKpiRad(StatistikkOversikt stats) {
-        long inn7 = stats.trendSiste7Dager().stream().mapToLong(DagTrend::innmeldte).sum();
-        long lukk7 = stats.trendSiste7Dager().stream().mapToLong(DagTrend::lukkede).sum();
-        long netto = inn7 - lukk7;
-        String trendKontekst = netto > 0
-                ? "Etterslepet økte med +" + netto + " siste 7 dager"
-                : netto < 0
-                ? "Etterslepet sank med " + netto + " siste 7 dager"
-                : "I balanse siste 7 dager";
+    private Div lagPeriodeKpiRad(StatistikkOversikt stats) {
+        PeriodeSammenligning p = stats.periodeSammenligning();
+
+        long diffInn = p.innmeldteNaa14d() - p.innmeldteForrige14d();
+        String pctStr = p.innmeldteForrige14d() == 0
+                ? "ny baseline"
+                : String.format(Locale.ROOT, "%+d%% mot forrige 14 d (%d)",
+                Math.round((diffInn * 100.0) / p.innmeldteForrige14d()), p.innmeldteForrige14d());
+        boolean overNormal = diffInn > 2;
+        boolean underNormal = diffInn < -2;
+
+        long lukkeGradNaa = p.innmeldteNaa14d() == 0 ? 100
+                : Math.round((p.lukkedeNaa14d() * 100.0) / p.innmeldteNaa14d());
+        long lukkeGradForrige = p.innmeldteForrige14d() == 0 ? 100
+                : Math.round((p.lukkedeForrige14d() * 100.0) / p.innmeldteForrige14d());
+
+        String behandlNaa = formaterTimer(p.snittBehandlingTimerNaa());
+        String behandlForrige = formaterTimer(p.snittBehandlingTimerForrige());
 
         Div grid = new Div();
         grid.addClassName("rt-kpi-grid");
         grid.add(
-                lagSignalKort(
-                        "Hva brenner nå?",
-                        stats.totaltKritiskeAapne() + " kritiske",
+                lagStyringsKort(
+                        "Innmeldt volum (siste 14 d)",
+                        p.innmeldteNaa14d() + " avvik",
+                        overNormal ? "#9A4D00" : underNormal ? "#0D652D" : "#142B49",
+                        overNormal ? "#FEF3E0" : underNormal ? "#E6F4EA" : "#E8F2FC",
+                        (overNormal ? "Over normalnivå: " : underNormal ? "Under normalnivå: " : "På normalt nivå: ") + pctStr
+                ),
+                lagStyringsKort(
+                        "Lukkingsgrad (kapasitet vs. tilgang)",
+                        lukkeGradNaa + " %",
+                        lukkeGradNaa < 75 ? "#A50E0E" : "#0D652D",
+                        lukkeGradNaa < 75 ? "#FCE8E6" : "#E6F4EA",
+                        p.lukkedeNaa14d() + " av " + p.innmeldteNaa14d() + " lukket (forrige periode: " + lukkeGradForrige + " %)"
+                ),
+                lagStyringsKort(
+                        "Kritiske avvik (risikobilde)",
+                        stats.totaltKritiskeAapne() + " åpne nå",
                         stats.totaltKritiskeAapne() > 0 ? "#A50E0E" : "#0D652D",
                         stats.totaltKritiskeAapne() > 0 ? "#FCE8E6" : "#E6F4EA",
-                        stats.totaltKritiskeAapne() > 0
-                                ? "Krever umiddelbar prioritering og oppfølging"
-                                : "Ingen kritiske avvik registrert som åpne"
+                        "Siste 14 d: " + p.kritiskeNaa14d() + " kritiske (forrige 14 d: " + p.kritiskeForrige14d() + ")"
                 ),
-                lagSignalKort(
-                        "Ligger noe uten ansvarlig?",
-                        stats.ikkeTildelteAapne() + " ufordelte",
-                        stats.ikkeTildelteAapne() > 0 ? "#9A4D00" : "#0D652D",
-                        stats.ikkeTildelteAapne() > 0 ? "#FEF3E0" : "#E6F4EA",
-                        stats.ikkeTildelteAapne() > 0
-                                ? "Venter på tildeling fra driftskoordinator"
-                                : "Alle åpne avvik har tildelt ansvarlig"
-                ),
-                lagSignalKort(
-                        "Hvor stopper arbeidet?",
-                        stats.tilKontroll() + " til kontroll",
+                lagStyringsKort(
+                        "Gj.sn. behandlingstid (lukkede)",
+                        behandlNaa,
                         "#005EB8",
                         "#E8F2FC",
-                        "Utbedret i felt — venter på kontroll før lukking"
-                ),
-                lagSignalKort(
-                        "Utvikling siste 7 dager",
-                        inn7 + " inn / " + lukk7 + " lukket",
-                        netto > 0 ? "#142B49" : "#0D652D",
-                        "#F3F5F7",
-                        trendKontekst
+                        "Forrige 14-dagersperiode: " + behandlForrige
                 )
         );
         return grid;
     }
 
-    private static Div lagSignalKort(String sporsmal, String hovedTall, String farge, String bakgrunn, String kontekst) {
+    private static Div lagStyringsKort(String overskrift, String hovedTall, String farge, String bakgrunn, String kontekst) {
         Div kort = new Div();
         kort.addClassName("rt-card");
         kort.getStyle()
@@ -156,12 +151,12 @@ public class LedelseDashboardView extends VerticalLayout {
                 .set("flex-direction", "column")
                 .set("gap", "0.35rem");
 
-        Span q = new Span(sporsmal);
+        Span q = new Span(overskrift);
         q.getStyle().set("font-size", "0.82rem").set("font-weight", "600").set("color", "#465466");
 
         Span val = new Span(hovedTall);
         val.getStyle()
-                .set("font-size", "1.6rem")
+                .set("font-size", "1.65rem")
                 .set("font-weight", "700")
                 .set("color", farge)
                 .set("line-height", "1.15");
@@ -171,99 +166,19 @@ public class LedelseDashboardView extends VerticalLayout {
                 .set("font-size", "0.82rem")
                 .set("color", "#202B38")
                 .set("background", bakgrunn)
-                .set("padding", "0.3rem 0.55rem")
+                .set("padding", "0.35rem 0.55rem")
                 .set("border-radius", "6px");
 
         kort.add(q, val, ctx);
         return kort;
     }
 
-    /**
-     * UC-L1 & UC-L2: Viser kun de konkrete avvikene som krever oppmerksomhet nå
-     * (kritiske eller uten tildelt ansvarlig), som lesbare kort i stedet for rå tabell.
-     */
-    private Div lagKreverOppmerksomhetKort(List<AvvikOversikt> aapneAvvik) {
-        List<AvvikOversikt> fokus = aapneAvvik.stream()
-                .filter(a -> a.alvorlighetsgrad() == Alvorlighetsgrad.KRITISK
-                        || a.ansvarligId() == null
-                        || a.status() == AvvikStatus.TIL_KONTROLL)
-                .limit(4)
-                .toList();
-
-        Div kort = new Div();
-        kort.addClassName("rt-card");
-        kort.setWidthFull();
-
-        H3 h = new H3("Krever oppmerksomhet nå (kritiske, ufordelte eller klare for lukking)");
-        h.getStyle().set("margin", "0 0 0.75rem 0").set("font-size", "1.05rem");
-        kort.add(h);
-
-        if (fokus.isEmpty()) {
-            Div ok = new Div();
-            ok.addClassName("rt-info-banner");
-            ok.setText("Ingen kritiske, ufordelte eller ventende avvik akkurat nå.");
-            kort.add(ok);
-            return kort;
-        }
-
-        FlexLayout liste = new FlexLayout();
-        liste.setFlexWrap(FlexLayout.FlexWrap.WRAP);
-        liste.getStyle().set("gap", "0.75rem");
-
-        for (AvvikOversikt a : fokus) {
-            Div item = new Div();
-            item.getStyle()
-                    .set("flex", "1 1 280px")
-                    .set("border", "1px solid #D5DCE4")
-                    .set("border-left", a.alvorlighetsgrad() == Alvorlighetsgrad.KRITISK
-                            ? "4px solid #A50E0E"
-                            : a.ansvarligId() == null ? "4px solid #B06000" : "4px solid #005EB8")
-                    .set("border-radius", "8px")
-                    .set("padding", "0.85rem")
-                    .set("background", "#FAFBFD");
-
-            String grunn = a.alvorlighetsgrad() == Alvorlighetsgrad.KRITISK
-                    ? "KRITISK — krever oppfølging"
-                    : a.ansvarligId() == null
-                    ? "UTEN ANSVARLIG — venter tildeling"
-                    : "KLAR FOR KONTROLL / LUKKING";
-
-            Span tag = new Span(grunn);
-            tag.getStyle()
-                    .set("font-size", "0.74rem")
-                    .set("font-weight", "700")
-                    .set("color", a.alvorlighetsgrad() == Alvorlighetsgrad.KRITISK ? "#A50E0E" : "#142B49");
-
-            Span tittel = new Span(a.tittel());
-            tittel.getStyle()
-                    .set("display", "block")
-                    .set("font-weight", "700")
-                    .set("color", "#142B49")
-                    .set("margin", "0.2rem 0");
-
-            Span meta = new Span(a.omradeNavn() + " · " + a.sted() + " · " + SecurityHelper.formaterRelativTid(a.opprettetTid()));
-            meta.getStyle().set("display", "block").set("font-size", "0.82rem").set("color", "#465466");
-
-            Span status = new Span("Status: " + a.status().dbVerdi()
-                    + " · Ansvarlig: " + (a.ansvarligNavn() == null ? "Ikke tildelt" : a.ansvarligNavn()));
-            status.getStyle().set("display", "block").set("font-size", "0.82rem").set("color", "#202B38").set("margin-top", "0.25rem");
-
-            item.add(tag, tittel, meta, status);
-            liste.add(item);
-        }
-        kort.add(liste);
-        return kort;
-    }
-
-    /**
-     * Side-ved-side hovedgrafer: UC-L4 (SVG trendgraf) og UC-L3 (stablet områdebelastning).
-     */
     private FlexLayout lagGrafRad(StatistikkOversikt stats) {
-        Div trendKort = lagTrendSvgKort(stats.trendSiste7Dager());
-        trendKort.getStyle().set("flex", "1 1 460px");
+        Div trendKort = lagFireUkersTrendSvgKort(stats.trendSiste4Uker());
+        trendKort.getStyle().set("flex", "1 1 480px");
 
         Div omradeKort = lagOmradeStabletGrafKort(stats.perOmrade());
-        omradeKort.getStyle().set("flex", "1 1 420px");
+        omradeKort.getStyle().set("flex", "1 1 400px");
 
         FlexLayout rad = new FlexLayout(trendKort, omradeKort);
         rad.setWidthFull();
@@ -273,49 +188,48 @@ public class LedelseDashboardView extends VerticalLayout {
     }
 
     /**
-     * UC-L4: Ekte inline SVG-stolpegraf (Innmeldte vs. Lukkede siste 7 dager).
-     * Bruker kun heltall og formatert DD.MM-dato fra PostgreSQL (null brukertekst i SVG).
+     * Inline SVG-graf over siste 4 uker (Innmeldte vs. Lukkede) med stiplet normalnivå-linje (gjennomsnitt).
+     * Bruker kun heltall og faste etiketter fra SQL (100 % XSS-trygg).
      */
-    private Div lagTrendSvgKort(List<DagTrend> trend) {
+    private Div lagFireUkersTrendSvgKort(List<UkeTrend> uker) {
         Div kort = new Div();
         kort.addClassName("rt-card");
 
-        long sumInn = trend.stream().mapToLong(DagTrend::innmeldte).sum();
-        long sumLukk = trend.stream().mapToLong(DagTrend::lukkede).sum();
-        long netto = sumInn - sumLukk;
-        String konklusjon = netto > 0
-                ? "Køen vokser: +" + netto + " flere innmeldte enn lukkede siste 7 dager."
-                : netto < 0
-                ? "God fremdrift: " + Math.abs(netto) + " flere lukkede enn innmeldte siste 7 dager."
-                : "Stabilt: like mange avvik lukket som innmeldt siste 7 dager.";
+        double snittInn = uker.stream().mapToLong(UkeTrend::innmeldte).average().orElse(0.0);
+        UkeTrend sisteUke = uker.isEmpty() ? new UkeTrend("Siste 7 d", 0, 0) : uker.get(uker.size() - 1);
+        String nivaa = sisteUke.innmeldte() > snittInn + 1.0
+                ? "Siste uke ligger over 4-ukers gjennomsnittet (" + String.format(Locale.ROOT, "%.1f", snittInn) + "/uke)."
+                : sisteUke.innmeldte() < snittInn - 1.0
+                ? "Siste uke ligger under 4-ukers gjennomsnittet (" + String.format(Locale.ROOT, "%.1f", snittInn) + "/uke)."
+                : "Siste uke ligger nær 4-ukers gjennomsnittet (" + String.format(Locale.ROOT, "%.1f", snittInn) + "/uke).";
 
-        H3 h = new H3("Tar vi igjen etterslepet? (Siste 7 dager)");
+        H3 h = new H3("Utvikling siste 4 uker mot normalnivå (innmeldt vs. lukket)");
         h.getStyle().set("margin", "0 0 0.25rem 0").set("font-size", "1.05rem");
 
-        Paragraph p = new Paragraph(konklusjon);
+        Paragraph p = new Paragraph(nivaa);
         p.getStyle().set("margin", "0 0 0.75rem 0").set("font-size", "0.88rem").set("color", "#465466");
 
-        long maksVal = trend.stream()
-                .mapToLong(d -> Math.max(d.innmeldte(), d.lukkede()))
+        long maksVal = uker.stream()
+                .mapToLong(u -> Math.max(u.innmeldte(), u.lukkede()))
                 .max()
-                .orElse(1L);
-        long yMax = Math.max(3L, maksVal + 1);
+                .orElse(4L);
+        long yMax = Math.max(4L, ((maksVal + 3) / 2) * 2);
 
         int width = 560;
-        int height = 210;
-        int padLeft = 34;
-        int padRight = 16;
-        int padTop = 24;
-        int padBottom = 36;
+        int height = 225;
+        int padLeft = 36;
+        int padRight = 18;
+        int padTop = 26;
+        int padBottom = 38;
         int plotW = width - padLeft - padRight;
         int plotH = height - padTop - padBottom;
 
         StringBuilder svg = new StringBuilder();
         svg.append("<svg viewBox='0 0 ").append(width).append(" ").append(height)
-                .append("' style='width:100%;height:auto;display:block;' role='img' aria-label='Trendgraf over innmeldte mot lukkede avvik siste 7 dager'>");
+                .append("' style='width:100%;height:auto;display:block;' role='img' aria-label='4-ukers trendgraf over innmeldte mot lukkede avvik med normalnivålinje'>");
 
-        // Rutenett + Y-akse
-        for (int i = 0; i <= yMax; i++) {
+        int steg = (int) Math.max(1, yMax / 4);
+        for (int i = 0; i <= yMax; i += steg) {
             int y = padTop + plotH - (int) Math.round((i * 1.0 / yMax) * plotH);
             svg.append("<line x1='").append(padLeft).append("' y1='").append(y)
                     .append("' x2='").append(width - padRight).append("' y2='").append(y)
@@ -324,53 +238,58 @@ public class LedelseDashboardView extends VerticalLayout {
                     .append("' text-anchor='end' font-size='11' fill='#465466'>").append(i).append("</text>");
         }
 
-        // Doble stolper per dag
-        int n = Math.max(1, trend.size());
+        // Doble stolper per uke
+        int n = Math.max(1, uker.size());
         double gruppeBredde = plotW / (double) n;
-        int stolpeBredde = Math.min(20, (int) (gruppeBredde * 0.30));
+        int stolpeBredde = Math.min(34, (int) (gruppeBredde * 0.28));
 
-        for (int idx = 0; idx < trend.size(); idx++) {
-            DagTrend d = trend.get(idx);
+        for (int idx = 0; idx < uker.size(); idx++) {
+            UkeTrend u = uker.get(idx);
             double senter = padLeft + gruppeBredde * idx + gruppeBredde / 2.0;
 
-            int hInn = (int) Math.round((d.innmeldte() * 1.0 / yMax) * plotH);
+            int hInn = (int) Math.round((u.innmeldte() * 1.0 / yMax) * plotH);
             int yInn = padTop + plotH - hInn;
-            int xInn = (int) Math.round(senter - stolpeBredde - 2);
+            int xInn = (int) Math.round(senter - stolpeBredde - 3);
 
-            int hLukk = (int) Math.round((d.lukkede() * 1.0 / yMax) * plotH);
+            int hLukk = (int) Math.round((u.lukkede() * 1.0 / yMax) * plotH);
             int yLukk = padTop + plotH - hLukk;
-            int xLukk = (int) Math.round(senter + 2);
+            int xLukk = (int) Math.round(senter + 3);
 
-            // Innmeldte (Bane NOR Navy)
             svg.append("<rect x='").append(xInn).append("' y='").append(yInn)
                     .append("' width='").append(stolpeBredde).append("' height='").append(Math.max(2, hInn))
-                    .append("' rx='3' fill='#142B49'/>");
-            if (d.innmeldte() > 0) {
-                svg.append("<text x='").append(xInn + stolpeBredde / 2).append("' y='").append(yInn - 5)
-                        .append("' text-anchor='middle' font-size='11' font-weight='700' fill='#142B49'>")
-                        .append(d.innmeldte()).append("</text>");
-            }
+                    .append("' rx='4' fill='#142B49'/>");
+            svg.append("<text x='").append(xInn + stolpeBredde / 2).append("' y='").append(yInn - 5)
+                    .append("' text-anchor='middle' font-size='11' font-weight='700' fill='#142B49'>")
+                    .append(u.innmeldte()).append("</text>");
 
-            // Lukkede (Grønn)
             svg.append("<rect x='").append(xLukk).append("' y='").append(yLukk)
                     .append("' width='").append(stolpeBredde).append("' height='").append(Math.max(2, hLukk))
-                    .append("' rx='3' fill='#1E8E3E'/>");
-            if (d.lukkede() > 0) {
-                svg.append("<text x='").append(xLukk + stolpeBredde / 2).append("' y='").append(yLukk - 5)
-                        .append("' text-anchor='middle' font-size='11' font-weight='700' fill='#0D652D'>")
-                        .append(d.lukkede()).append("</text>");
-            }
+                    .append("' rx='4' fill='#1E8E3E'/>");
+            svg.append("<text x='").append(xLukk + stolpeBredde / 2).append("' y='").append(yLukk - 5)
+                    .append("' text-anchor='middle' font-size='11' font-weight='700' fill='#0D652D'>")
+                    .append(u.lukkede()).append("</text>");
 
-            // X-akse dato (kun siffer og punktum)
-            String sikkerDato = d.dato().replaceAll("[^0-9.]", "");
+            String sikkerEtikett = u.ukeEtikett().replaceAll("[^A-Za-zÆØÅæøå0-9 -]", "");
             svg.append("<text x='").append((int) Math.round(senter)).append("' y='").append(height - 12)
-                    .append("' text-anchor='middle' font-size='11' fill='#465466'>").append(sikkerDato).append("</text>");
+                    .append("' text-anchor='middle' font-size='11' font-weight='600' fill='#202B38'>")
+                    .append(sikkerEtikett).append("</text>");
         }
+
+        // Stiplet normalnivå-linje (4-ukers snitt innmeldte)
+        int ySnitt = padTop + plotH - (int) Math.round((snittInn / yMax) * plotH);
+        svg.append("<line x1='").append(padLeft).append("' y1='").append(ySnitt)
+                .append("' x2='").append(width - padRight).append("' y2='").append(ySnitt)
+                .append("' stroke='#B06000' stroke-width='2' stroke-dasharray='6 4'/>");
+        svg.append("<text x='").append(width - padRight).append("' y='").append(Math.max(padTop, ySnitt - 6))
+                .append("' text-anchor='end' font-size='10' font-weight='700' fill='#9A4D00'>Normalnivå (snitt: ")
+                .append(String.format(Locale.ROOT, "%.1f", snittInn)).append(")</text>");
+
         svg.append("</svg>");
 
         HorizontalLayout legend = new HorizontalLayout(
-                lagLegendPunkt("#142B49", "Nye innmeldte (" + sumInn + ")"),
-                lagLegendPunkt("#1E8E3E", "Lukkede (" + sumLukk + ")")
+                lagLegendPunkt("#142B49", "Nye innmeldte"),
+                lagLegendPunkt("#1E8E3E", "Lukkede avvik"),
+                lagLegendPunkt("#B06000", "4-ukers normalnivå")
         );
         legend.setSpacing(true);
         legend.getStyle().set("margin-top", "0.4rem");
@@ -379,17 +298,14 @@ public class LedelseDashboardView extends VerticalLayout {
         return kort;
     }
 
-    /**
-     * UC-L3: Stablet horisontal stolpegraf per driftsområde fordelt på alvorlighetsgrad.
-     */
     private Div lagOmradeStabletGrafKort(List<OmradeStatistikk> omrader) {
         Div kort = new Div();
         kort.addClassName("rt-card");
 
-        H3 h = new H3("Hvilket område har størst trykk? (Åpne per alvorlighet)");
+        H3 h = new H3("Belastning per område (åpne avvik × alvorlighetsgrad)");
         h.getStyle().set("margin", "0 0 0.25rem 0").set("font-size", "1.05rem");
 
-        Paragraph p = new Paragraph("Viser både total mengde åpne avvik og risikonivå for Område 1, 2 og 3.");
+        Paragraph p = new Paragraph("Sammenligner åpen restanse og risikonivå på tvers av Område 1, 2 og 3.");
         p.getStyle().set("margin", "0 0 0.9rem 0").set("font-size", "0.88rem").set("color", "#465466");
 
         kort.add(h, p);
@@ -399,7 +315,7 @@ public class LedelseDashboardView extends VerticalLayout {
 
         for (OmradeStatistikk o : omrader) {
             Div blokk = new Div();
-            blokk.getStyle().set("margin-bottom", "0.9rem");
+            blokk.getStyle().set("margin-bottom", "0.95rem");
 
             HorizontalLayout topp = new HorizontalLayout();
             topp.setWidthFull();
@@ -411,13 +327,13 @@ public class LedelseDashboardView extends VerticalLayout {
 
             Span tall = new Span(o.aapne() + " åpne"
                     + (o.kritiskeAapne() > 0 ? " (" + o.kritiskeAapne() + " kritisk)" : "")
-                    + " · " + o.lukkede() + " lukket");
+                    + " · " + o.lukkede() + " lukket totalt");
             tall.getStyle().set("font-size", "0.84rem").set("color", "#465466");
             topp.add(navn, tall);
 
             Div spor = new Div();
             spor.getStyle()
-                    .set("height", "24px")
+                    .set("height", "26px")
                     .set("width", "100%")
                     .set("background", "#EEF2F6")
                     .set("border-radius", "6px")
@@ -475,9 +391,6 @@ public class LedelseDashboardView extends VerticalLayout {
         beholder.add(seg);
     }
 
-    /**
-     * UC-L2: Visuelt statusløp i prosessrekkefølge som synliggjør flaskehalser.
-     */
     private Div lagStatusLopKort(StatistikkOversikt stats) {
         Map<String, Long> antallPerStatus = new LinkedHashMap<>();
         for (AvvikStatus s : AvvikStatus.values()) {
@@ -491,10 +404,10 @@ public class LedelseDashboardView extends VerticalLayout {
         kort.addClassName("rt-card");
         kort.setWidthFull();
 
-        H3 h = new H3("Hvor i arbeidsflyten står avvikene nå? (Flaskehalsoversikt)");
+        H3 h = new H3("Gjennomstrømning i prosessen (statusfordeling)");
         h.getStyle().set("margin", "0 0 0.25rem 0").set("font-size", "1.05rem");
 
-        Paragraph p = new Paragraph("Viser fordelingen fra ny innmelding til verifisert lukking.");
+        Paragraph p = new Paragraph("Synliggjør hvor i behandlingsløpet avvikene akkumuleres, uten operativ detaljstøy.");
         p.getStyle().set("margin", "0 0 0.85rem 0").set("font-size", "0.88rem").set("color", "#465466");
 
         FlexLayout stegRad = new FlexLayout();
@@ -503,7 +416,7 @@ public class LedelseDashboardView extends VerticalLayout {
 
         for (AvvikStatus s : AvvikStatus.values()) {
             long antall = antallPerStatus.getOrDefault(s.dbVerdi(), 0L);
-            boolean flaskehals = (s == AvvikStatus.REGISTRERT || s == AvvikStatus.TIL_KONTROLL) && antall > 0;
+            boolean flaskehals = (s == AvvikStatus.REGISTRERT || s == AvvikStatus.TIL_KONTROLL) && antall >= 2;
 
             Div boks = new Div();
             boks.getStyle()
@@ -537,9 +450,12 @@ public class LedelseDashboardView extends VerticalLayout {
         kort.addClassName("rt-card");
         kort.setWidthFull();
 
-        H3 h = new H3("Hvilke tekniske fagområder dominerer? (Kategori)");
-        h.getStyle().set("margin", "0 0 0.75rem 0").set("font-size", "1.05rem");
-        kort.add(h);
+        H3 h = new H3("Gruppering per teknisk kategori (totalt aktive)");
+        h.getStyle().set("margin", "0 0 0.25rem 0").set("font-size", "1.05rem");
+
+        Paragraph p = new Paragraph("Kategoristrukturen er foreløpig (v1.1) og valideres mot kundens interne gruppering i oppfølgingsmøtet.");
+        p.getStyle().set("margin", "0 0 0.75rem 0").set("font-size", "0.84rem").set("color", "#465466");
+        kort.add(h, p);
 
         long maks = kategorier.stream().mapToLong(AntallRad::antall).max().orElse(1L);
         if (maks == 0) maks = 1L;
@@ -577,6 +493,20 @@ public class LedelseDashboardView extends VerticalLayout {
             kort.add(blokk);
         }
         return kort;
+    }
+
+    private static String vurderNivaaMotForrige(long naa, long forrige) {
+        if (forrige == 0) return "ny måleperiode";
+        long pct = Math.round(((naa - forrige) * 100.0) / forrige);
+        if (pct > 15) return "over normalnivå: +" + pct + " % flere innmeldte";
+        if (pct < -15) return "under normalnivå: " + pct + " % færre innmeldte";
+        return "på normalt nivå (" + (pct >= 0 ? "+" : "") + pct + " %)";
+    }
+
+    private static String formaterTimer(double timer) {
+        if (timer <= 0.1) return "—";
+        if (timer < 24.0) return String.format(Locale.ROOT, "%.0f timer", timer);
+        return String.format(Locale.ROOT, "%.1f dager", timer / 24.0);
     }
 
     private static HorizontalLayout lagLegendPunkt(String farge, String tekst) {

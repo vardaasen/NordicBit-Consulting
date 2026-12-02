@@ -10,7 +10,9 @@ import no.nordicbit.railtrack.domain.RailTrackModels.DuplikatTreff;
 import no.nordicbit.railtrack.domain.RailTrackModels.FagligVurdering;
 import no.nordicbit.railtrack.domain.RailTrackModels.HistorikkInnslag;
 import no.nordicbit.railtrack.domain.RailTrackModels.OmradeStatistikk;
+import no.nordicbit.railtrack.domain.RailTrackModels.PeriodeSammenligning;
 import no.nordicbit.railtrack.domain.RailTrackModels.StedForslag;
+import no.nordicbit.railtrack.domain.RailTrackModels.UkeTrend;
 import no.nordicbit.railtrack.domain.Rolle;
 import no.nordicbit.railtrack.domain.Vurderingstype;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -335,6 +337,71 @@ public class AvvikRepository {
                         rs.getLong("innmeldte"),
                         rs.getLong("lukkede")))
                 .list();
+    }
+
+    public List<UkeTrend> hentTrendSiste4Uker() {
+        return jdbc.sql("""
+                WITH uker AS (
+                    SELECT u AS idx,
+                           NOW() - ((4 - u) * INTERVAL '7 days') AS start_tid,
+                           NOW() - ((3 - u) * INTERVAL '7 days') AS slutt_tid,
+                           CASE u
+                             WHEN 0 THEN 'Uke -3'
+                             WHEN 1 THEN 'Uke -2'
+                             WHEN 2 THEN 'Forrige uke'
+                             ELSE 'Siste 7 d'
+                           END AS etikett
+                    FROM generate_series(0, 3) AS u
+                )
+                SELECT u.etikett,
+                       COUNT(a_inn.avvik_id) AS innmeldte,
+                       COUNT(a_luk.avvik_id) AS lukkede
+                FROM uker u
+                LEFT JOIN avvik a_inn
+                       ON a_inn.arkivert = FALSE
+                      AND a_inn.opprettet_tid >= u.start_tid
+                      AND a_inn.opprettet_tid <  u.slutt_tid
+                LEFT JOIN avvik a_luk
+                       ON a_luk.arkivert = FALSE
+                      AND a_luk.lukket_tid IS NOT NULL
+                      AND a_luk.lukket_tid >= u.start_tid
+                      AND a_luk.lukket_tid <  u.slutt_tid
+                GROUP BY u.idx, u.etikett
+                ORDER BY u.idx ASC
+                """)
+                .query((rs, rowNum) -> new UkeTrend(
+                        rs.getString("etikett"),
+                        rs.getLong("innmeldte"),
+                        rs.getLong("lukkede")))
+                .list();
+    }
+
+    public PeriodeSammenligning hentPeriodeSammenligning() {
+        return jdbc.sql("""
+                SELECT
+                    COUNT(*) FILTER (WHERE opprettet_tid >= NOW() - INTERVAL '14 days') AS inn_naa,
+                    COUNT(*) FILTER (WHERE opprettet_tid >= NOW() - INTERVAL '28 days' AND opprettet_tid < NOW() - INTERVAL '14 days') AS inn_forrige,
+                    COUNT(*) FILTER (WHERE lukket_tid IS NOT NULL AND lukket_tid >= NOW() - INTERVAL '14 days') AS lukk_naa,
+                    COUNT(*) FILTER (WHERE lukket_tid IS NOT NULL AND lukket_tid >= NOW() - INTERVAL '28 days' AND lukket_tid < NOW() - INTERVAL '14 days') AS lukk_forrige,
+                    COUNT(*) FILTER (WHERE alvorlighetsgrad = 'Kritisk' AND opprettet_tid >= NOW() - INTERVAL '14 days') AS krit_naa,
+                    COUNT(*) FILTER (WHERE alvorlighetsgrad = 'Kritisk' AND opprettet_tid >= NOW() - INTERVAL '28 days' AND opprettet_tid < NOW() - INTERVAL '14 days') AS krit_forrige,
+                    COALESCE(AVG(EXTRACT(EPOCH FROM (lukket_tid - opprettet_tid)) / 3600.0)
+                        FILTER (WHERE lukket_tid IS NOT NULL AND lukket_tid >= NOW() - INTERVAL '14 days'), 0) AS snitt_naa,
+                    COALESCE(AVG(EXTRACT(EPOCH FROM (lukket_tid - opprettet_tid)) / 3600.0)
+                        FILTER (WHERE lukket_tid IS NOT NULL AND lukket_tid >= NOW() - INTERVAL '28 days' AND lukket_tid < NOW() - INTERVAL '14 days'), 0) AS snitt_forrige
+                FROM avvik
+                WHERE arkivert = FALSE
+                """)
+                .query((rs, rowNum) -> new PeriodeSammenligning(
+                        rs.getLong("inn_naa"),
+                        rs.getLong("inn_forrige"),
+                        rs.getLong("lukk_naa"),
+                        rs.getLong("lukk_forrige"),
+                        rs.getLong("krit_naa"),
+                        rs.getLong("krit_forrige"),
+                        rs.getDouble("snitt_naa"),
+                        rs.getDouble("snitt_forrige")))
+                .single();
     }
 
     public List<OmradeStatistikk> hentStatistikkPerOmrade() {

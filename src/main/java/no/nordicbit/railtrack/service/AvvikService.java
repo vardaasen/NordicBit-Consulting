@@ -268,7 +268,9 @@ public class AvvikService {
                 perOmrade,
                 avvikRepository.hentStatistikkPerStatus(),
                 avvikRepository.hentStatistikkPerKategori(),
-                avvikRepository.hentTrendSiste7Dager());
+                avvikRepository.hentTrendSiste7Dager(),
+                avvikRepository.hentTrendSiste4Uker(),
+                avvikRepository.hentPeriodeSammenligning());
     }
 
     private static String validerTekst(String verdi, String feltnavn, int minLen, int maxLen) {
