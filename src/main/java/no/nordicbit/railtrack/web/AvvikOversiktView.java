@@ -399,7 +399,11 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
             Span badge = new Span(a.alvorlighetsgrad().etikettMedSymbol());
             badge.setClassName(SecurityHelper.alvorlighetCssKlasse(a.alvorlighetsgrad()));
             return badge;
-        }).setHeader("Alvorlighet").setAutoWidth(true).setFlexGrow(0);
+        }).setHeader("Alvorlighet")
+                .setComparator(java.util.Comparator.comparingInt(a -> a.alvorlighetsgrad().ordinal()))
+                .setSortable(true)
+                .setAutoWidth(true)
+                .setFlexGrow(0);
 
         grid.addComponentColumn(a -> {
             Div boks = new Div();
@@ -409,18 +413,32 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
             s.getStyle().set("font-size", "0.84rem").set("color", "#465466");
             boks.add(t, s);
             return boks;
-        }).setHeader("Avvik og lokasjon").setFlexGrow(2);
+        }).setHeader("Avvik og lokasjon")
+                .setComparator(java.util.Comparator.comparing(AvvikOversikt::tittel, String.CASE_INSENSITIVE_ORDER))
+                .setSortable(true)
+                .setFlexGrow(2);
 
         grid.addComponentColumn(a -> {
             Span pill = new Span(a.status().dbVerdi());
             pill.setClassName("rt-badge rt-status-pill");
             return pill;
-        }).setHeader("Status").setAutoWidth(true).setFlexGrow(0);
+        }).setHeader("Status")
+                .setComparator(java.util.Comparator.comparingInt(a -> a.status().ordinal()))
+                .setSortable(true)
+                .setAutoWidth(true)
+                .setFlexGrow(0);
 
         grid.addColumn(a -> a.ansvarligNavn() == null ? "Ikke tildelt" : a.ansvarligNavn())
-                .setHeader("Ansvarlig").setAutoWidth(true);
+                .setHeader("Ansvarlig")
+                .setComparator(java.util.Comparator.comparing(
+                        a -> a.ansvarligNavn() == null ? "" : a.ansvarligNavn(), String.CASE_INSENSITIVE_ORDER))
+                .setSortable(true)
+                .setAutoWidth(true);
         grid.addColumn(a -> SecurityHelper.formaterRelativTid(a.opprettetTid()))
-                .setHeader("Meldt").setAutoWidth(true);
+                .setHeader("Meldt")
+                .setComparator(java.util.Comparator.comparing(AvvikOversikt::opprettetTid))
+                .setSortable(true)
+                .setAutoWidth(true);
 
         grid.addComponentColumn(a -> {
             Button apne = new Button("Åpne", e -> apneDetaljDialog(a.id()));
