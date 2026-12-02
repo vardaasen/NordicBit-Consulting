@@ -1,6 +1,8 @@
-# macOS
+# macOS og IDE
 .DS_Store
 **/.DS_Store
+.idea/
+*.iml
 
 # Miljøvariabler og hemmeligheter (skal aldri sjekkes inn)
 .env
