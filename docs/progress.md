@@ -17,10 +17,11 @@ flowchart BT
     Mote1["✓ Kundemøte 1 og domenespråk"]
 
     Krav["✓ Kravspesifikasjon (MoSCoW)"]
-    Design["✓ Arkitektur, teknologivalg og datamodell"]
+    Design["✓ Systemarkitektur, teknologivalg og datamodell"]
 
     DB["✓ Relasjonsdatabase (PostgreSQL) og testdata"]
-    Profil["✓ Bane NOR fargeprofil og design"]
+    UX["✓ Use-cases, brukerreiser og UX-design"]
+    Profil["✓ Bane NOR fargeprofil"]
 
     API["✓ REST API, forretningslogikk og tilgangsstyring"]
 
@@ -37,13 +38,16 @@ flowchart BT
     Mote1 --- Design
 
     Design --- DB
+    Krav --- UX
     Krav --- Profil
     Krav --- API
     DB --- API
 
     API --- Web
+    UX --- Web
     Profil --- Web
     API --- Mobil
+    UX --- Mobil
     Profil --- Mobil
     API --- Tester
 
@@ -58,7 +62,7 @@ flowchart BT
     classDef front fill:#E8F2FC,stroke:#005EB8,color:#142B49,stroke-width:2px;
     classDef todo fill:#FFFFFF,stroke:#9AA0A6,color:#202B38;
 
-    class Org,Mote1,Krav,Design,DB,Profil,API,Web,Mobil,Tester done;
+    class Org,Mote1,Krav,Design,DB,UX,Profil,API,Web,Mobil,Tester done;
     class Mote2 front;
     class Sluttest,Pitch todo;
 ```
