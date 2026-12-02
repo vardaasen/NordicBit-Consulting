@@ -320,8 +320,8 @@ public class AvvikRepository {
     public List<DagTrend> hentTrendSiste7Dager() {
         return jdbc.sql("""
                 SELECT TO_CHAR(d.dag, 'DD.MM') AS dato,
-                       COUNT(a_inn.avvik_id) AS innmeldte,
-                       COUNT(a_luk.avvik_id) AS lukkede
+                       COUNT(DISTINCT a_inn.avvik_id) AS innmeldte,
+                       COUNT(DISTINCT a_luk.avvik_id) AS lukkede
                 FROM generate_series(CURRENT_DATE - INTERVAL '6 days', CURRENT_DATE, INTERVAL '1 day') AS d(dag)
                 LEFT JOIN avvik a_inn
                        ON a_inn.arkivert = FALSE
@@ -355,8 +355,8 @@ public class AvvikRepository {
                     FROM generate_series(0, 3) AS u
                 )
                 SELECT u.etikett,
-                       COUNT(a_inn.avvik_id) AS innmeldte,
-                       COUNT(a_luk.avvik_id) AS lukkede
+                       COUNT(DISTINCT a_inn.avvik_id) AS innmeldte,
+                       COUNT(DISTINCT a_luk.avvik_id) AS lukkede
                 FROM uker u
                 LEFT JOIN avvik a_inn
                        ON a_inn.arkivert = FALSE
@@ -388,8 +388,8 @@ public class AvvikRepository {
                          WHEN 5 THEN 'Mai' WHEN 6 THEN 'Jun' WHEN 7 THEN 'Jul' WHEN 8 THEN 'Aug'
                          WHEN 9 THEN 'Sep' WHEN 10 THEN 'Okt' WHEN 11 THEN 'Nov' ELSE 'Des'
                        END AS etikett,
-                       COUNT(a_inn.avvik_id) AS innmeldte,
-                       COUNT(a_luk.avvik_id) AS lukkede
+                       COUNT(DISTINCT a_inn.avvik_id) AS innmeldte,
+                       COUNT(DISTINCT a_luk.avvik_id) AS lukkede
                 FROM maaneder m
                 LEFT JOIN avvik a_inn
                        ON a_inn.arkivert = FALSE

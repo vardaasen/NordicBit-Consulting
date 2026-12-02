@@ -497,12 +497,13 @@ class RailTrackIntegrationTest {
                 .andExpect(jsonPath("$.stederPerOmrade.1").isArray())
                 .andExpect(jsonPath("$.stederPerOmrade.2").isArray());
 
-        // 3. Ledelsesstatistikk inneholder 12-måneders sesongtrend, år-over-år sammenligning og triage-tellere
+        // 3. Ledelsesstatistikk inneholder 12-måneders sesongtrend (uten kartesisk duplisering), år-over-år sammenligning og triage-tellere
         mvc.perform(get("/api/statistikk").session(ledelse))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.trendSiste7Dager", hasSize(7)))
                 .andExpect(jsonPath("$.trendSiste4Uker", hasSize(4)))
                 .andExpect(jsonPath("$.trendSiste12Maaneder", hasSize(12)))
+                .andExpect(jsonPath("$.trendSiste12Maaneder[10].innmeldte").value(org.hamcrest.Matchers.lessThan(50)))
                 .andExpect(jsonPath("$.periodeSammenligning.innmeldteNaa30d").isNumber())
                 .andExpect(jsonPath("$.periodeSammenligning.innmeldteFjor30d").isNumber())
                 .andExpect(jsonPath("$.ikkeTildelteAapne").isNumber())
