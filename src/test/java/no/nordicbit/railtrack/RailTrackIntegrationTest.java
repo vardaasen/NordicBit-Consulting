@@ -503,6 +503,7 @@ class RailTrackIntegrationTest {
                 .andExpect(jsonPath("$.trendSiste7Dager", hasSize(7)))
                 .andExpect(jsonPath("$.trendSiste4Uker", hasSize(4)))
                 .andExpect(jsonPath("$.trendSiste12Maaneder", hasSize(12)))
+                .andExpect(jsonPath("$.sesongPerKategori", hasSize(60)))
                 .andExpect(jsonPath("$.trendSiste12Maaneder[10].innmeldte").value(org.hamcrest.Matchers.lessThan(50)))
                 .andExpect(jsonPath("$.periodeSammenligning.innmeldteNaa30d").isNumber())
                 .andExpect(jsonPath("$.periodeSammenligning.innmeldteFjor30d").isNumber())

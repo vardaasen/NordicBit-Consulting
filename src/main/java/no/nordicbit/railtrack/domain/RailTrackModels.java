@@ -158,6 +158,8 @@ public final class RailTrackModels {
 
     public record MaanedTrend(String maanedEtikett, long innmeldte, long lukkede) {}
 
+    public record MaanedKategoriRad(String maanedEtikett, String kategoriNavn, long antall) {}
+
     public record PeriodeSammenligning(
             long innmeldteNaa30d,
             long innmeldteFjor30d,
@@ -181,6 +183,7 @@ public final class RailTrackModels {
             List<DagTrend> trendSiste7Dager,
             List<UkeTrend> trendSiste4Uker,
             List<MaanedTrend> trendSiste12Maaneder,
+            List<MaanedKategoriRad> sesongPerKategori,
             PeriodeSammenligning periodeSammenligning
     ) {}
 }

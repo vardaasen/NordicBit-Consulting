@@ -9,6 +9,7 @@ import no.nordicbit.railtrack.domain.RailTrackModels.DagTrend;
 import no.nordicbit.railtrack.domain.RailTrackModels.DuplikatTreff;
 import no.nordicbit.railtrack.domain.RailTrackModels.FagligVurdering;
 import no.nordicbit.railtrack.domain.RailTrackModels.HistorikkInnslag;
+import no.nordicbit.railtrack.domain.RailTrackModels.MaanedKategoriRad;
 import no.nordicbit.railtrack.domain.RailTrackModels.MaanedTrend;
 import no.nordicbit.railtrack.domain.RailTrackModels.OmradeStatistikk;
 import no.nordicbit.railtrack.domain.RailTrackModels.PeriodeSammenligning;
@@ -405,6 +406,35 @@ public class AvvikRepository {
                         rs.getString("etikett"),
                         rs.getLong("innmeldte"),
                         rs.getLong("lukkede")))
+                .list();
+    }
+
+    public List<MaanedKategoriRad> hentSesongPerKategori() {
+        return jdbc.sql("""
+                WITH maaneder AS (
+                    SELECT date_trunc('month', NOW() AT TIME ZONE 'Europe/Oslo') - (m * INTERVAL '1 month') AS mnd
+                    FROM generate_series(11, 0, -1) AS m
+                )
+                SELECT CASE EXTRACT(MONTH FROM m.mnd)::int
+                         WHEN 1 THEN 'Jan' WHEN 2 THEN 'Feb' WHEN 3 THEN 'Mar' WHEN 4 THEN 'Apr'
+                         WHEN 5 THEN 'Mai' WHEN 6 THEN 'Jun' WHEN 7 THEN 'Jul' WHEN 8 THEN 'Aug'
+                         WHEN 9 THEN 'Sep' WHEN 10 THEN 'Okt' WHEN 11 THEN 'Nov' ELSE 'Des'
+                       END AS maaned,
+                       k.navn AS kategori,
+                       COUNT(a.avvik_id) AS antall
+                FROM maaneder m
+                CROSS JOIN kategorier k
+                LEFT JOIN avvik a
+                       ON a.arkivert = FALSE
+                      AND a.kategori_id = k.kategori_id
+                      AND date_trunc('month', a.opprettet_tid AT TIME ZONE 'Europe/Oslo') = m.mnd
+                GROUP BY m.mnd, k.kategori_id, k.navn
+                ORDER BY m.mnd ASC, k.kategori_id ASC
+                """)
+                .query((rs, rowNum) -> new MaanedKategoriRad(
+                        rs.getString("maaned"),
+                        rs.getString("kategori"),
+                        rs.getLong("antall")))
                 .list();
     }
 
