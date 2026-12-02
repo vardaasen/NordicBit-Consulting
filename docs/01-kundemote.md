@@ -113,3 +113,5 @@ Alle sentrale krav i `docs/02-kravspesifikasjon.md` spores direkte tilbake til d
 | **BR-6** | Sporbar, uforanderlig historikk for status-, alvorlighetsgrads- og tildelingsendringer samt kontrollert lukking. | `K2a`, Vedlegg §4 & §5 | Must |
 | **BR-7** | Samlet ledelsesoversikt med nøkkeltall (status, kritiske avvik, fordeling per område) uten manuell sammenstilling. | `L1` («Ledelsen ønsker oversikt fra ingen oversikt»), Vedlegg §2 & §4 | Must |
 | **BR-8** | Rollebasert tilgangsstyring og sikker databehandling tilrettelagt for både mobil bruk i felt og web på kontor, med Bane NORs fargeprofil og universell utforming (WCAG AA). | `S0` («alt spredt og åpent»), Vedlegg §3, §5 & Fargeprofil | Must |
+
+> **Skriftlig verifisering (Teams, 01.12.2026):** Kort oppsummering av situasjonsbildet, felles arbeidsflate på tvers av Område 1–3, fargeprofil og plan for første prototype ble sendt til kunden på Teams og positivt bekreftet (*«Bra jobbet i dag. Blir under samlingsøkta i morgen»*). Oppfølgingsmøte er satt opp onsdag 2. desember fra kl. 12:30.

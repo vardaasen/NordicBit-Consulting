@@ -30,26 +30,72 @@ Overgangen fra dagens åpne Outlook-pool — der alle ser alt og mange analysere
 
 ---
 
-## 2. Samspill mellom brukerreisene (ett felles avvik, ulike utsnitt)
+## 2. Visuelle brukerflytdiagrammer
+
+### 2.1 Helhetsflyt mellom alle seks roller (ett felles avvik, ulike utsnitt)
 
 ```mermaid
 flowchart LR
-    FT["UJ-01 Felttekniker<br/>(Mobil /felt/)<br/>Registrerer + stedshistorikk"]
-    DK["UJ-02 Driftskoordinator<br/>(Web triage)<br/>Prioriterer & fordeler"]
-    FI["UJ-03 Feltingeniør<br/>(Web fagkø)<br/>Teknisk tiltak"]
-    GEO["UJ-04 Geolog<br/>(Web fagkø)<br/>Risikovurdering"]
+    FT["UJ-01 Felttekniker<br/>(Mobil /felt/)<br/>Registrerer + stedsforslag"]
+    DK["UJ-02 Driftskoordinator<br/>(Web triage-stripe)<br/>Prioriterer & tildeler oppdrag"]
+    FI["UJ-03 Feltingeniør<br/>(Web teknisk fagkø)<br/>Teknisk tiltak"]
+    GEO["UJ-04 Geolog<br/>(Web geologisk fagkø)<br/>Risikovurdering"]
     KI["UJ-05 Kvalitetsingeniør<br/>(Web kontrollkø)<br/>Verifiserer dokumentasjon"]
-    LED["UJ-06 Ledelse<br/>(Web dashboard)<br/>Nøkkeltall & trender"]
+    LED["UJ-06 Ledelse<br/>(Web /web/ledelse)<br/>Nøkkeltall & 7-dagers trend"]
 
     FT -->|"Nytt avvik (Registrert)"| DK
-    DK -->|"Tildelt + prioritet"| FI
+    DK -->|"Tildeler oppdrag + prioritet"| FI
+    DK -->|"Tildeler utførelse"| FT
     DK -->|"Kobler på ved ras/grunn"| GEO
     FI -->|"Teknisk tiltak"| FT
     GEO -->|"Risikovurdering i samme avvik"| FI
     FT -->|"Utført arbeid (Til kontroll)"| KI
     KI -->|"Godkjent dokumentasjon"| DK
     KI -.->|"Mangler → Under utbedring"| FT
-    DK -.->|"Aggregert i sanntid (SQL)"| LED
+    DK -->|"Lukker avvik"| LED
+    DK -.->|"Sanntidsaggregert (SQL)"| LED
+```
+
+### 2.2 Detaljert brukerflyt — Felttekniker (`UJ-01`, Mobil-PWA `/felt/`)
+
+```mermaid
+flowchart TD
+    Start(["Felttekniker logger inn i /felt/"]) --> Valg{"Hva skal gjøres?"}
+
+    Valg -->|"Rapportere nytt funn"| Skjema["Velg Område 1–3, Kategori,<br/>Alvorlighetsgrad og Sted<br/>(forslag fra kjente steder i området)"]
+    Skjema --> Sjekk{"Åpne avvik på<br/>samme sted/kategori?"}
+
+    Sjekk -->|"Ja — Mulig duplikat<br/>eller relatert sted"| Varsel["Viser varselkort med<br/>tittel, status og beskrivelse"]
+    Varsel --> Besl{"Samme feil?"}
+    Besl -->|"Ja"| Eks["Åpne eksisterende avvik<br/>og legg til observasjon"]
+    Besl -->|"Nei (ny feil / sammenheng)"| Lagre["Send inn nytt avvik<br/>(POST /api/avvik)"]
+    Sjekk -->|"Nei"| Lagre
+    Lagre --> Bekreft["Lagret med status Registrert<br/>og initial historikk"]
+
+    Valg -->|"Utføre tildelt oppdrag"| Mine["Fane: Mine oppdrag<br/>(kun egne tildelte & innmeldte —<br/>dataminimering på tjener)"]
+    Mine --> Utfor["Åpne tildelt avvik,<br/>registrer 'Utført arbeid'"]
+    Utfor --> Kontroll["Sett status 'Til kontroll'<br/>→ sendes til Kvalitetsingeniør"]
+```
+
+### 2.3 Detaljert brukerflyt — Kontor, Fag og Ledelse (`UJ-02`–`UJ-06`, Web `/web/`)
+
+```mermaid
+flowchart TD
+    Login(["Innlogging i /web/login"]) --> Rolle{"Brukerens rolle?"}
+
+    Rolle -->|"Ledelse (UJ-06)"| Dash["Rutes direkte til /web/ledelse<br/>4 KPI-kort · Område 1–3 · 7-dagers trend"]
+    Dash -.->|"Valgfri nedboring"| Lese["Skrivebeskyttet liste<br/>(?vis=alle)"]
+
+    Rolle -->|"Driftskoordinator (UJ-02)"| Triage["Triage-stripe øverst:<br/>Ikke tildelt · Kritiske · Til kontroll · Åpne"]
+    Triage --> Tildel["Prioriter alvorlighet,<br/>tildel oppdrag til fag/felt,<br/>lukk eller arkiver feilregistrering"]
+
+    Rolle -->|"Geolog / Feltingeniør (UJ-03/04)"| Fag["Fokusert fagkø<br/>(f.eks. Grunnforhold og ras)"]
+    Fag --> Vurd["Legg inn faglig vurdering<br/>på samme avvik (uten duplikat)"]
+
+    Rolle -->|"Kvalitetsingeniør (UJ-05)"| Kval["Kontrollkø (status: Til kontroll)"]
+    Kval --> Kont{"Dokumentasjon<br/>tilstrekkelig?"}
+    Kont -->|"Ja"| Godk["Registrer 'Kvalitetskontroll'<br/>→ klar for lukking"]
+    Kont -->|"Nei"| Retur["Send tilbake til 'Under utbedring'<br/>med begrunnelse i historikk"]
 ```
 
 ---

@@ -10,7 +10,7 @@
 | :--- | :--- |
 | **Prosjektnavn / virksomhet** | RailTrack — Bane NOR *(fiktiv driftsavdeling, Område 1–3)* |
 | **Konsulentselskap / deltaker** | NordicBit Consulting — Willads Storm-Ritter (Solo) |
-| **Dato / tidspunkt** | Onsdag 2. desember 2026 |
+| **Dato / tidspunkt** | Onsdag 2. desember 2026 (fra kl. 12:30) |
 | **Møteleder / referent** | Willads Storm-Ritter |
 | **Kunderepresentanter** | *(Fylles ut i møtet)* |
 | **Sporbarhetsgrunnlag** | [`docs/01-kundemote.md`](./01-kundemote.md), [`docs/02-kravspesifikasjon.md`](./02-kravspesifikasjon.md), [`docs/02b-brukerreiser.md`](./02b-brukerreiser.md), `AVV-005` |

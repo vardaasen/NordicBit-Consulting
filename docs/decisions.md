@@ -115,3 +115,26 @@ Vi velger den **normaliserte 6-tabellsmodellen i 3NF** i PostgreSQL, uten transi
 ### Konsekvens
 - Ingen dataduplisering eller oppdateringsanomalier på områder, kategorier eller brukere.
 - Alle seks faggrupper kan dokumentere sine vurderinger strukturert på samme avvik, og all historikk bevares uforanderlig.
+
+---
+
+## ADR-006: Rolletilpassede arbeidsflater (`UJ-01`–`UJ-06`), serverside dataminimering og myk stedsstruktur
+
+### Status
+Midlertidig akseptert (2026-12-02) — bekreftes med kunde i oppfølgingsmøtet (avklaringspunkter `A1` og `A2` i [`docs/05-oppfolgingsmote.md`](./05-oppfolgingsmote.md))
+
+### Problem
+Ved manuell gjennomgang av alle seks demokontoer i MVP v1.0 fremstod webflaten som én felles tabellvisning der alle roller landet identisk, uten brukertilpasning for ulike arbeidsoppgaver. Samtidig hadde *Felttekniker* tilgang til hele avdelingens avviksliste i `/felt/`, og registreringsskjemaet eksponerte et uferdig tekstfelt for vedleggsreferanse. I tillegg ble kundemøte 1 gjennomført uten felttekniker til stede (`AVV-005`), slik at eksakt lokasjonskodeverk ute ved sporet ikke er bekreftet.
+
+### Alternativer
+- **Beholde felles tabellvisning for alle roller:** Enklest å vedlikeholde, men skaper støy i faganalysen, bryter med dataminimering for felttekniker og gir svak brukeropplevelse for ledelse og mellomledelse (driftskoordinator).
+- **Hardt, låst anleggsregister + full bildeopplasting/GPS i v1:** Høy risiko for feil domeneantakelser (`AVV-005`) og uferdig sikkerhet (EXIF/filopplasting/personvern) dagen før presentasjon.
+- **Rolletilpassede startflater + serverside dataminimering for felttekniker + myk stedsstruktur:** Hver rolle lander på en flate tilpasset sin brukerreise (`UJ-01`–`UJ-06`); `FELTTEKNIKER` begrenses på tjeneren (`AvvikService`) til egne oppdrag/innmeldinger pluss live steds-/duplikatkontroll; kjente steder foreslås per område uten å blokkere nye steder; rått vedleggsfelt fjernes fra v1-UI (kolonnen beholdes i DB).
+
+### Valg
+Vi velger **rolletilpassede startflater, serverside dataminimering for `FELTTEKNIKER` og myk stedsstruktur** (`stederPerOmrade`), og legger inn en valgfri bryter (*«Vis alle aktive avvik»*) for fagspesialister frem til kunden velger mellom streng avgrensning (Modell A) og myk overgang (Modell B) i oppfølgingsmøtet.
+
+### Konsekvens
+- Kravspesifikasjonen versjoneres kontrollert fra `v1.0` til `v1.1` med full sporbarhet til `ADR-006`, `AVV-005`, `UJ-01`–`UJ-06` og ny automatisk test `TC-13`.
+- Ledelse lander direkte på styringsoversikt med 7-dagers trend; driftskoordinator får triage-stripe for oppdrag og lukking; fagspesialister får fokuserte fagkøer; felttekniker skjermes for støy og ser egne tildelte oppdrag + duplikat-/sammenhengskontroll ved rapportering.
+- Eventuelle endringer fra kunden i oppfølgingsmøtet logges deretter som formelle `END-*` (v1.2).

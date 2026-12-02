@@ -149,6 +149,7 @@ flowchart BT
   - **Fagspesialister (`UJ-03`–`UJ-05`):** Rolletilpassede startfiltre (Geolog → *Grunnforhold og ras*, Kvalitetsingeniør → *Til kontroll*, Feltingeniør → åpne tekniske avvik) med valgfri bryter til full liste.
   - **Ledelse (`UJ-06`):** Rutes direkte til `/web/ledelse` ved innlogging, utvidet med 4 KPI-kort, 7-dagers tidsserie (`trendSiste7Dager` i PostgreSQL) og valgfri skrivebeskyttet nedboring.
   - Utvidet `RailTrackIntegrationTest` med `TC-13` (12/12 grønne tester).
+- **10:18** — Formaliserte systematisk sporbarhet for morgenens rolletilpasning (ingen «fri justering» uten kravkobling): registrerte `ADR-006` i `docs/decisions.md`, versjonerte `docs/02-kravspesifikasjon.md` til **v1.1** med eksplisitt endringslogg (`v1.0` kundemøte 1 → `v1.1` egen UX-/dataminimeringsjustering til bekreftelse i møte 2 → `v1.2` reservert for `END-*`), utvidet `docs/02b-brukerreiser.md` med 3 brukerflytdiagrammer (helhet, felt, kontor/ledelse) og rendret PNG-er i `backlog/`.
 
 ---
 

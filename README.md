@@ -68,7 +68,7 @@ Starter en ren, isolert PostgreSQL 17-container via Testcontainers og verifisere
 | :--- | :--- | :--- |
 | Prosjektdokumentasjon (organisering, roller, fremdrift) | [`docs/00-prosjektorganisering.md`](./docs/00-prosjektorganisering.md) & [`docs/progress.md`](./docs/progress.md) | Etablert |
 | Kundedokumentasjon (referat, Hasse-diagram & `BR-*`) | [`docs/01-kundemote.md`](./docs/01-kundemote.md) | Møte 1 ferdig |
-| Kravspesifikasjon (MoSCoW, `FR`/`NFR` & `BH-*`) | [`docs/02-kravspesifikasjon.md`](./docs/02-kravspesifikasjon.md) & [`docs/02b-brukerreiser.md`](./docs/02b-brukerreiser.md) | Ferdig (v1.0 + `UJ-01`–`UJ-06`) |
+| Kravspesifikasjon (MoSCoW, `FR`/`NFR` & `BH-*`) | [`docs/02-kravspesifikasjon.md`](./docs/02-kravspesifikasjon.md) & [`docs/02b-brukerreiser.md`](./docs/02b-brukerreiser.md) | Ferdig (v1.1 + `UJ-01`–`UJ-06`) |
 | Systemdokumentasjon (arkitektur, ER-modell, RBAC, UU) | [`docs/03-systemdokumentasjon.md`](./docs/03-systemdokumentasjon.md) | Ferdig (v1.0) |
 | API-dokumentasjon (endepunkter & feilhåndtering) | [`docs/04-api-dokumentasjon.md`](./docs/04-api-dokumentasjon.md) | Ferdig (v1.0) |
 | Oppfølgingsmøte & endringshåndtering | [`docs/05-oppfolgingsmote.md`](./docs/05-oppfolgingsmote.md) | Klargjort for møte ons 2. des. |
