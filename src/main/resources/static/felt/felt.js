@@ -366,28 +366,39 @@ async function lastAvvikListe() {
     }
 
     if (state.user.rolle === 'FELTTEKNIKER') {
-      const tildeltMeg = avvik.filter((a) => a.ansvarligId === state.user.id && a.status !== 'LUKKET');
-      const andreMine = avvik.filter((a) => !(a.ansvarligId === state.user.id && a.status !== 'LUKKET'));
+      const oppdragAaUtfore = avvik.filter((a) =>
+        a.ansvarligId === state.user.id && a.status !== 'LUKKET' && a.status !== 'TIL_KONTROLL');
+      const venterKontrollEllerAndre = avvik.filter((a) => !oppdragAaUtfore.includes(a));
 
       const h1 = document.createElement('h3');
-      h1.textContent = `Tildelt meg — oppdrag å utføre (${tildeltMeg.length})`;
+      h1.textContent = `Tildelt meg — oppdrag å utføre (${oppdragAaUtfore.length})`;
       liste.appendChild(h1);
 
-      if (!tildeltMeg.length) {
+      if (!oppdragAaUtfore.length) {
         const ingen = document.createElement('div');
         ingen.className = 'info-banner';
-        ingen.textContent = 'Ingen åpne oppdrag er tildelt deg akkurat nå.';
+        ingen.textContent = 'Ingen åpne oppdrag venter på utførelse fra deg akkurat nå.';
         liste.appendChild(ingen);
       } else {
-        tildeltMeg.forEach((a) => liste.appendChild(lagAvvikKort(a)));
+        oppdragAaUtfore.forEach((a) => liste.appendChild(lagAvvikKort(a)));
       }
 
-      if (andreMine.length) {
-        const h2 = document.createElement('h3');
-        h2.style.marginTop = '0.75rem';
-        h2.textContent = `Mine øvrige innmeldte avvik (${andreMine.length})`;
-        liste.appendChild(h2);
-        andreMine.forEach((a) => liste.appendChild(lagAvvikKort(a)));
+      if (venterKontrollEllerAndre.length) {
+        const det = document.createElement('details');
+        det.style.marginTop = '0.75rem';
+        const sum = document.createElement('summary');
+        sum.style.cursor = 'pointer';
+        sum.style.fontWeight = '600';
+        sum.style.color = '#465466';
+        sum.textContent = `Mine øvrige åpne innmeldinger / til kontroll (${venterKontrollEllerAndre.length})`;
+        det.appendChild(sum);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'stack-sm';
+        wrap.style.marginTop = '0.5rem';
+        venterKontrollEllerAndre.forEach((a) => wrap.appendChild(lagAvvikKort(a)));
+        det.appendChild(wrap);
+        liste.appendChild(det);
       }
       return;
     }

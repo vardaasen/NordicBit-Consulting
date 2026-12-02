@@ -80,9 +80,19 @@ public class AvvikService {
     public List<AvvikOversikt> sokAvvik(BrukerInfo aktor, AvvikFilter filter) {
         tilgang.krevTilgang(aktor.rolle(), Handling.SE_AVVIK);
         AvvikFilter effektivt = filter == null ? AvvikFilter.tomt() : filter;
-        // Serverside dataminimering (UJ-01): Felttekniker ser kun egne innmeldte og egne tildelte oppdrag i listene.
+        // Serverside dataminimering (UJ-01): Felttekniker ser kun egne ÅPNE innmeldte og tildelte oppdrag (ikke gammelt lukket arkiv).
         if (aktor.rolle() == Rolle.FELTTEKNIKER) {
-            effektivt = effektivt.medKunForBruker(aktor.id());
+            boolean skjulLukkede = effektivt.status() == null;
+            effektivt = new AvvikFilter(
+                    effektivt.omradeId(),
+                    effektivt.kategoriId(),
+                    effektivt.status(),
+                    effektivt.alvorlighetsgrad(),
+                    effektivt.sok(),
+                    effektivt.sortering(),
+                    aktor.id(),
+                    skjulLukkede ? Boolean.TRUE : effektivt.kunAapne(),
+                    effektivt.kunUtildelte());
         }
         return avvikRepository.sok(effektivt);
     }

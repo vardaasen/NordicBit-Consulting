@@ -1,4 +1,4 @@
-const CACHE_NAME = 'railtrack-felt-v2';
+const CACHE_NAME = 'railtrack-felt-v3';
 const SHELL_ASSETS = [
   '/felt/',
   '/felt/index.html',
