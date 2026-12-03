@@ -20,7 +20,7 @@ I tråd med [`codebase-design`](../.agents/skills/codebase-design/SKILL.md) og [
 2. **Dype API- og database-integrasjonstester (`RailTrackIntegrationTest` + `DriftsmodellUtvidetIntegrationTest`):**
    - **Database:** Ekte **PostgreSQL 17** (`postgres:17-alpine`) startet isolert per testkjøring med **Testcontainers 2.0.1** (`@ServiceConnection`).
    - **Migrering og testdata:** **Flyway** kjører de konsoliderte migreringene **`V1__init_schema.sql`** (9 tabeller i 3NF + uforanderlighetstrigger) og **`V2__seed_data.sql`** (3 områder, 5 kategorier, 6 brukere, 15 komponenter, 4 inspeksjonsoppdrag, 58 sesong- og aktive avvik, 3 syntetiske vedlegg) automatisk mot ren database.
-   - **HTTP, validering og sikkerhet:** **Spring Boot 4.1.3 + Vaadin 25.2.10 + MockMvc + Spring Security** kjører hele filterkjeden, BCrypt-autentisering, sesjonsrotasjon, RBAC- og IDOR-kontroll, multipart-filvalidering (MIME + magic bytes), forretningslogikk og parameterisert SQL.
+   - **HTTP, validering og sikkerhet:** **Spring Boot 4.1.3 + Vaadin 25.2.14 + PostgreSQL JDBC 42.7.15 + MockMvc + Spring Security** kjører hele filterkjeden, BCrypt-autentisering, sesjonsrotasjon, RBAC- og IDOR-kontroll, multipart-filvalidering (MIME + magic bytes), forretningslogikk og parameterisert SQL.
 
 ---
 
@@ -61,7 +61,7 @@ Sist kjørt: **2026-12-03** med `./mvnw clean test` — **20 av 20 testmetoder b
 | Ren Docker PostgreSQL 17 + Flyway `V1`+`V2` | `docker compose down -v && docker compose up -d` + `./mvnw spring-boot:run` | **PASS** — startet rent på 2,55 s med 2 migreringer |
 | Live HTTP smoke-test (Web, Mobil-PWA og API) | `/web/login`, `/felt/`, `/felt/*.js`, `/api/login`, `/api/avvik`, `/api/inspeksjonsoppdrag`, `/api/statistikk` | **PASS** — alle returnerte `200 OK` med `driftsmodell: KOORDINATOR_STYRT` |
 | ES-modul syntakskontroll (Mobil-PWA) | `node --check` på `api.js`, `fokuskort.js`, `komponentView.js`, `felt.js`, `sw.js` | **PASS** — 0 syntaksfeil |
-| Trivy (CVE & konfigurasjonsskanning) | `aquasec/trivy` mot `pom.xml` og repo (etter bump til Spring Boot `4.1.3`, Vaadin `25.2.10`, Tomcat `11.0.27`, `jsoup 1.23.2`) | **PASS** — 0 HIGH/CRITICAL CVE-er |
+| Trivy (CVE & konfigurasjonsskanning) | `aquasec/trivy` mot `pom.xml` og repo (etter bump til Spring Boot `4.1.3`, Vaadin `25.2.14`, Tomcat `11.0.27`, PostgreSQL JDBC `42.7.15`, `jsoup 1.23.2`) | **PASS** — 0 HIGH/CRITICAL CVE-er |
 | Semgrep (SAST Java & JavaScript) | `semgrep/semgrep` (`p/java`, `p/javascript`, `p/security-audit`) | **PASS** — 176 regler på 76 filer: **0 funn** |
 | Gitleaks (Hemmeligheter i git-historikk) | `zricethezav/gitleaks` over samtlige commits | **PASS** — **0 lekkasjer** |
 | Uavhengig kryssmodell-revisjon (**Checkpoint 4**) | Hele repoet (`claude` + `two-axis-review` + `public-repo-security`) | **PASS WITH MINOR FIXES → utbedret** (`S1`–`S6`, `S8`, `K1`–`K8`, inkl. IDOR-vern, anti-forfalskning av `Kvalitetskontroll` og `TC-21`) |
