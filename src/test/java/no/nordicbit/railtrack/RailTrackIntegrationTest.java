@@ -859,6 +859,13 @@ class RailTrackIntegrationTest {
                     avvikTjeneste, inspeksjonTjeneste, vedleggTjeneste,
                     statistikkTjeneste, komponentRepository, brukerRepository, fakeSec);
             assertThat(view).as("AvvikOversiktView skal instansieres feilfritt for " + bruker.rolle()).isNotNull();
+            if (bruker.rolle() == no.nordicbit.railtrack.bruker.Rolle.LEDELSE
+                    || bruker.rolle() == no.nordicbit.railtrack.bruker.Rolle.DRIFTSKOORDINATOR
+                    || bruker.rolle() == no.nordicbit.railtrack.bruker.Rolle.KVALITETSINGENIOR) {
+                var ledView = new no.nordicbit.railtrack.web.LedelseDashboardView(
+                        statistikkTjeneste, avvikTjeneste, inspeksjonTjeneste, komponentRepository, fakeSec);
+                assertThat(ledView).as("LedelseDashboardView skal instansieres feilfritt for " + bruker.rolle()).isNotNull();
+            }
         }
     }
 }

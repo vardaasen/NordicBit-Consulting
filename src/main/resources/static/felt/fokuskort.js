@@ -33,8 +33,9 @@ export function opprettFokusVisning({
     valgtFokusKey = key;
   }
 
-  async function render({ user, oppdrag, avvik }) {
+  async function render({ user, oppdrag, avvik, komponenter = [] }) {
     const koe = byggFokusKoe(oppdrag, avvik, user);
+    const finnKomponent = (kompId) => komponenter.find((k) => k.id === kompId) || null;
 
     if (koe.length === 0) {
       valgtFokusKey = null;
@@ -68,9 +69,9 @@ export function opprettFokusVisning({
       statusTekstEl.textContent = `Aktivt oppdrag 1 av ${koe.length} · Koordinatorstyrt prioritet`;
       fokusHolderEl.innerHTML = '';
       if (aktiv.type === 'UTBEDRING') {
-        await renderUtbedringFokus(aktiv.data, user, resten.length > 0 ? resten[0].key : null);
+        await renderUtbedringFokus(aktiv.data, user, resten.length > 0 ? resten[0].key : null, finnKomponent(aktiv.data.komponentId));
       } else {
-        renderInspeksjonFokus(aktiv.data, resten.length > 0 ? resten[0].key : null);
+        renderInspeksjonFokus(aktiv.data, resten.length > 0 ? resten[0].key : null, finnKomponent(aktiv.data.komponentId));
       }
 
       if (resten.length > 0) {
@@ -80,7 +81,7 @@ export function opprettFokusVisning({
         for (const item of resten) {
           nesteKoeListeEl.appendChild(lagKoeRad(item, () => {
             valgtFokusKey = item.key;
-            render({ user, oppdrag, avvik });
+            render({ user, oppdrag, avvik, komponenter });
           }));
         }
       } else {
@@ -105,7 +106,72 @@ export function opprettFokusVisning({
     }
   }
 
-  async function renderUtbedringFokus(avvikRad, user, nesteKey) {
+  function lagFeltMiniKart(komp, alvorFarge) {
+    if (!komp || typeof komp.breddegrad !== 'number' || typeof komp.lengdegrad !== 'number') {
+      return null;
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'felt-kart-kort';
+
+    const kartDiv = document.createElement('div');
+    kartDiv.className = 'felt-minikart';
+
+    const meta = document.createElement('div');
+    meta.className = 'felt-kart-meta';
+    const kmStr = typeof komp.kmPosisjon === 'number' ? komp.kmPosisjon.toFixed(1).replace('.', ',') : '—';
+    const pos = document.createElement('span');
+    pos.textContent = `${komp.kode} · km ${kmStr} (${komp.breddegrad.toFixed(4)}°N, ${komp.lengdegrad.toFixed(4)}°Ø)`;
+
+    const veiLenke = document.createElement('a');
+    veiLenke.className = 'link';
+    veiLenke.href = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(komp.breddegrad)}&mlon=${encodeURIComponent(komp.lengdegrad)}#map=14/${encodeURIComponent(komp.breddegrad)}/${encodeURIComponent(komp.lengdegrad)}`;
+    veiLenke.target = '_blank';
+    veiLenke.rel = 'noopener';
+    veiLenke.textContent = 'Åpne i kart ↗';
+    meta.append(pos, veiLenke);
+
+    wrap.append(kartDiv, meta);
+
+    const initMap = () => {
+      if (typeof window.L === 'undefined' || !kartDiv.isConnected) return;
+      const map = window.L.map(kartDiv, {
+        center: [komp.breddegrad, komp.lengdegrad],
+        zoom: 12,
+        zoomControl: true,
+        attributionControl: false
+      });
+      window.L.tileLayer(
+        'https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png',
+        { maxZoom: 18 }
+      ).addTo(map);
+      window.L.circleMarker([komp.breddegrad, komp.lengdegrad], {
+        radius: 10,
+        color: '#FFFFFF',
+        weight: 3,
+        fillColor: alvorFarge || '#005EB8',
+        fillOpacity: 1
+      }).addTo(map);
+      setTimeout(() => map.invalidateSize(), 80);
+    };
+
+    if (typeof window.L !== 'undefined') {
+      requestAnimationFrame(initMap);
+    } else {
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries += 1;
+        if (typeof window.L !== 'undefined') {
+          clearInterval(timer);
+          initMap();
+        } else if (tries > 40) {
+          clearInterval(timer);
+        }
+      }, 100);
+    }
+    return wrap;
+  }
+
+  async function renderUtbedringFokus(avvikRad, user, nesteKey, komp) {
     const kort = document.createElement('article');
     kort.className = 'fokus-kort';
 
@@ -244,7 +310,15 @@ export function opprettFokusVisning({
     detaljerBtn.textContent = 'Se full historikk og detaljer';
     detaljerBtn.addEventListener('click', () => onAapneAvvikDetalj(avvikRad.id));
 
-    kort.append(topp, tittel, sted, oppdragBoks, detaljHolder, handlingSeksjon, detaljerBtn);
+    kort.append(topp, tittel, sted);
+    const alvorFarge = avvikRad.alvorlighetsgrad === 'KRITISK' ? '#C5221F'
+      : avvikRad.alvorlighetsgrad === 'HOY' ? '#E37400'
+      : avvikRad.alvorlighetsgrad === 'LAV' ? '#1E8E3E' : '#005EB8';
+    const miniKart = lagFeltMiniKart(komp, alvorFarge);
+    if (miniKart) {
+      kort.appendChild(miniKart);
+    }
+    kort.append(oppdragBoks, detaljHolder, handlingSeksjon, detaljerBtn);
     fokusHolderEl.appendChild(kort);
 
     // Last inn bilder/PDF og siste vurdering asynkront
@@ -302,7 +376,7 @@ export function opprettFokusVisning({
     }
   }
 
-  function renderInspeksjonFokus(o, nesteKey) {
+  function renderInspeksjonFokus(o, nesteKey, kompObj) {
     const kort = document.createElement('article');
     kort.className = 'fokus-kort';
 
@@ -399,7 +473,12 @@ export function opprettFokusVisning({
     });
 
     handlinger.append(meldBtn, fullforBtn);
-    kort.append(topp, tittel, sted, beskr, handlinger);
+    kort.append(topp, tittel, sted);
+    const miniKart = lagFeltMiniKart(kompObj, '#005EB8');
+    if (miniKart) {
+      kort.appendChild(miniKart);
+    }
+    kort.append(beskr, handlinger);
     fokusHolderEl.appendChild(kort);
   }
 

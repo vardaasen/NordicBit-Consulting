@@ -1,4 +1,4 @@
-const CACHE_NAME = 'railtrack-felt-v5';
+const CACHE_NAME = 'railtrack-felt-v6';
 const SHELL_ASSETS = [
   '/felt/',
   '/felt/index.html',
@@ -8,7 +8,9 @@ const SHELL_ASSETS = [
   '/felt/komponentView.js',
   '/felt/felt.js',
   '/felt/manifest.webmanifest',
-  '/felt/icon.svg'
+  '/felt/icon.svg',
+  '/vendor/leaflet/leaflet.css',
+  '/vendor/leaflet/leaflet.js'
 ];
 
 self.addEventListener('install', (event) => {

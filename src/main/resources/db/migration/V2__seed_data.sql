@@ -76,9 +76,9 @@ INSERT INTO avvik (omrade_id, kategori_id, komponent_id, inspeksjonsoppdrag_id, 
      'Etterstram bærelinje ved Fjelltunnel vest — portal B til nominell spenning, kontroller kontakttrådhøyde og dokumenter utførelse før kontroll.',
      'Høy', 'Til kontroll', NOW() - INTERVAL '3 days', NOW() - INTERVAL '2 hours', NULL),
 
-    (1, 5, 5,  NULL, 2, 2, 'Skadet gjerde langs gangsti ved planovergang', 'Planovergang 7 — sørside',
-     'Gjerdestolpe bøyd etter snørydding. Midlertidig sperring satt opp.',
-     NULL, 'Lav', 'Tildelt', NOW() - INTERVAL '1 day', NOW() - INTERVAL '12 hours', NULL),
+    (1, 5, 5,  NULL, 2, NULL, 'Skadet gjerde langs gangsti ved planovergang', 'Planovergang 7 — sørside',
+     'Gjerdestolpe bøyd etter snørydding. Midlertidig sperring satt opp; trenger utbedring og tildeling.',
+     NULL, 'Lav', 'Registrert', NOW() - INTERVAL '1 day', NOW() - INTERVAL '12 hours', NULL),
 
     (3, 2, 12, NULL, 2, 1, 'Feilmelding på akselteller ved sidespor', 'Stasjon Nord — spor 3',
      'Akselteller kalibrert på nytt, testkjørt og verifisert i henhold til prosedyre.',

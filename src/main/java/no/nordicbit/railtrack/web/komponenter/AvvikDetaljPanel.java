@@ -205,10 +205,33 @@ public class AvvikDetaljPanel extends Div {
 
         TextArea beskrFelt = new TextArea("Oppdragsbeskrivelse (påkrevd ved Felttekniker)");
         beskrFelt.setWidthFull();
-        beskrFelt.setPlaceholder("Beskriv konkret tiltak eller kontroll som skal utføres på komponenten...");
+        beskrFelt.setValueChangeMode(com.vaadin.flow.data.value.ValueChangeMode.EAGER);
+        beskrFelt.setPlaceholder("Beskriv tiltak, kontrollpunkt og dokumentasjonskrav...");
         if (a.oppdragsbeskrivelse() != null) {
             beskrFelt.setValue(a.oppdragsbeskrivelse());
         }
+
+        // 3-stegs deterministisk kvalitetsindikator (Handling -> Komponent -> Dokumentasjon)
+        FlexLayout kvalitetsDiagram = new FlexLayout();
+        kvalitetsDiagram.setFlexWrap(FlexLayout.FlexWrap.WRAP);
+        kvalitetsDiagram.getStyle().set("gap", "0.35rem").set("margin", "0.25rem 0").set("align-items", "center");
+        String kompRef = a.komponentKode() != null ? a.komponentKode() : a.sted();
+        Runnable oppdaterKvalitet = () -> oppdaterInstruksjonsDiagram(kvalitetsDiagram, beskrFelt.getValue(), kompRef);
+        beskrFelt.addValueChangeListener(ev -> oppdaterKvalitet.run());
+        oppdaterKvalitet.run();
+
+        // 1-klikks malbrikker som gjør det raskere å skrive en god instruksjon enn en dårlig
+        FlexLayout maler = new FlexLayout();
+        maler.setFlexWrap(FlexLayout.FlexWrap.WRAP);
+        maler.getStyle().set("gap", "0.3rem").set("margin", "0.2rem 0 0.35rem 0");
+        maler.add(
+                lagMalChip("+ Kontroll & foto", () -> beskrFelt.setValue(
+                        "Inspiser " + kompRef + ", mål avvik mot toleranse og last opp foto før status settes til Til kontroll.")),
+                lagMalChip("+ Utbedre & test", () -> beskrFelt.setValue(
+                        "Utbedre/skift skadet del på " + kompRef + ", gjennomfør funksjonstest og dokumenter resultat med bilde.")),
+                lagMalChip("+ Midlertidig sikring", () -> beskrFelt.setValue(
+                        "Etabler midlertidig sikring ved " + kompRef + ", vurder trafikkpåvirkning og dokumenter med foto."))
+        );
 
         Button tildelKnapp = new Button("Tildel nå →", e -> {
             if (ansvValg.getValue() == null) {
@@ -231,8 +254,45 @@ public class AvvikDetaljPanel extends Div {
         tildelKnapp.setWidthFull();
         tildelKnapp.getStyle().set("margin-top", "0.35rem");
 
-        kort.add(h, ansvValg, beskrFelt, tildelKnapp);
+        kort.add(h, ansvValg, beskrFelt, kvalitetsDiagram, maler, tildelKnapp);
         return kort;
+    }
+
+    private static void oppdaterInstruksjonsDiagram(FlexLayout beholder, String tekst, String kompKode) {
+        beholder.removeAll();
+        String norm = tekst == null ? "" : tekst.toLowerCase(java.util.Locale.ROOT);
+        boolean harHandling = norm.matches(".*\\b(inspiser|kontroller|mål|skift|bytt|rens|spyl|sikr|utbedr|stram|kalibrer|sjekk|reparer|etabler|fjern|vurder)\\w*.*");
+        boolean harKomponent = (kompKode != null && !kompKode.isBlank() && norm.contains(kompKode.toLowerCase(java.util.Locale.ROOT)))
+                || norm.matches(".*\\b(sporveksel|signal|mast|bru|skjæring|gjerde|stikkrenne|kabel|skinne|bom|tunnel|komponent|km)\\w*.*");
+        boolean harDokumentasjon = norm.matches(".*\\b(foto|bilde|dokumenter|rapport|test|måling|kontroll|verifiser|logg)\\w*.*");
+
+        beholder.add(
+                lagDiagramNode("1. Handling", harHandling),
+                new Span("→"),
+                lagDiagramNode("2. Komponent", harKomponent),
+                new Span("→"),
+                lagDiagramNode("3. Dokumentasjon", harDokumentasjon)
+        );
+    }
+
+    private static Span lagDiagramNode(String etikett, boolean oppfylt) {
+        Span node = new Span((oppfylt ? "✓ " : "○ ") + etikett);
+        node.getStyle()
+                .set("font-size", "0.73rem")
+                .set("font-weight", "700")
+                .set("padding", "0.14rem 0.48rem")
+                .set("border-radius", "999px")
+                .set("background", oppfylt ? "#E6F4EA" : "#F3F5F7")
+                .set("color", oppfylt ? "#0D652D" : "#465466")
+                .set("border", oppfylt ? "1px solid #34A853" : "1px solid #C5D0DC");
+        return node;
+    }
+
+    private static Button lagMalChip(String etikett, Runnable klikk) {
+        Button b = new Button(etikett, e -> klikk.run());
+        b.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
+        b.getStyle().set("font-size", "0.75rem").set("background", "#FFFFFF").set("border", "1px solid #D5DCE4");
+        return b;
     }
 
     private Div lagHurtigLukkKort(AvvikOversikt a, BrukerInfo aktor) {

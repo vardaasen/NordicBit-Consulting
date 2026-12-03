@@ -14,24 +14,35 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
+import no.nordicbit.railtrack.avvik.AvvikModeller.AvvikFilter;
+import no.nordicbit.railtrack.avvik.AvvikModeller.AvvikOversikt;
 import no.nordicbit.railtrack.avvik.AvvikStatus;
+import no.nordicbit.railtrack.avvik.AvvikTjeneste;
+import no.nordicbit.railtrack.bruker.BrukerInfo;
 import no.nordicbit.railtrack.bruker.Rolle;
-import no.nordicbit.railtrack.statistikk.StatistikkModeller.AntallRad;
+import no.nordicbit.railtrack.inspeksjon.InspeksjonTjeneste;
+import no.nordicbit.railtrack.inspeksjon.Inspeksjonsoppdrag;
+import no.nordicbit.railtrack.komponent.Komponent;
+import no.nordicbit.railtrack.komponent.KomponentRepository;
+import no.nordicbit.railtrack.komponent.Omrade;
 import no.nordicbit.railtrack.statistikk.StatistikkModeller.MaanedTrend;
 import no.nordicbit.railtrack.statistikk.StatistikkModeller.OmradeStatistikk;
 import no.nordicbit.railtrack.statistikk.StatistikkModeller.PeriodeSammenligning;
 import no.nordicbit.railtrack.statistikk.StatistikkModeller.StatistikkOversikt;
 import no.nordicbit.railtrack.statistikk.StatistikkTjeneste;
+import no.nordicbit.railtrack.web.komponenter.BanekartKomponent;
 import no.nordicbit.railtrack.web.komponenter.SesongGrafKomponent;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Strategisk styringsbilde for Ledelse (også tilgjengelig for Driftskoordinator/Kvalitetsingeniør).
- * Beholder kunde-godkjent 12-måneders sesong- og fagkategorigraf, områdefordeling og prosessflyt.
+ * Kobler sammen interaktivt Banekart (Kartverket NLOD), områdefilter (Område 1–3),
+ * kunde-godkjent 12-måneders sesong- og fagkategorigraf, områdefordeling og prosessflyt.
  * Aggregert på område- og fagnivå uten individovervåking (AML/GDPR).
  */
 @Route(value = "ledelse", layout = MainLayout.class)
@@ -39,25 +50,147 @@ import java.util.Map;
 @RolesAllowed({"LEDELSE", "DRIFTSKOORDINATOR", "KVALITETSINGENIOR"})
 public class LedelseDashboardView extends VerticalLayout {
 
-    public LedelseDashboardView(StatistikkTjeneste statistikkTjeneste, SecurityHelper security) {
+    private final StatistikkOversikt stats;
+    private final List<Omrade> omrader;
+    private final List<Komponent> komponenter;
+    private final List<AvvikOversikt> aapneAvvik;
+    private final List<Inspeksjonsoppdrag> oppdrag;
+
+    private final BanekartKomponent banekart;
+    private final Div valgtKontekstBoks = new Div();
+    private final Div nedreRadHolder = new Div();
+
+    private Long valgtOmradeId = null;
+    private Long valgtKomponentId = null;
+
+    public LedelseDashboardView(
+            StatistikkTjeneste statistikkTjeneste,
+            AvvikTjeneste avvikTjeneste,
+            InspeksjonTjeneste inspeksjonTjeneste,
+            KomponentRepository komponentRepository,
+            SecurityHelper security) {
         setWidthFull();
         setPadding(true);
         setSpacing(true);
         getStyle().set("max-width", "1240px").set("margin", "0 auto").set("box-sizing", "border-box");
 
-        var bruker = security.krevBruker();
-        StatistikkOversikt stats = statistikkTjeneste.hentStatistikk(bruker);
+        BrukerInfo bruker = security.krevBruker();
+        this.stats = statistikkTjeneste.hentStatistikk(bruker);
+        this.omrader = komponentRepository.hentOmrader();
+        this.komponenter = komponentRepository.hentKomponenter();
+        this.aapneAvvik = avvikTjeneste.sokAvvik(bruker, new AvvikFilter(
+                null, null, null, null, null, "alvorlighet", null, Boolean.TRUE, null));
+        this.oppdrag = inspeksjonTjeneste.hentOppdrag(bruker, null);
+
+        this.banekart = new BanekartKomponent(omrader, this::velgKomponent, this::velgOmrade);
+
+        Div kartKort = lagKartSeksjon();
+        nedreRadHolder.setWidthFull();
 
         add(
                 lagToppseksjon(bruker.rolle(), stats),
                 lagKpiRad(stats),
-                new SesongGrafKomponent(stats),
-                lagNedreRad(stats)
+                kartKort,
+                nedreRadHolder,
+                new SesongGrafKomponent(stats)
         );
+
+        oppdaterKobletVisning();
+    }
+
+    private Div lagKartSeksjon() {
+        Div kort = new Div();
+        kort.addClassName("rt-card");
+        kort.setWidthFull();
+
+        H3 h = new H3("Geografisk situasjonsbilde — Banekart koblet til område og prosessflyt");
+        h.getStyle().set("margin", "0 0 0.2rem 0").set("font-size", "1.06rem").set("color", "#142B49");
+
+        Paragraph p = new Paragraph("Velg et driftsområde (Område 1–3) i kartet eller i stolpediagrammet under for å filtrere prosessflyt og zoome inn på anlegget. Klikk en markør for komponentstatus.");
+        p.getStyle().set("margin", "0 0 0.7rem 0").set("font-size", "0.85rem").set("color", "#465466");
+
+        valgtKontekstBoks.setVisible(false);
+        valgtKontekstBoks.getStyle().set("margin-top", "0.65rem");
+
+        kort.add(h, p, banekart, valgtKontekstBoks);
+        return kort;
+    }
+
+    private void velgOmrade(Long omradeId) {
+        this.valgtOmradeId = omradeId;
+        this.valgtKomponentId = null;
+        oppdaterKobletVisning();
+    }
+
+    private void velgKomponent(long komponentId) {
+        this.valgtKomponentId = komponentId;
+        komponenter.stream().filter(k -> k.id() == komponentId).findFirst()
+                .ifPresent(k -> this.valgtOmradeId = k.omradeId());
+        oppdaterKobletVisning();
+    }
+
+    private void oppdaterKobletVisning() {
+        List<AvvikOversikt> filtrerteAapne = valgtOmradeId == null
+                ? aapneAvvik
+                : aapneAvvik.stream().filter(a -> a.omradeId() == valgtOmradeId).toList();
+
+        banekart.oppdater(komponenter, aapneAvvik, oppdrag, valgtKomponentId, valgtOmradeId);
+        oppdaterValgtKontekst(filtrerteAapne);
+
+        nedreRadHolder.removeAll();
+        nedreRadHolder.add(lagNedreRad(stats, filtrerteAapne));
+    }
+
+    private void oppdaterValgtKontekst(List<AvvikOversikt> filtrerteAapne) {
+        valgtKontekstBoks.removeAll();
+        if (valgtOmradeId == null && valgtKomponentId == null) {
+            valgtKontekstBoks.setVisible(false);
+            return;
+        }
+        valgtKontekstBoks.setVisible(true);
+        valgtKontekstBoks.setClassName("rt-komp-fokus");
+
+        HorizontalLayout rad = new HorizontalLayout();
+        rad.setWidthFull();
+        rad.setJustifyContentMode(JustifyContentMode.BETWEEN);
+        rad.setAlignItems(Alignment.CENTER);
+        rad.getStyle().set("flex-wrap", "wrap");
+
+        if (valgtKomponentId != null) {
+            Komponent k = komponenter.stream().filter(x -> x.id() == valgtKomponentId).findFirst().orElse(null);
+            if (k != null) {
+                long kompAapne = aapneAvvik.stream().filter(a -> Objects.equals(a.komponentId(), k.id())).count();
+                Span txt = new Span(k.kode() + " — " + k.navn() + " (" + k.omradeNavn() + " · " + k.kategoriNavn()
+                        + ") · " + (kompAapne == 0 ? "Frisk (0 åpne avvik)" : kompAapne + " åpne avvik"));
+                txt.getStyle().set("font-weight", "600").set("color", "#142B49").set("font-size", "0.88rem");
+                rad.add(txt);
+            }
+        } else {
+            String omrNavn = omrader.stream().filter(o -> o.id() == valgtOmradeId)
+                    .map(Omrade::navn).findFirst().orElse("Område " + valgtOmradeId);
+            long utildelte = filtrerteAapne.stream().filter(a -> a.ansvarligId() == null).count();
+            Span txt = new Span("Filtrert på " + omrNavn + ": " + filtrerteAapne.size() + " åpne avvik (" + utildelte + " ikke tildelt).");
+            txt.getStyle().set("font-weight", "600").set("color", "#142B49").set("font-size", "0.88rem");
+            rad.add(txt);
+        }
+
+        HorizontalLayout knapper = new HorizontalLayout();
+        Button nullstill = new Button("Vis alle områder", e -> velgOmrade(null));
+        nullstill.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
+        Button seListe = new Button("Åpne i avviksliste →", e ->
+                getUI().ifPresent(ui -> ui.navigate(
+                        AvvikOversiktView.class,
+                        QueryParameters.simple(valgtOmradeId == null
+                                ? Map.of("vis", "alle")
+                                : Map.of("vis", "alle", "omrade", String.valueOf(valgtOmradeId))))));
+        seListe.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_PRIMARY);
+        knapper.add(nullstill, seListe);
+        rad.add(knapper);
+        valgtKontekstBoks.add(rad);
     }
 
     private HorizontalLayout lagToppseksjon(Rolle rolle, StatistikkOversikt stats) {
-        H2 tittel = new H2("Styringsoversikt — sesong, fag og område (Område 1–3)");
+        H2 tittel = new H2("Styringsoversikt — kart, sesong, fag og område (Område 1–3)");
         tittel.getStyle().set("margin", "0").set("color", "#142B49");
 
         Paragraph under = new Paragraph(
@@ -157,11 +290,11 @@ public class LedelseDashboardView extends VerticalLayout {
         return kort;
     }
 
-    private FlexLayout lagNedreRad(StatistikkOversikt stats) {
+    private FlexLayout lagNedreRad(StatistikkOversikt stats, List<AvvikOversikt> filtrerteAapne) {
         Div omradeKort = lagOmradeStabletGrafKort(stats.perOmrade(), stats.totaltAapne());
         omradeKort.getStyle().set("flex", "1 1 480px");
 
-        Div prosessKort = lagAapenProsessFlytKort(stats);
+        Div prosessKort = lagAapenProsessFlytKort(stats, filtrerteAapne);
         prosessKort.getStyle().set("flex", "1 1 380px");
 
         FlexLayout rad = new FlexLayout(omradeKort, prosessKort);
@@ -171,42 +304,42 @@ public class LedelseDashboardView extends VerticalLayout {
         return rad;
     }
 
-    private Div lagOmradeStabletGrafKort(List<OmradeStatistikk> omrader, long totaltAapne) {
+    private Div lagOmradeStabletGrafKort(List<OmradeStatistikk> omraderStats, long totaltAapne) {
         Div kort = new Div();
         kort.addClassName("rt-card");
 
-        H3 h = new H3("Fordeling av åpne avvik per område (klikk for å se listen)");
+        H3 h = new H3("Fordeling per område (klikk for å filtrere kart & prosessflyt)");
         h.getStyle().set("margin", "0 0 0.2rem 0").set("font-size", "1.05rem");
 
         Paragraph p = new Paragraph("Lengden viser hvert områdes andel av alle " + totaltAapne
-                + " åpne avvik, fargekodet etter alvorlighetsgrad.");
+                + " åpne avvik, fargekodet etter alvorlighetsgrad. Klikk igjen for å vise alle.");
         p.getStyle().set("margin", "0 0 0.85rem 0").set("font-size", "0.85rem").set("color", "#465466");
 
         kort.add(h, p);
 
         long nevner = Math.max(1L, totaltAapne);
 
-        for (OmradeStatistikk o : omrader) {
+        for (OmradeStatistikk o : omraderStats) {
             long andelPct = Math.round((o.aapne() * 100.0) / nevner);
+            boolean valgt = Objects.equals(valgtOmradeId, o.omradeId());
 
             Div blokk = new Div();
             blokk.getStyle()
                     .set("margin-bottom", "0.75rem")
                     .set("padding", "0.55rem 0.7rem")
                     .set("border-radius", "8px")
-                    .set("border", "1px solid #E6EBF1")
+                    .set("border", valgt ? "2px solid #005EB8" : "1px solid #E6EBF1")
+                    .set("background", valgt ? "#F4F8FD" : "#FFFFFF")
                     .set("cursor", "pointer");
-            blokk.setTitle("Klikk for å se åpne avvik i " + o.omradeNavn());
-            blokk.addClickListener(e -> getUI().ifPresent(ui -> ui.navigate(
-                    AvvikOversiktView.class,
-                    QueryParameters.simple(Map.of("vis", "alle", "omrade", String.valueOf(o.omradeId()))))));
+            blokk.setTitle("Klikk for å zoome Banekartet og filtrere prosessflyten til " + o.omradeNavn());
+            blokk.addClickListener(e -> velgOmrade(valgt ? null : o.omradeId()));
 
             HorizontalLayout topp = new HorizontalLayout();
             topp.setWidthFull();
             topp.setPadding(false);
             topp.setJustifyContentMode(JustifyContentMode.BETWEEN);
 
-            Span navn = new Span(o.omradeNavn() + " →");
+            Span navn = new Span((valgt ? "● " : "") + o.omradeNavn());
             navn.getStyle().set("font-weight", "700").set("color", "#005EB8");
 
             Span tall = new Span(o.aapne() + " av " + totaltAapne + " åpne (" + andelPct + " %)"
@@ -273,30 +406,8 @@ public class LedelseDashboardView extends VerticalLayout {
         beholder.add(seg);
     }
 
-    private Div lagAapenProsessFlytKort(StatistikkOversikt stats) {
-        Map<String, Long> antallPerStatus = new LinkedHashMap<>();
-        for (AvvikStatus s : AvvikStatus.values()) {
-            antallPerStatus.put(s.dbVerdi(), 0L);
-        }
-        for (AntallRad r : stats.perStatus()) {
-            antallPerStatus.put(r.navn(), r.antall());
-        }
-
-        Div kort = new Div();
-        kort.addClassName("rt-card");
-
-        H3 h = new H3("Hvor i arbeidsflyten står de åpne avvikene?");
-        h.getStyle().set("margin", "0 0 0.2rem 0").set("font-size", "1.05rem");
-
-        Paragraph p = new Paragraph("Fordeling av de " + stats.totaltAapne()
-                + " åpne avvikene (" + stats.totaltLukkede() + " lukkede avvik i historikken).");
-        p.getStyle().set("margin", "0 0 0.85rem 0").set("font-size", "0.85rem").set("color", "#465466");
-
-        VerticalLayout stegListe = new VerticalLayout();
-        stegListe.setPadding(false);
-        stegListe.setSpacing(false);
-        stegListe.getStyle().set("gap", "0.45rem");
-
+    private Div lagAapenProsessFlytKort(StatistikkOversikt stats, List<AvvikOversikt> filtrerteAapne) {
+        Map<AvvikStatus, Long> antallPerStatus = new LinkedHashMap<>();
         AvvikStatus[] aapneSteg = {
                 AvvikStatus.REGISTRERT,
                 AvvikStatus.TILDELT,
@@ -304,10 +415,36 @@ public class LedelseDashboardView extends VerticalLayout {
                 AvvikStatus.UNDER_UTBEDRING,
                 AvvikStatus.TIL_KONTROLL
         };
-        long nevner = Math.max(1L, stats.totaltAapne());
+        for (AvvikStatus s : aapneSteg) {
+            antallPerStatus.put(s, 0L);
+        }
+        for (AvvikOversikt a : filtrerteAapne) {
+            antallPerStatus.computeIfPresent(a.status(), (k, v) -> v + 1L);
+        }
+
+        Div kort = new Div();
+        kort.addClassName("rt-card");
+
+        String scopeTekst = valgtOmradeId == null
+                ? "alle tre områder"
+                : omrader.stream().filter(o -> o.id() == valgtOmradeId).map(Omrade::navn).findFirst().orElse("valgt område");
+
+        H3 h = new H3("Hvor i arbeidsflyten står de åpne avvikene? (" + scopeTekst + ")");
+        h.getStyle().set("margin", "0 0 0.2rem 0").set("font-size", "1.05rem");
+
+        Paragraph p = new Paragraph("Fordeling av " + filtrerteAapne.size()
+                + " åpne avvik i " + scopeTekst + " (" + stats.totaltLukkede() + " lukkede totalt i historikken).");
+        p.getStyle().set("margin", "0 0 0.85rem 0").set("font-size", "0.85rem").set("color", "#465466");
+
+        VerticalLayout stegListe = new VerticalLayout();
+        stegListe.setPadding(false);
+        stegListe.setSpacing(false);
+        stegListe.getStyle().set("gap", "0.45rem");
+
+        long nevner = Math.max(1L, filtrerteAapne.size());
 
         for (AvvikStatus s : aapneSteg) {
-            long antall = antallPerStatus.getOrDefault(s.dbVerdi(), 0L);
+            long antall = antallPerStatus.getOrDefault(s, 0L);
             long pct = Math.round((antall * 100.0) / nevner);
 
             Div rad = new Div();

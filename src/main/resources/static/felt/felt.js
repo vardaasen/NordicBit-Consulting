@@ -94,7 +94,12 @@ async function lastData() {
   ]);
   state.oppdrag = oppdrag || [];
   state.avvik = avvik || [];
-  await fokusVisning.render({ user: state.user, oppdrag: state.oppdrag, avvik: state.avvik });
+  await fokusVisning.render({
+    user: state.user,
+    oppdrag: state.oppdrag,
+    avvik: state.avvik,
+    komponenter: state.metadata?.komponenter || []
+  });
 }
 
 async function aapneDetalj(avvikId) {
