@@ -21,11 +21,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
  * Domenenært Banekart for Driftskoordinator (og øvrige web-roller):
- * Viser samtlige 15 beskrevne anleggskomponenter på Kartverket (NLOD) + OpenRailwayMap sporlag,
- * fargekodet etter verste åpne avvik og markert for aktive inspeksjonsoppdrag.
+ * Viser samtlige 15 beskrevne anleggskomponenter på Kartverket Topografisk (NLOD),
+ * med tydelig merking for utildelte avvik (!), ansvarlig mannskap og aktive inspeksjonsoppdrag.
  */
 public class BanekartKomponent extends Div {
 
@@ -52,7 +53,10 @@ public class BanekartKomponent extends Div {
             double kmPosisjon,
             String kmTekst,
             int aapneAvvik,
+            int utildelteAvvik,
             int aktiveInspeksjoner,
+            String ansvarligeTekst,
+            String inspeksjonTekst,
             String versteAlvorlighet,
             String versteEtikett,
             boolean erValgt
@@ -107,9 +111,24 @@ public class BanekartKomponent extends Div {
                     .filter(a -> Objects.equals(a.komponentId(), k.id()))
                     .toList();
 
-            int aktiveInsp = (int) oppdrag.stream()
-                    .filter(o -> o.komponentId() == k.id() && o.status() != InspeksjonStatus.FULLFORT)
+            int utildelte = (int) kompAvvik.stream()
+                    .filter(a -> a.ansvarligId() == null)
                     .count();
+
+            String ansvarlige = kompAvvik.stream()
+                    .map(AvvikOversikt::ansvarligNavn)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .collect(Collectors.joining(", "));
+
+            List<Inspeksjonsoppdrag> aktiveInsp = oppdrag.stream()
+                    .filter(o -> o.komponentId() == k.id() && o.status() != InspeksjonStatus.FULLFORT)
+                    .toList();
+
+            String inspTekst = aktiveInsp.stream()
+                    .map(o -> o.tildeltTilNavn() + " (" + o.status().dbVerdi() + ")")
+                    .distinct()
+                    .collect(Collectors.joining(", "));
 
             Alvorlighetsgrad verste = kompAvvik.stream()
                     .map(AvvikOversikt::alvorlighetsgrad)
@@ -132,7 +151,10 @@ public class BanekartKomponent extends Div {
                     k.kmPosisjon(),
                     kmTekst,
                     kompAvvik.size(),
-                    aktiveInsp,
+                    utildelte,
+                    aktiveInsp.size(),
+                    ansvarlige,
+                    inspTekst,
                     alvorKey,
                     alvorEtikett,
                     Objects.equals(k.id(), valgtKomponentId)
@@ -188,9 +210,9 @@ public class BanekartKomponent extends Div {
                 lagLegendPunkt("#C5221F", "#C5221F", "■ Kritisk"),
                 lagLegendPunkt("#E37400", "#E37400", "▲ Høy"),
                 lagLegendPunkt("#005EB8", "#005EB8", "◆ Middels"),
-                lagLegendPunkt("#1E8E3E", "#1E8E3E", "● Lav"),
-                lagLegendPunkt("#FFFFFF", "#0D652D", "✓ Frisk komponent"),
-                lagLegendPunkt("#005EB8", "#FFFFFF", "◎ Aktivt inspeksjonsoppdrag")
+                lagLegendPunkt("#FFFFFF", "#0D652D", "✓ Frisk"),
+                lagLegendPunkt("#F59E0B", "#142B49", "! Må tildeles"),
+                lagLegendPunkt("#005EB8", "#FFFFFF", "◎ Aktiv inspeksjon")
         );
         Span kilde = new Span("Kartverket Topografisk (NLOD) · 100 % syntetiske anleggsdata");
         kilde.getStyle().set("margin-left", "auto").set("font-size", "0.74rem").set("color", "#64748B");

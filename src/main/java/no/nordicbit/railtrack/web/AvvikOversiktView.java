@@ -3,15 +3,20 @@ package no.nordicbit.railtrack.web;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.details.Details;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexLayout;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.BeforeEnterEvent;
@@ -28,6 +33,8 @@ import no.nordicbit.railtrack.bruker.BrukerInfo;
 import no.nordicbit.railtrack.bruker.BrukerRepository;
 import no.nordicbit.railtrack.bruker.Handling;
 import no.nordicbit.railtrack.bruker.Rolle;
+import no.nordicbit.railtrack.felles.DomeneUnntak;
+import no.nordicbit.railtrack.inspeksjon.InspeksjonKommandoer.OpprettInspeksjonsoppdragKommando;
 import no.nordicbit.railtrack.inspeksjon.InspeksjonStatus;
 import no.nordicbit.railtrack.inspeksjon.InspeksjonTjeneste;
 import no.nordicbit.railtrack.inspeksjon.Inspeksjonsoppdrag;
@@ -44,6 +51,7 @@ import no.nordicbit.railtrack.web.komponenter.BanekartKomponent;
 import no.nordicbit.railtrack.web.komponenter.FlyttavleKomponent;
 import no.nordicbit.railtrack.web.komponenter.OpprettAvvikDialog;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -70,6 +78,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
     private final List<Omrade> omrader;
     private final List<Kategori> kategorier;
     private final List<Komponent> komponenter;
+    private final List<BrukerInfo> brukere;
 
     private final TextField sokFelt = new TextField();
     private final ComboBox<Omrade> omradeFilter = new ComboBox<>("Område");
@@ -114,6 +123,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         this.omrader = komponentRepository.hentOmrader();
         this.kategorier = komponentRepository.hentKategorier();
         this.komponenter = komponentRepository.hentKomponenter();
+        this.brukere = brukerRepository.hentAlleAktive();
 
         setWidthFull();
         setPadding(true);
@@ -123,7 +133,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         initRolleStandard(bruker.rolle());
 
         this.detaljPanel = new AvvikDetaljPanel(
-                avvikTjeneste, vedleggTjeneste, security, brukerRepository.hentAlleAktive(), this::oppdaterAlt);
+                avvikTjeneste, vedleggTjeneste, security, brukere, this::oppdaterAlt);
         this.banekart = new BanekartKomponent(omrader, this::velgKomponentFraKart, this::zoomTilOmrade);
         this.flyttavle = new FlyttavleKomponent(this::velgAvvik);
         this.tabell = new AvvikTabellKomponent(this::velgAvvik);
@@ -373,7 +383,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
 
         bar.add(
                 triageKnapp("Banekart — alle åpne (" + stats.totaltAapne() + ")",
-                        modus == VisningsModus.BANEKART && !kunUtildelte && alvorFilter.isEmpty(), () -> {
+                        modus == VisningsModus.BANEKART && !kunUtildelte && alvorFilter.isEmpty() && statusFilter.isEmpty(), () -> {
                     nullstillFiltre();
                     modus = VisningsModus.BANEKART;
                     kunAapne = true;
@@ -381,13 +391,13 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
                     oppdaterAlt();
                     banekart.oppdaterStorrelse();
                 }),
-                triageKnapp("Må tildeles (" + stats.ikkeTildelteAapne() + ")", kunUtildelte, () -> {
+                triageKnapp("! Må tildeles (" + stats.ikkeTildelteAapne() + ")", kunUtildelte, () -> {
                     nullstillFiltre();
-                    modus = VisningsModus.TABELL;
                     kunUtildelte = true;
                     kunAapne = true;
                     oppdaterVisningsModus();
                     oppdaterAlt();
+                    velgForsteTreff();
                 }),
                 triageKnapp("Kritiske åpne (" + stats.totaltKritiskeAapne() + ")",
                         alvorFilter.getValue() == Alvorlighetsgrad.KRITISK && kunAapne, () -> {
@@ -395,14 +405,15 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
                     alvorFilter.setValue(Alvorlighetsgrad.KRITISK);
                     kunAapne = true;
                     oppdaterAlt();
+                    velgForsteTreff();
                 }),
                 triageKnapp("Klar for lukking / Til kontroll (" + stats.tilKontroll() + ")",
                         statusFilter.getValue() == AvvikStatus.TIL_KONTROLL, () -> {
                     nullstillFiltre();
-                    modus = VisningsModus.TABELL;
                     statusFilter.setValue(AvvikStatus.TIL_KONTROLL);
                     oppdaterVisningsModus();
                     oppdaterAlt();
+                    velgForsteTreff();
                 })
         );
         koordinatorStripe.add(bar);
@@ -518,6 +529,85 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
             }
             komponentFokusBoks.add(lbl, valg);
         }
+
+        if (security.harTilgang(Handling.OPPRETT_INSPEKSJONSOPPDRAG)) {
+            Button sendInsp = new Button("+ Send på inspeksjon (" + k.kode() + ")",
+                    e -> aapneHurtigInspeksjonDialog(k));
+            sendInsp.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_PRIMARY);
+            sendInsp.getStyle().set("margin-top", "0.5rem");
+            komponentFokusBoks.add(sendInsp);
+        }
+    }
+
+    private void aapneHurtigInspeksjonDialog(Komponent k) {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Send ut inspeksjonsoppdrag — " + k.kode());
+        dialog.setWidth("min(520px, 95vw)");
+
+        Span info = new Span(k.navn() + " · " + k.omradeNavn() + " · " + k.sted());
+        info.getStyle().set("font-size", "0.86rem").set("color", "#465466");
+
+        ComboBox<BrukerInfo> tildeltFelt = new ComboBox<>("Felttekniker *");
+        var teknikere = brukere.stream().filter(b -> b.rolle() == Rolle.FELTTEKNIKER).toList();
+        tildeltFelt.setItems(teknikere);
+        tildeltFelt.setItemLabelGenerator(BrukerInfo::navn);
+        if (!teknikere.isEmpty()) {
+            tildeltFelt.setValue(teknikere.getFirst());
+        }
+        tildeltFelt.setWidthFull();
+
+        TextField tittelFelt = new TextField("Oppdragstittel *");
+        tittelFelt.setValue("Inspeksjon av " + k.kode() + " — " + k.navn());
+        tittelFelt.setWidthFull();
+
+        TextArea beskrFelt = new TextArea("Oppdragsbeskrivelse (påkrevd) *");
+        beskrFelt.setPlaceholder("Beskriv hva felttekniker skal inspisere, måle og fotografere på " + k.kode() + "...");
+        beskrFelt.setWidthFull();
+
+        DatePicker datoFelt = new DatePicker("Planlagt dato");
+        datoFelt.setValue(LocalDate.now());
+        datoFelt.setWidthFull();
+
+        Button send = new Button("Send inspeksjonsoppdrag →", e -> {
+            if (tildeltFelt.getValue() == null) {
+                Notification.show("Velg felttekniker.", 3000, Notification.Position.TOP_END)
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
+            try {
+                String datoStr = datoFelt.getValue() == null ? null : datoFelt.getValue().toString();
+                inspeksjonTjeneste.opprett(security.krevBruker(), new OpprettInspeksjonsoppdragKommando(
+                        k.id(), tildeltFelt.getValue().id(), tittelFelt.getValue(), beskrFelt.getValue(), datoStr));
+                dialog.close();
+                Notification.show("Inspeksjonsoppdrag sendt til " + tildeltFelt.getValue().navn() + " på " + k.kode() + ".",
+                        3500, Notification.Position.TOP_END).addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                oppdaterAlt();
+                velgKomponentFraKart(k.id());
+            } catch (DomeneUnntak ex) {
+                Notification.show(ex.getMessage(), 4000, Notification.Position.TOP_END)
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+            }
+        });
+        send.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        Button avbryt = new Button("Avbryt", e -> dialog.close());
+
+        VerticalLayout skjema = new VerticalLayout(info, tildeltFelt, tittelFelt, beskrFelt, datoFelt);
+        skjema.setPadding(false);
+        skjema.setSpacing(true);
+        dialog.add(skjema);
+        dialog.getFooter().add(avbryt, send);
+        dialog.open();
+    }
+
+    private void velgForsteTreff() {
+        if (sisteTreff.isEmpty()) {
+            return;
+        }
+        AvvikOversikt forste = sisteTreff.getFirst();
+        if (modus == VisningsModus.BANEKART && forste.komponentId() != null) {
+            velgKomponentFraKart(forste.komponentId());
+        }
+        detaljPanel.visAvvik(forste.id());
     }
 
     private void velgAvvik(long id) {
@@ -573,8 +663,14 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
     private List<Komponent> filtrerteKomponenter() {
         Long katId = kategoriFilter.getValue() == null ? null : kategoriFilter.getValue().id();
         String sok = sokFelt.getValue() == null ? "" : sokFelt.getValue().trim().toLowerCase();
+        boolean aktivAvviksFilter = kunUtildelte || statusFilter.getValue() != null || alvorFilter.getValue() != null;
+        var treffKompIds = sisteTreff.stream()
+                .map(AvvikOversikt::komponentId)
+                .filter(Objects::nonNull)
+                .collect(java.util.stream.Collectors.toSet());
         return komponenter.stream()
                 .filter(k -> katId == null || k.kategoriId() == katId)
+                .filter(k -> !aktivAvviksFilter || treffKompIds.contains(k.id()))
                 .filter(k -> sok.isEmpty()
                         || k.kode().toLowerCase().contains(sok)
                         || k.navn().toLowerCase().contains(sok)

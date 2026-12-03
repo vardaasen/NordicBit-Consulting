@@ -141,6 +141,13 @@ public class AvvikDetaljPanel extends Div {
 
         innhold.add(toppRad, badges, fakta);
 
+        // Hurtighandling helt øverst (0 skrolling for koordinator ved utildelt avvik eller godkjent kontroll)
+        if (a.status() != AvvikStatus.LUKKET && a.ansvarligId() == null && security.harTilgang(Handling.TILDEL_OG_PRIORITER)) {
+            innhold.add(lagHurtigTildelKort(a, aktor));
+        } else if (a.status() == AvvikStatus.TIL_KONTROLL && a.godkjentAvKvalitet() && security.harTilgang(Handling.LUKK_AVVIK)) {
+            innhold.add(lagHurtigLukkKort(a, aktor));
+        }
+
         if (a.oppdragsbeskrivelse() != null && !a.oppdragsbeskrivelse().isBlank()) {
             Div ob = new Div();
             ob.setWidthFull();
@@ -181,6 +188,77 @@ public class AvvikDetaljPanel extends Div {
         innhold.add(lagVurderinger(detalj, aktor));
         innhold.add(lagHistorikk(detalj.historikk()));
         add(innhold);
+    }
+
+    private Div lagHurtigTildelKort(AvvikOversikt a, BrukerInfo aktor) {
+        Div kort = new Div();
+        kort.addClassName("rt-hurtig-kort");
+
+        Span h = new Span("! Mangler ansvarlig — hurtigtildeling");
+        h.getStyle().set("font-weight", "700").set("color", "#92400E").set("font-size", "0.88rem").set("display", "block");
+
+        ComboBox<BrukerInfo> ansvValg = new ComboBox<>("Tildel til");
+        ansvValg.setItems(brukere.stream().filter(b -> b.rolle() != Rolle.LEDELSE).toList());
+        ansvValg.setItemLabelGenerator(b -> b.navn() + " (" + b.rolle().visningsnavn() + ")");
+        ansvValg.setPlaceholder("Velg Felttekniker, Feltingeniør eller Geolog...");
+        ansvValg.setWidthFull();
+
+        TextArea beskrFelt = new TextArea("Oppdragsbeskrivelse (påkrevd ved Felttekniker)");
+        beskrFelt.setWidthFull();
+        beskrFelt.setPlaceholder("Beskriv konkret tiltak eller kontroll som skal utføres på komponenten...");
+        if (a.oppdragsbeskrivelse() != null) {
+            beskrFelt.setValue(a.oppdragsbeskrivelse());
+        }
+
+        Button tildelKnapp = new Button("Tildel nå →", e -> {
+            if (ansvValg.getValue() == null) {
+                visFeil("Velg hvem som skal tildeles oppdraget.");
+                return;
+            }
+            try {
+                String tekst = beskrFelt.getValue() == null || beskrFelt.getValue().isBlank()
+                        ? null : beskrFelt.getValue().trim();
+                avvikTjeneste.oppdaterAvvik(aktor, a.id(),
+                        new OppdaterAvvikKommando(null, null, ansvValg.getValue().id(), null, tekst, "Hurtigtildelt fra arbeidsflate"));
+                visSuksess("Avvik #" + a.id() + " tildelt " + ansvValg.getValue().navn() + ".");
+                visAvvik(a.id());
+                vedEndring.run();
+            } catch (DomeneUnntak ex) {
+                visFeil(ex.getMessage());
+            }
+        });
+        tildelKnapp.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        tildelKnapp.setWidthFull();
+        tildelKnapp.getStyle().set("margin-top", "0.35rem");
+
+        kort.add(h, ansvValg, beskrFelt, tildelKnapp);
+        return kort;
+    }
+
+    private Div lagHurtigLukkKort(AvvikOversikt a, BrukerInfo aktor) {
+        Div kort = new Div();
+        kort.addClassName("rt-lukk-kort");
+
+        Span h = new Span("✓ Godkjent av kvalitetsingeniør — klar for lukking");
+        h.getStyle().set("font-weight", "700").set("color", "#0D652D").set("font-size", "0.88rem").set("display", "block");
+
+        Button lukkKnapp = new Button("Lukk avvik #" + a.id() + " nå ✓", e -> {
+            try {
+                avvikTjeneste.oppdaterAvvik(aktor, a.id(),
+                        new OppdaterAvvikKommando(AvvikStatus.LUKKET.dbVerdi(), null, null, null, null, "Lukket etter godkjent kvalitetskontroll"));
+                visSuksess("Avvik #" + a.id() + " er lukket.");
+                visAvvik(a.id());
+                vedEndring.run();
+            } catch (DomeneUnntak ex) {
+                visFeil(ex.getMessage());
+            }
+        });
+        lukkKnapp.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SUCCESS);
+        lukkKnapp.setWidthFull();
+        lukkKnapp.getStyle().set("margin-top", "0.45rem");
+
+        kort.add(h, lukkKnapp);
+        return kort;
     }
 
     private Div lagOppdateringsSeksjon(AvvikOversikt a, BrukerInfo aktor) {

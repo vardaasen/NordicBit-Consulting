@@ -36,6 +36,9 @@
     const dotBg = erFrisk ? '#FFFFFF' : farge;
     const dotTxt = erFrisk ? '#0D652D' : '#FFFFFF';
     const antallTekst = erFrisk ? '✓' : String(p.aapneAvvik);
+    const utildeltBadge = p.utildelteAvvik > 0
+      ? '<span class="rt-map-unassigned-badge" title="Må tildeles">!</span>'
+      : '';
     const inspPrikk = p.aktiveInspeksjoner > 0
       ? '<span class="rt-map-insp-dot" title="Aktivt inspeksjonsoppdrag"></span>'
       : '';
@@ -45,6 +48,7 @@
         puls +
         '<div class="rt-map-pin-dot" style="background:' + dotBg + ';border-color:' + farge + ';color:' + dotTxt + ';">' +
           esc(antallTekst) +
+          utildeltBadge +
           inspPrikk +
         '</div>' +
         '<div class="rt-map-pin-code" style="border-color:' + farge + ';">' + esc(p.kode) + '</div>' +
@@ -56,13 +60,21 @@
     const statusLinje = p.aapneAvvik > 0
       ? p.aapneAvvik + ' åpne avvik (' + esc(p.versteEtikett) + ')'
       : 'Frisk komponent (0 åpne avvik)';
+    const utildeltLinje = p.utildelteAvvik > 0
+      ? '<br/><span style="color:#B45309;font-weight:700;">! ' + p.utildelteAvvik + ' utildelt — trenger ansvarlig</span>'
+      : '';
+    const ansvLinje = p.ansvarligeTekst
+      ? '<br/><span>Ansvarlig: <strong>' + esc(p.ansvarligeTekst) + '</strong></span>'
+      : '';
     const inspLinje = p.aktiveInspeksjoner > 0
-      ? '<br/><span style="color:#005EB8;font-weight:600;">◎ ' + p.aktiveInspeksjoner + ' aktivt inspeksjonsoppdrag</span>'
+      ? '<br/><span style="color:#005EB8;font-weight:600;">◎ Inspeksjon: ' + esc(p.inspeksjonTekst || (p.aktiveInspeksjoner + ' aktiv')) + '</span>'
       : '';
     return (
       '<strong>' + esc(p.kode) + ' — ' + esc(p.navn) + '</strong><br/>' +
       '<span>' + esc(p.omradeNavn) + ' · ' + esc(p.kategoriNavn) + ' · km ' + esc(p.kmTekst) + '</span><br/>' +
       '<span>' + statusLinje + '</span>' +
+      utildeltLinje +
+      ansvLinje +
       inspLinje
     );
   }

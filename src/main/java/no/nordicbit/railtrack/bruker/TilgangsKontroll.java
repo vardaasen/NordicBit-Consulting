@@ -10,20 +10,27 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Sentralisert serverside RBAC-matrise (O(1)-oppslag) styrt av valgt {@link Driftsmodell}.
- * Alle lag (REST API, domenetjenester og Vaadin UI) spør denne policyen — aldri hardkodede rollesjekker.
+ * Sentralisert serverside RBAC-matrise (O(1)-oppslag) styrt av valgt {@link Driftsmodell} (Strategy Pattern).
+ * Begge strategiene er forhåndskonfigurert og kan byttes via miljøvariabelen {@code RAILTRACK_DRIFTSMODELL}
+ * eller live av Driftskoordinator uten kodeendring.
  */
 @Component
 public class TilgangsKontroll {
 
-    private final Driftsmodell driftsmodell;
-    private final Map<Rolle, Set<Handling>> rettigheter = new EnumMap<>(Rolle.class);
+    private volatile Driftsmodell driftsmodell;
+    private final Map<Driftsmodell, Map<Rolle, Set<Handling>>> strategier = new EnumMap<>(Driftsmodell.class);
 
     public TilgangsKontroll(
             @Value("${railtrack.driftsmodell:KOORDINATOR_STYRT}") Driftsmodell driftsmodell) {
         this.driftsmodell = driftsmodell == null ? Driftsmodell.KOORDINATOR_STYRT : driftsmodell;
+        strategier.put(Driftsmodell.KOORDINATOR_STYRT, byggMatrise(Driftsmodell.KOORDINATOR_STYRT));
+        strategier.put(Driftsmodell.FELTINGENIOR_UTVIDET, byggMatrise(Driftsmodell.FELTINGENIOR_UTVIDET));
+    }
 
-        rettigheter.put(Rolle.FELTTEKNIKER, EnumSet.of(
+    private static Map<Rolle, Set<Handling>> byggMatrise(Driftsmodell modell) {
+        Map<Rolle, Set<Handling>> map = new EnumMap<>(Rolle.class);
+
+        map.put(Rolle.FELTTEKNIKER, EnumSet.of(
                 Handling.SE_AVVIK,
                 Handling.REGISTRER_AVVIK,
                 Handling.LAST_OPP_VEDLEGG,
@@ -40,14 +47,14 @@ public class TilgangsKontroll {
                 Handling.OPPDATER_VURDERINGSSTATUS,
                 Handling.OPPDATER_UTBEDRINGSSTATUS
         );
-        if (this.driftsmodell == Driftsmodell.FELTINGENIOR_UTVIDET) {
+        if (modell == Driftsmodell.FELTINGENIOR_UTVIDET) {
             feltingenior.add(Handling.OPPRETT_INSPEKSJONSOPPDRAG);
             feltingenior.add(Handling.TILDEL_OG_PRIORITER);
             feltingenior.add(Handling.LUKK_AVVIK);
         }
-        rettigheter.put(Rolle.FELTINGENIOR, feltingenior);
+        map.put(Rolle.FELTINGENIOR, feltingenior);
 
-        rettigheter.put(Rolle.GEOLOG, EnumSet.of(
+        map.put(Rolle.GEOLOG, EnumSet.of(
                 Handling.SE_AVVIK,
                 Handling.REGISTRER_AVVIK,
                 Handling.LAST_OPP_VEDLEGG,
@@ -55,7 +62,7 @@ public class TilgangsKontroll {
                 Handling.OPPDATER_VURDERINGSSTATUS
         ));
 
-        rettigheter.put(Rolle.KVALITETSINGENIOR, EnumSet.of(
+        map.put(Rolle.KVALITETSINGENIOR, EnumSet.of(
                 Handling.SE_AVVIK,
                 Handling.REGISTRER_AVVIK,
                 Handling.LAST_OPP_VEDLEGG,
@@ -64,20 +71,38 @@ public class TilgangsKontroll {
                 Handling.SE_STATISTIKK
         ));
 
-        rettigheter.put(Rolle.DRIFTSKOORDINATOR, EnumSet.allOf(Handling.class));
+        map.put(Rolle.DRIFTSKOORDINATOR, EnumSet.allOf(Handling.class));
 
-        rettigheter.put(Rolle.LEDELSE, EnumSet.of(
+        map.put(Rolle.LEDELSE, EnumSet.of(
                 Handling.SE_AVVIK,
                 Handling.SE_STATISTIKK
         ));
+
+        return map;
     }
 
     public Driftsmodell driftsmodell() {
         return driftsmodell;
     }
 
+    /**
+     * Lar Driftskoordinator bytte mellom driftsmodellene uten omstart eller kodeendring (demo & drift).
+     */
+    public void byttDriftsmodell(BrukerInfo aktor, Driftsmodell nyModell) {
+        if (aktor == null || aktor.rolle() != Rolle.DRIFTSKOORDINATOR) {
+            throw new TilgangNektetException("Kun Driftskoordinator kan endre aktiv driftsmodell.");
+        }
+        if (nyModell != null) {
+            this.driftsmodell = nyModell;
+        }
+    }
+
     public boolean harTilgang(Rolle rolle, Handling handling) {
-        return rolle != null && rettigheter.getOrDefault(rolle, Set.of()).contains(handling);
+        if (rolle == null) {
+            return false;
+        }
+        Map<Rolle, Set<Handling>> aktiv = strategier.get(driftsmodell);
+        return aktiv != null && aktiv.getOrDefault(rolle, Set.of()).contains(handling);
     }
 
     public void krevTilgang(Rolle rolle, Handling handling) {
