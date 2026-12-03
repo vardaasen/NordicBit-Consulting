@@ -117,15 +117,15 @@
     const korridorLag = L.layerGroup();
     const markorLag = L.layerGroup();
 
-    kartverketTopo.addTo(map);
+    openStreetMap.addTo(map);
     korridorLag.addTo(map);
     markorLag.addTo(map);
 
     L.control.layers(
       {
-        'Kartverket Topografisk (Norge)': kartverketTopo,
-        'Kartverket Gråtone': kartverketGraa,
-        'OpenStreetMap': openStreetMap
+        'OpenStreetMap (Standard)': openStreetMap,
+        'Kartverket Topografisk (NLOD)': kartverketTopo,
+        'Kartverket Gråtone (NLOD)': kartverketGraa
       },
       {
         'Driftskorridorer (Område 1–3)': korridorLag

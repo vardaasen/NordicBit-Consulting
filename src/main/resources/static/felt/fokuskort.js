@@ -141,8 +141,8 @@ export function opprettFokusVisning({
         attributionControl: false
       });
       window.L.tileLayer(
-        'https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png',
-        { maxZoom: 18 }
+        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        { maxZoom: 19 }
       ).addTo(map);
       window.L.circleMarker([komp.breddegrad, komp.lengdegrad], {
         radius: 10,
