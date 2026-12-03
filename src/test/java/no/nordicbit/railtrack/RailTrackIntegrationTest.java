@@ -601,10 +601,17 @@ class RailTrackIntegrationTest {
     void tc15_end02_komponentregisterArverOmradeKategoriStedOgEksaktDuplikat() throws Exception {
         MockHttpSession tekniker = loggInnSom("felttekniker@railtrack.example");
 
-        // 1. Metadata inneholder 15 beskrevne komponenter på tvers av Område 1-3
+        // 1. Metadata inneholder 15 beskrevne komponenter med kartkoordinater på tvers av Område 1-3
         mvc.perform(get("/api/metadata").session(tekniker))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.komponenter", hasSize(15)));
+                .andExpect(jsonPath("$.komponenter", hasSize(15)))
+                .andExpect(jsonPath("$.komponenter[0].breddegrad").isNumber())
+                .andExpect(jsonPath("$.komponenter[0].lengdegrad").isNumber())
+                .andExpect(jsonPath("$.komponenter[0].kmPosisjon").isNumber());
+
+        // Banekartets statiske ressurser (vendoret Leaflet + RailTrackMap) er tilgjengelige
+        mvc.perform(get("/vendor/leaflet/leaflet.js")).andExpect(status().isOk());
+        mvc.perform(get("/vendor/railtrack-map.js")).andExpect(status().isOk());
 
         // 2. Alle eksisterende migrerte/seedede avvik fra V1-V7 er koblet til en beskrevet komponent
         long utenKomponent = jdbc.sql("SELECT COUNT(*) FROM avvik WHERE avvik_id <= 58 AND komponent_id IS NULL")

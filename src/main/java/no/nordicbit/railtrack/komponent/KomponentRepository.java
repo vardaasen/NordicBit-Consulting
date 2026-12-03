@@ -15,7 +15,7 @@ public class KomponentRepository {
             SELECT c.komponent_id, c.kode, c.navn,
                    c.omrade_id, o.navn AS omrade_navn,
                    c.kategori_id, k.navn AS kategori_navn,
-                   c.sted, c.beskrivelse
+                   c.sted, c.breddegrad, c.lengdegrad, c.km_posisjon, c.beskrivelse
             FROM komponenter c
             INNER JOIN omrader o ON o.omrade_id = c.omrade_id
             INNER JOIN kategorier k ON k.kategori_id = c.kategori_id
@@ -83,6 +83,9 @@ public class KomponentRepository {
                 rs.getLong("kategori_id"),
                 rs.getString("kategori_navn"),
                 rs.getString("sted"),
+                rs.getDouble("breddegrad"),
+                rs.getDouble("lengdegrad"),
+                rs.getDouble("km_posisjon"),
                 rs.getString("beskrivelse")
         );
     }

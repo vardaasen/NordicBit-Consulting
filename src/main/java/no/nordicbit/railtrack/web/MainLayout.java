@@ -69,7 +69,7 @@ public class MainLayout extends AppLayout {
             meny.add(alleLese);
         } else {
             String arbeidsTekst = bruker == null ? "Avviksoversikt" : switch (bruker.rolle()) {
-                case DRIFTSKOORDINATOR -> "Flyttavle & triage";
+                case DRIFTSKOORDINATOR -> "Banekart & koordinering";
                 case FELTINGENIOR -> "Teknisk fagkø";
                 case GEOLOG -> "Geologisk fagkø";
                 case KVALITETSINGENIOR -> "Kontrollkø";

@@ -24,6 +24,11 @@ public enum Alvorlighetsgrad {
         return etikettMedSymbol;
     }
 
+    /** 1 = Kritisk (høyest prioritet) ned til 4 = Lav. */
+    public int prioritetsRang() {
+        return 4 - ordinal();
+    }
+
     public static Alvorlighetsgrad fraTekst(String verdi) {
         if (verdi == null || verdi.isBlank()) {
             throw new ValideringsException("Alvorlighetsgrad må velges.");

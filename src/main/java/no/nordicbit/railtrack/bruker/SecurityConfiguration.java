@@ -68,7 +68,7 @@ public class SecurityConfiguration {
     SecurityFilterChain webSecurityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/felt", "/felt/**", "/styles.css").permitAll())
+                        .requestMatchers("/", "/felt", "/felt/**", "/vendor/**", "/styles.css").permitAll())
                 .with(VaadinSecurityConfigurer.vaadin(), vaadin -> vaadin
                         .loginView(LoginView.class)
                         .anyRequest(AuthorizedUrl::authenticated));

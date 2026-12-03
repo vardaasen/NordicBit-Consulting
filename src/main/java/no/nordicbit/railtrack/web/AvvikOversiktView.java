@@ -28,6 +28,9 @@ import no.nordicbit.railtrack.bruker.BrukerInfo;
 import no.nordicbit.railtrack.bruker.BrukerRepository;
 import no.nordicbit.railtrack.bruker.Handling;
 import no.nordicbit.railtrack.bruker.Rolle;
+import no.nordicbit.railtrack.inspeksjon.InspeksjonStatus;
+import no.nordicbit.railtrack.inspeksjon.InspeksjonTjeneste;
+import no.nordicbit.railtrack.inspeksjon.Inspeksjonsoppdrag;
 import no.nordicbit.railtrack.komponent.Kategori;
 import no.nordicbit.railtrack.komponent.Komponent;
 import no.nordicbit.railtrack.komponent.KomponentRepository;
@@ -37,21 +40,30 @@ import no.nordicbit.railtrack.statistikk.StatistikkTjeneste;
 import no.nordicbit.railtrack.vedlegg.VedleggTjeneste;
 import no.nordicbit.railtrack.web.komponenter.AvvikDetaljPanel;
 import no.nordicbit.railtrack.web.komponenter.AvvikTabellKomponent;
+import no.nordicbit.railtrack.web.komponenter.BanekartKomponent;
 import no.nordicbit.railtrack.web.komponenter.FlyttavleKomponent;
 import no.nordicbit.railtrack.web.komponenter.OpprettAvvikDialog;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 /**
- * Slank orkestrator for hovedarbeidsflaten (/web/ — ADR-008):
- * Sammensatt av FlyttavleKomponent, AvvikTabellKomponent, AvvikDetaljPanel og OpprettAvvikDialog.
+ * Hovedarbeidsflate (/web/ — v2.0):
+ * Driftskoordinator starter i interaktivt Banekart (Kartverket + OpenRailwayMap) over alle 15 beskrevne
+ * anleggskomponenter med ett-klikks veksling til Flyttavle eller Tabell og side-ved-side detaljpanel.
  */
 @Route(value = "", layout = MainLayout.class)
-@PageTitle("Arbeidsflate | RailTrack")
+@PageTitle("Driftsflate | RailTrack")
 @PermitAll
 public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObserver {
 
+    private enum VisningsModus {
+        BANEKART, FLYTTAVLE, TABELL
+    }
+
     private final AvvikTjeneste avvikTjeneste;
+    private final InspeksjonTjeneste inspeksjonTjeneste;
     private final StatistikkTjeneste statistikkTjeneste;
     private final SecurityHelper security;
 
@@ -68,32 +80,42 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
 
     private final Div koordinatorStripe = new Div();
     private final Span antallLabel = new Span();
+    private final BanekartKomponent banekart;
     private final FlyttavleKomponent flyttavle;
     private final AvvikTabellKomponent tabell;
+    private final Div komponentFokusBoks = new Div();
     private final AvvikDetaljPanel detaljPanel;
 
-    private boolean flyttavleModus;
+    private Button kartKnapp;
+    private Button tavleKnapp;
+    private Button tabellKnapp;
+    private Button fokusKnapp;
+
+    private VisningsModus modus;
     private boolean kunAapne;
     private boolean kunUtildelte;
     private boolean fokusModus = true;
-    private Button modusKnapp;
-    private Button fokusKnapp;
+    private Long valgtKomponentId = null;
+    private List<AvvikOversikt> sisteTreff = List.of();
+    private List<Inspeksjonsoppdrag> sisteOppdrag = List.of();
 
     public AvvikOversiktView(
             AvvikTjeneste avvikTjeneste,
+            InspeksjonTjeneste inspeksjonTjeneste,
             VedleggTjeneste vedleggTjeneste,
             StatistikkTjeneste statistikkTjeneste,
             KomponentRepository komponentRepository,
             BrukerRepository brukerRepository,
             SecurityHelper security) {
         this.avvikTjeneste = avvikTjeneste;
+        this.inspeksjonTjeneste = inspeksjonTjeneste;
         this.statistikkTjeneste = statistikkTjeneste;
         this.security = security;
         this.omrader = komponentRepository.hentOmrader();
         this.kategorier = komponentRepository.hentKategorier();
         this.komponenter = komponentRepository.hentKomponenter();
 
-        setSizeFull();
+        setWidthFull();
         setPadding(true);
         setSpacing(true);
 
@@ -102,6 +124,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
 
         this.detaljPanel = new AvvikDetaljPanel(
                 avvikTjeneste, vedleggTjeneste, security, brukerRepository.hentAlleAktive(), this::oppdaterAlt);
+        this.banekart = new BanekartKomponent(omrader, this::velgKomponentFraKart, this::zoomTilOmrade);
         this.flyttavle = new FlyttavleKomponent(this::velgAvvik);
         this.tabell = new AvvikTabellKomponent(this::velgAvvik);
 
@@ -111,15 +134,20 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         } else if (bruker.rolle() == Rolle.FELTTEKNIKER) {
             add(lagFeltBanner());
         }
-        add(lagFilterKort(bruker));
+        add(lagFilterKort());
 
         Div masterPane = new Div();
         masterPane.addClassName("rt-card");
         masterPane.addClassName("rt-master-pane");
         antallLabel.getStyle().set("font-weight", "600").set("color", "#142B49").set("display", "block").set("margin-bottom", "0.6rem");
-        masterPane.add(antallLabel, flyttavle, tabell);
+        masterPane.add(antallLabel, banekart, flyttavle, tabell);
 
-        Div masterDetail = new Div(masterPane, detaljPanel);
+        komponentFokusBoks.setVisible(false);
+        Div hoyreKolonne = new Div(komponentFokusBoks, detaljPanel);
+        hoyreKolonne.addClassName("rt-detail-pane");
+        detaljPanel.removeClassName("rt-detail-pane");
+
+        Div masterDetail = new Div(masterPane, hoyreKolonne);
         masterDetail.addClassName("rt-master-detail");
         add(masterDetail);
 
@@ -152,25 +180,25 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
     private void initRolleStandard(Rolle rolle) {
         switch (rolle) {
             case DRIFTSKOORDINATOR -> {
-                flyttavleModus = true;
+                modus = VisningsModus.BANEKART;
                 kunAapne = true;
             }
             case GEOLOG -> {
-                flyttavleModus = false;
+                modus = VisningsModus.TABELL;
                 kunAapne = true;
                 kategorier.stream().filter(k -> k.navn().toLowerCase().contains("grunnforhold"))
                         .findFirst().ifPresent(kategoriFilter::setValue);
             }
             case KVALITETSINGENIOR -> {
-                flyttavleModus = false;
+                modus = VisningsModus.TABELL;
                 statusFilter.setValue(AvvikStatus.TIL_KONTROLL);
             }
             case FELTINGENIOR -> {
-                flyttavleModus = false;
+                modus = VisningsModus.TABELL;
                 kunAapne = true;
             }
             case FELTTEKNIKER, LEDELSE -> {
-                flyttavleModus = false;
+                modus = VisningsModus.TABELL;
                 kunAapne = false;
             }
         }
@@ -178,7 +206,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
 
     private HorizontalLayout lagTopp(BrukerInfo bruker) {
         String overskrift = switch (bruker.rolle()) {
-            case DRIFTSKOORDINATOR -> "Driftskoordinering — Flyttavle og full oversikt";
+            case DRIFTSKOORDINATOR -> "Driftskoordinering — Banekart og anleggsoversikt";
             case FELTINGENIOR -> "Teknisk fagkø — Feltingeniør";
             case GEOLOG -> "Geologisk fagkø — Grunnforhold og ras";
             case KVALITETSINGENIOR -> "Kontrollkø — Kvalitetsingeniør";
@@ -189,8 +217,8 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         h.getStyle().set("margin", "0").set("color", "#142B49");
 
         Paragraph sub = new Paragraph(bruker.rolle() == Rolle.DRIFTSKOORDINATOR
-                ? "Visuell flyt på tvers av Område 1–3. Klikk et kort for å prioritere, beskrive oppdrag eller lukke i sidepanelet."
-                : "Klikk på et avvik for å åpne komplett komponentdata, bilder/PDF, vurderinger og historikk i sidepanelet.");
+                ? "Samtlige 15 beskrevne anleggskomponenter langs Område 1–3. Klikk en markør på sporet for å se avvik, beskrive oppdrag eller lukke."
+                : "Klikk på et avvik eller bytt til Banekart for å se geografisk fordeling på tvers av Område 1–3.");
         sub.getStyle().set("margin", "0.2rem 0 0 0").set("color", "#465466").set("font-size", "0.9rem");
 
         VerticalLayout venstre = new VerticalLayout(h, sub);
@@ -199,6 +227,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
 
         HorizontalLayout knapper = new HorizontalLayout();
         knapper.setAlignItems(Alignment.CENTER);
+        knapper.getStyle().set("flex-wrap", "wrap");
 
         if (bruker.rolle() == Rolle.LEDELSE) {
             Button tilbake = new Button("← Tilbake til styringsoversikt",
@@ -206,17 +235,10 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
             tilbake.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             knapper.add(tilbake);
         } else {
-            modusKnapp = new Button("", e -> {
-                flyttavleModus = !flyttavleModus;
-                if (flyttavleModus) {
-                    kunAapne = true;
-                    statusFilter.clear();
-                }
-                oppdaterVisningsModus();
-                oppdaterAlt();
-            });
-            modusKnapp.addThemeVariants(ButtonVariant.LUMO_CONTRAST);
-            knapper.add(modusKnapp);
+            kartKnapp = new Button("Banekart", e -> settModus(VisningsModus.BANEKART));
+            tavleKnapp = new Button("Flyttavle", e -> settModus(VisningsModus.FLYTTAVLE));
+            tabellKnapp = new Button("Tabell", e -> settModus(VisningsModus.TABELL));
+            knapper.add(kartKnapp, tavleKnapp, tabellKnapp);
         }
 
         if (bruker.rolle() == Rolle.GEOLOG || bruker.rolle() == Rolle.KVALITETSINGENIOR || bruker.rolle() == Rolle.FELTINGENIOR) {
@@ -225,7 +247,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         }
 
         if (security.harTilgang(Handling.REGISTRER_AVVIK)) {
-            Button nytt = new Button("+ Meld avvik på komponent", e ->
+            Button nytt = new Button("+ Meld avvik", e ->
                     new OpprettAvvikDialog(komponenter, avvikTjeneste, security, id -> {
                         oppdaterAlt();
                         velgAvvik(id);
@@ -239,6 +261,19 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         rad.setJustifyContentMode(JustifyContentMode.BETWEEN);
         rad.setAlignItems(Alignment.CENTER);
         return rad;
+    }
+
+    private void settModus(VisningsModus nyModus) {
+        this.modus = nyModus;
+        if (nyModus == VisningsModus.BANEKART || nyModus == VisningsModus.FLYTTAVLE) {
+            kunAapne = true;
+            statusFilter.clear();
+        }
+        oppdaterVisningsModus();
+        oppdaterAlt();
+        if (nyModus == VisningsModus.BANEKART) {
+            banekart.oppdaterStorrelse();
+        }
     }
 
     private void veksleFokus(Rolle rolle) {
@@ -268,7 +303,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         return b;
     }
 
-    private Div lagFilterKort(BrukerInfo bruker) {
+    private Div lagFilterKort() {
         Div kort = new Div();
         kort.addClassName("rt-card");
         kort.setWidthFull();
@@ -330,20 +365,25 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         StatistikkOversikt stats = statistikkTjeneste.hentStatistikk(security.krevBruker());
         FlexLayout bar = new FlexLayout();
         bar.setFlexWrap(FlexLayout.FlexWrap.WRAP);
-        bar.getStyle().set("gap", "0.5rem");
+        bar.getStyle().set("gap", "0.5rem").set("align-items", "center");
+
+        Span etikett = new Span("Krever beslutning:");
+        etikett.getStyle().set("font-weight", "700").set("color", "#142B49").set("font-size", "0.86rem").set("margin-right", "0.25rem");
+        bar.add(etikett);
 
         bar.add(
-                triageKnapp("Flyttavle — alle åpne (" + stats.totaltAapne() + ")",
-                        flyttavleModus && !kunUtildelte && alvorFilter.isEmpty(), () -> {
+                triageKnapp("Banekart — alle åpne (" + stats.totaltAapne() + ")",
+                        modus == VisningsModus.BANEKART && !kunUtildelte && alvorFilter.isEmpty(), () -> {
                     nullstillFiltre();
-                    flyttavleModus = true;
+                    modus = VisningsModus.BANEKART;
                     kunAapne = true;
                     oppdaterVisningsModus();
                     oppdaterAlt();
+                    banekart.oppdaterStorrelse();
                 }),
-                triageKnapp("Ikke tildelt (" + stats.ikkeTildelteAapne() + ")", kunUtildelte, () -> {
+                triageKnapp("Må tildeles (" + stats.ikkeTildelteAapne() + ")", kunUtildelte, () -> {
                     nullstillFiltre();
-                    flyttavleModus = false;
+                    modus = VisningsModus.TABELL;
                     kunUtildelte = true;
                     kunAapne = true;
                     oppdaterVisningsModus();
@@ -356,18 +396,11 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
                     kunAapne = true;
                     oppdaterAlt();
                 }),
-                triageKnapp("Til kontroll (" + stats.tilKontroll() + ")",
+                triageKnapp("Klar for lukking / Til kontroll (" + stats.tilKontroll() + ")",
                         statusFilter.getValue() == AvvikStatus.TIL_KONTROLL, () -> {
                     nullstillFiltre();
-                    flyttavleModus = false;
+                    modus = VisningsModus.TABELL;
                     statusFilter.setValue(AvvikStatus.TIL_KONTROLL);
-                    oppdaterVisningsModus();
-                    oppdaterAlt();
-                }),
-                triageKnapp("Alle inkl. lukkede (" + (stats.totaltAapne() + stats.totaltLukkede()) + ")",
-                        !flyttavleModus && !kunAapne && !kunUtildelte && statusFilter.isEmpty() && alvorFilter.isEmpty(), () -> {
-                    nullstillFiltre();
-                    flyttavleModus = false;
                     oppdaterVisningsModus();
                     oppdaterAlt();
                 })
@@ -377,7 +410,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
 
     private static Button triageKnapp(String tekst, boolean aktiv, Runnable r) {
         Button b = new Button(tekst, e -> r.run());
-        b.addThemeVariants(aktiv ? ButtonVariant.LUMO_PRIMARY : ButtonVariant.LUMO_CONTRAST);
+        b.addThemeVariants(ButtonVariant.LUMO_SMALL, aktiv ? ButtonVariant.LUMO_PRIMARY : ButtonVariant.LUMO_CONTRAST);
         return b;
     }
 
@@ -392,16 +425,106 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
     }
 
     private void oppdaterVisningsModus() {
-        flyttavle.setVisible(flyttavleModus);
-        tabell.setVisible(!flyttavleModus);
-        if (modusKnapp != null) {
-            modusKnapp.setText(flyttavleModus ? "Bytt til Tabellvisning" : "Bytt til Flyttavle");
+        banekart.setVisible(modus == VisningsModus.BANEKART);
+        flyttavle.setVisible(modus == VisningsModus.FLYTTAVLE);
+        tabell.setVisible(modus == VisningsModus.TABELL);
+        stilModusKnapp(kartKnapp, modus == VisningsModus.BANEKART);
+        stilModusKnapp(tavleKnapp, modus == VisningsModus.FLYTTAVLE);
+        stilModusKnapp(tabellKnapp, modus == VisningsModus.TABELL);
+    }
+
+    private static void stilModusKnapp(Button b, boolean aktiv) {
+        if (b == null) return;
+        b.removeThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_CONTRAST);
+        b.addThemeVariants(aktiv ? ButtonVariant.LUMO_PRIMARY : ButtonVariant.LUMO_CONTRAST);
+    }
+
+    private void zoomTilOmrade(Long omradeId) {
+        if (omradeId == null) {
+            omradeFilter.clear();
+        } else {
+            omrader.stream().filter(o -> o.id() == omradeId).findFirst().ifPresent(omradeFilter::setValue);
+        }
+    }
+
+    private void velgKomponentFraKart(long komponentId) {
+        this.valgtKomponentId = komponentId;
+        Komponent komp = komponenter.stream().filter(k -> k.id() == komponentId).findFirst().orElse(null);
+        if (komp == null) {
+            return;
+        }
+        List<AvvikOversikt> kompAvvik = sisteTreff.stream()
+                .filter(a -> Objects.equals(a.komponentId(), komponentId))
+                .toList();
+        List<Inspeksjonsoppdrag> kompInsp = sisteOppdrag.stream()
+                .filter(o -> o.komponentId() == komponentId && o.status() != InspeksjonStatus.FULLFORT)
+                .toList();
+
+        byggKomponentFokusBoks(komp, kompAvvik, kompInsp);
+        if (!kompAvvik.isEmpty()) {
+            detaljPanel.visAvvik(kompAvvik.getFirst().id());
+        } else {
+            detaljPanel.visTomTilstand();
+        }
+        oppdaterBanekartVisning();
+    }
+
+    private void byggKomponentFokusBoks(Komponent k, List<AvvikOversikt> avvik, List<Inspeksjonsoppdrag> insp) {
+        komponentFokusBoks.removeAll();
+        komponentFokusBoks.setVisible(true);
+        komponentFokusBoks.setClassName("rt-komp-fokus");
+
+        HorizontalLayout topp = new HorizontalLayout();
+        topp.setWidthFull();
+        topp.setJustifyContentMode(JustifyContentMode.BETWEEN);
+        topp.setAlignItems(Alignment.CENTER);
+        Span kode = new Span(k.kode() + " — " + k.navn());
+        kode.getStyle().set("font-weight", "700").set("color", "#142B49").set("font-size", "0.95rem");
+        Button lukk = new Button("✕", e -> {
+            valgtKomponentId = null;
+            komponentFokusBoks.setVisible(false);
+            oppdaterBanekartVisning();
+        });
+        lukk.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
+        topp.add(kode, lukk);
+
+        String kmStr = String.format(Locale.forLanguageTag("nb-NO"), "%.1f", k.kmPosisjon());
+        Span meta = new Span(k.omradeNavn() + " · " + k.kategoriNavn() + " · " + k.sted() + " (km " + kmStr + ")");
+        meta.getStyle().set("font-size", "0.8rem").set("color", "#465466").set("display", "block").set("margin-top", "0.2rem");
+
+        komponentFokusBoks.add(topp, meta);
+
+        if (!insp.isEmpty()) {
+            Span inspRad = new Span("◎ Aktivt inspeksjonsoppdrag: " + insp.getFirst().tittel() + " (" + insp.getFirst().status().dbVerdi() + ")");
+            inspRad.getStyle().set("font-size", "0.8rem").set("font-weight", "600").set("color", "#005EB8").set("display", "block").set("margin-top", "0.35rem");
+            komponentFokusBoks.add(inspRad);
+        }
+
+        if (avvik.isEmpty()) {
+            Span frisk = new Span("✓ Frisk komponent — ingen åpne avvik registrert akkurat nå.");
+            frisk.getStyle().set("font-size", "0.82rem").set("font-weight", "600").set("color", "#0D652D").set("display", "block").set("margin-top", "0.4rem");
+            komponentFokusBoks.add(frisk);
+        } else if (avvik.size() > 1) {
+            Span lbl = new Span("Åpne avvik på " + k.kode() + " (" + avvik.size() + " — klikk for å bytte):");
+            lbl.getStyle().set("font-size", "0.78rem").set("font-weight", "600").set("color", "#142B49").set("display", "block").set("margin-top", "0.45rem");
+            FlexLayout valg = new FlexLayout();
+            valg.setFlexWrap(FlexLayout.FlexWrap.WRAP);
+            valg.getStyle().set("gap", "0.35rem").set("margin-top", "0.3rem");
+            for (AvvikOversikt a : avvik) {
+                Button b = new Button("#" + a.id() + " " + a.alvorlighetsgrad().dbVerdi() + " · " + a.status().dbVerdi(),
+                        e -> detaljPanel.visAvvik(a.id()));
+                b.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_CONTRAST);
+                valg.add(b);
+            }
+            komponentFokusBoks.add(lbl, valg);
         }
     }
 
     private void velgAvvik(long id) {
         detaljPanel.visAvvik(id);
-        if (flyttavleModus) {
+        sisteTreff.stream().filter(a -> a.id() == id).findFirst()
+                .ifPresent(a -> this.valgtKomponentId = a.komponentId());
+        if (modus == VisningsModus.FLYTTAVLE) {
             oppdaterListeKun();
         }
     }
@@ -414,7 +537,8 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
     }
 
     private void oppdaterListeKun() {
-        List<AvvikOversikt> treff = avvikTjeneste.sokAvvik(security.krevBruker(), new AvvikFilter(
+        BrukerInfo bruker = security.krevBruker();
+        sisteTreff = avvikTjeneste.sokAvvik(bruker, new AvvikFilter(
                 omradeFilter.getValue() == null ? null : omradeFilter.getValue().id(),
                 kategoriFilter.getValue() == null ? null : kategoriFilter.getValue().id(),
                 statusFilter.getValue(),
@@ -422,15 +546,44 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
                 sokFelt.getValue(),
                 sorteringFilter.getValue(),
                 null,
-                (flyttavleModus || kunAapne) ? Boolean.TRUE : null,
+                (modus == VisningsModus.BANEKART || modus == VisningsModus.FLYTTAVLE || kunAapne) ? Boolean.TRUE : null,
                 kunUtildelte ? Boolean.TRUE : null
         ));
-        antallLabel.setText((flyttavleModus ? "Flyttavle — " : "Tabell — ")
-                + treff.size() + (flyttavleModus || kunAapne ? " åpne avvik" : " aktive avvik"));
-        if (flyttavleModus) {
-            flyttavle.oppdater(treff, detaljPanel.valgtId());
+        sisteOppdrag = inspeksjonTjeneste.hentOppdrag(bruker, null);
+
+        String modusNavn = switch (modus) {
+            case BANEKART -> "Banekart";
+            case FLYTTAVLE -> "Flyttavle";
+            case TABELL -> "Tabell";
+        };
+        long synligeKomponenter = filtrerteKomponenter().size();
+        antallLabel.setText(modus == VisningsModus.BANEKART
+                ? modusNavn + " — " + synligeKomponenter + " anleggskomponenter · " + sisteTreff.size() + " åpne avvik"
+                : modusNavn + " — " + sisteTreff.size() + (kunAapne || modus == VisningsModus.FLYTTAVLE ? " åpne avvik" : " aktive avvik"));
+
+        if (modus == VisningsModus.BANEKART) {
+            oppdaterBanekartVisning();
+        } else if (modus == VisningsModus.FLYTTAVLE) {
+            flyttavle.oppdater(sisteTreff, detaljPanel.valgtId());
         } else {
-            tabell.oppdater(treff);
+            tabell.oppdater(sisteTreff);
         }
+    }
+
+    private List<Komponent> filtrerteKomponenter() {
+        Long katId = kategoriFilter.getValue() == null ? null : kategoriFilter.getValue().id();
+        String sok = sokFelt.getValue() == null ? "" : sokFelt.getValue().trim().toLowerCase();
+        return komponenter.stream()
+                .filter(k -> katId == null || k.kategoriId() == katId)
+                .filter(k -> sok.isEmpty()
+                        || k.kode().toLowerCase().contains(sok)
+                        || k.navn().toLowerCase().contains(sok)
+                        || k.sted().toLowerCase().contains(sok))
+                .toList();
+    }
+
+    private void oppdaterBanekartVisning() {
+        Long omrId = omradeFilter.getValue() == null ? null : omradeFilter.getValue().id();
+        banekart.oppdater(filtrerteKomponenter(), sisteTreff, sisteOppdrag, valgtKomponentId, omrId);
     }
 }

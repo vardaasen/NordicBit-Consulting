@@ -39,7 +39,7 @@
 | Rolle | Primær arbeidsflate | Hva RailTrack gir i hverdagen |
 | :--- | :--- | :--- |
 | **Felttekniker** | **Mobil-PWA (`/felt/`)** | Starter rett på **ett aktivt oppdrag av gangen** (*Fokuskort*), tydelig oppdragsbeskrivelse, bilder/PDF rett på kortet og komponentregister med umiddelbart duplikatvarsel. |
-| **Driftskoordinator** | **Web — Flyttavle (`/web/`)** | Visuell 5-kolonners tavle (*Registrert → Til kontroll*) med antall og eldste alder, side-ved-side detaljpanel uten blokkerende sprettoppvinduer, og egen planlegging av inspeksjonsoppdrag. |
+| **Driftskoordinator** | **Web — Banekart (`/web/`)** | Interaktivt **Banekart** (Kartverket + OpenRailwayMap) med alle 15 beskrevne anleggskomponenter langs Område 1–3, fargekodet etter verste åpne avvik, med *Krever beslutning*-køer, side-ved-side detaljpanel og ett-klikks veksling til **Flyttavle** og **Tabell**. |
 | **Feltingeniør & Geolog** | **Web — Fagkø (`/web/`)** | Går rett til åpne fagavvik (f.eks. *Grunnforhold og ras* for geolog), skriver faglige vurderinger og teknisk oppdragsbeskrivelse på samme avvik — null duplikate skjemaer. |
 | **Kvalitetsingeniør** | **Web — Kontrollkø (`/web/`)** | Ser avvik som venter på godkjenning, sjekker før-/etter-bilder og målinger, godkjenner med tydelig merke (*«✓ Godkjent av kvalitet»*) eller returnerer til felt. |
 | **Ledelse** | **Web — Situasjonsbilde (`/web/ledelse`)** | Interaktiv 12-måneders sesonggraf fordelt på fagområde, områdefordeling (Område 1–3) og flaskehalsoversikt — aggregert uten individmåling. |
@@ -64,10 +64,11 @@
    - Vis sammenleggbar **Neste i køen** og bytt evt. til et aktivt inspeksjonsoppdrag (f.eks. `SPV-104`).
    - Klikk **«+ Meld avvik på SPV-104»**: vis at område, fagkategori og sted arves automatisk fra komponenten, at **duplikatvarselet** slår ut umiddelbart på komponenten, og legg ved et syntetisk bilde/PDF. Send inn og vis at appen tar teknikeren rett tilbake til inspeksjonskortet.
 2. **Driftskoordinator på web (`/web/` — `koordinator@railtrack.example`):** *(2 min)*
-   - Vis **5-kolonners Flyttavle** (*Registrert → Til kontroll*) med antall, eldste alder og visuelt merke *«✓ Godkjent av kvalitet»* på kortet som er klart for lukking.
-   - Klikk på det nyregistrerte avviket — vis **side-ved-side detaljpanelet** (tavlen forblir synlig til venstre!).
+   - Vis den nye **Bane NOR driftsportalen** på innlogging (splittet profil med skjult demokonto-velger) og logg inn rett på **Banekartet** over Norge (Kartverket gråtone + OpenRailwayMap sporlag).
+   - Vis at alle **15 beskrevne komponenter** ligger plottet langs Område 1 (Øst), Område 2 (Sør-Vest/Fjell) og Område 3 (Nord) med fargekodet status (grønne friske komponenter, pulserende røde kritiske avvik, blå prikk for aktivt inspeksjonsoppdrag).
+   - Klikk **Område 2 · Sør-Vest** for å zoome rett inn på fjellstrekningen, og klikk en rød/oransje markør (f.eks. `SKJ-204` eller `SIG-102`) → vis **komponentkortet og side-ved-side detaljpanelet** (kartet forblir synlig til venstre!).
    - Demonstrer **innebygd forretningsvern**: prøv å tildele til Felttekniker *uten* oppdragsbeskrivelse → systemet avviser med tydelig norsk feilmelding. Skriv deretter en konkret oppdragsbeskrivelse, sett alvorlighet og tildel.
-   - Vis raskt fanen **Inspeksjonsoppdrag** (`/web/inspeksjoner`) for planlagte feltkontroller.
+   - Vis med ett klikk at **Flyttavle** (med *«✓ Godkjent av kvalitet»*-merket) og **Tabell** ligger rett ved siden av **Banekart**, samt fanen **Inspeksjonsoppdrag** (`/web/inspeksjoner`).
 3. **Tverrfaglig samarbeid — Geolog & Kvalitetsingeniør (`/web/`):** *(1,5 min)*
    - Logg inn som **Geolog** (`geolog@railtrack.example`): vis at hun lander rett i geologisk fagkø (*Grunnforhold og ras*), legger inn en geologisk risikovurdering på samme avvik, og har begrenset tilgang (kan ikke tildele eller sende til kontroll).
    - Logg inn som **Kvalitetsingeniør** (`kvalitet@railtrack.example`): vis kontrollkøen (*Til kontroll*), åpne før-/etter-bilde, og legg inn godkjenning (*Kvalitetskontroll*).
@@ -112,7 +113,7 @@
 **Hva som er naturlig neste steg etter uke 49 (planlagt videreutvikling):**
 1. **Avklare endelig ansvarsmodell med Bane NORs linjeledelse:** Velge mellom *Koordinatorstyrt drift* (anbefalt standard) eller *Utvidet feltingeniør-fullmakt* — allerede klargjort via konfigurasjon.
 2. **Ekte offline-synkronisering i tunnel/fjellstrøk:** Lokal lagringskø (IndexedDB) på mobil når mobildekning mangler.
-3. **Skylagring og bedriftsinnlogging:** Bytte vedleggsporten fra PostgreSQL til S3/Azure Blob og koble på Bane NORs SSO (Entra ID / OIDC) samt integrasjon mot eksisterende anleggsregister (Banedata).
+3. **Skylagring, bedriftsinnlogging og åpne geodata:** Bytte vedleggsporten fra PostgreSQL til S3/Azure Blob, koble på Bane NORs SSO (Entra ID / OIDC) og integrere **PostGIS + Geonorge *Jernbane – Banenettverk* (NLOD)** / Bane NORs anleggsregister (*Banedata*) for automatisk synk av hele landets spornett.
 4. **Automatiske varsler:** E-post/SMS-eskalering ved kritiske avvik som blir stående utildelt.
 
 **Avslutningsreplikk:**

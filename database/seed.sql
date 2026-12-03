@@ -21,25 +21,25 @@ INSERT INTO brukere (navn, epost, passord_hash, rolle) VALUES
     ('Kari Haugen',     'koordinator@railtrack.example',  '$2a$10$znnxDDtg.ClBEb9orj1JOuOWxsBUFznBZptns0azntlcuH3Qf79Te', 'DRIFTSKOORDINATOR'),
     ('Olav Strand',     'ledelse@railtrack.example',      '$2a$10$znnxDDtg.ClBEb9orj1JOuOWxsBUFznBZptns0azntlcuH3Qf79Te', 'LEDELSE');
 
--- END-02: 15 beskrevne fiktive jernbanekomponenter (dekker alle 3 områder x 5 fagkategorier)
-INSERT INTO komponenter (kode, navn, omrade_id, kategori_id, sted, beskrivelse) VALUES
-    ('SPV-104', 'Sporveksel 14 — hovedspor',          1, 1, 'Stasjon Øst — sporveksel 14',   'Elektrisk drevet sporveksel med vekselvarme på innkjør øst.'),
-    ('SIG-102', 'Hovedsignal 14B med signalskap',     1, 2, 'Stasjon Øst — sporveksel 14',   'Hovedsignal og tilhørende reléskap 14B ved innkjør Stasjon Øst.'),
-    ('KL-112',  'Kontaktledning mast og utligger 112',1, 3, 'Strekning Øst km 48,2',         'Kontaktledningsmast med dobbel utligger i kurve.'),
-    ('DRN-115', 'Stikkrenne og avskjæringsgrøft 115', 1, 4, 'Skjæring Øst km 52,0',          'Overvannsdrenering langs leirskråning på østre linje.'),
-    ('SIK-107', 'Sikkerhetsgjerde planovergang 7',    1, 5, 'Planovergang 7 — sørside',      'Sikringsgjerde og varselskilt ved gangvei og planovergang 7.'),
+-- END-02: 15 beskrevne fiktive jernbanekomponenter med syntetiske kartkoordinater langs Område 1–3
+INSERT INTO komponenter (kode, navn, omrade_id, kategori_id, sted, breddegrad, lengdegrad, km_posisjon, beskrivelse) VALUES
+    ('SPV-104', 'Sporveksel 14 — hovedspor',          1, 1, 'Stasjon Øst — sporveksel 14',   59.9560, 11.0450,  21.00, 'Elektrisk drevet sporveksel med vekselvarme på innkjør øst.'),
+    ('SIG-102', 'Hovedsignal 14B med signalskap',     1, 2, 'Stasjon Øst — sporveksel 14',   59.9542, 11.0490,  21.20, 'Hovedsignal og tilhørende reléskap 14B ved innkjør Stasjon Øst.'),
+    ('KL-112',  'Kontaktledning mast og utligger 112',1, 3, 'Strekning Øst km 48,2',         60.1939, 11.1004,  48.20, 'Kontaktledningsmast med dobbel utligger i kurve.'),
+    ('DRN-115', 'Stikkrenne og avskjæringsgrøft 115', 1, 4, 'Skjæring Øst km 52,0',          60.2285, 11.1580,  52.00, 'Overvannsdrenering langs leirskråning på østre linje.'),
+    ('SIK-107', 'Sikkerhetsgjerde planovergang 7',    1, 5, 'Planovergang 7 — sørside',      60.0320, 11.0640,  31.00, 'Sikringsgjerde og varselskilt ved gangvei og planovergang 7.'),
 
-    ('SPV-208', 'Sporveksel 8 — Fjordstasjon',        2, 1, 'Fjordstasjon — spor 2',         'Hovedsporveksel ved kryssingsspor på Fjordstasjon.'),
-    ('SIG-211', 'Akselteller sektor 211',             2, 2, 'Dalstasjon — innkjør vest',     'Akselteller og balisegruppe ved vestre innkjør.'),
-    ('KL-205',  'Bærelinje tunnelportal B',           2, 3, 'Fjelltunnel vest — portal B',   'Oppheng og strammefeste for kontaktledning ved tunnelinnslag.'),
-    ('SKJ-204', 'Fjellskjæring km 142,8',             2, 4, 'Skjæring km 142,8',             'Boltesikret fjellskjæring med dreneringsgrøft i fjellstrekning.'),
-    ('SIK-214', 'Rømningsskilt og tunnelbelysning',   2, 5, 'Fjelltunnel vest — portal A',   'Nødbelysning og rømningsskilt ved vestre tunnelportal.'),
+    ('SPV-208', 'Sporveksel 8 — Fjordstasjon',        2, 1, 'Fjordstasjon — spor 2',         60.6290,  6.4106, 285.10, 'Hovedsporveksel ved kryssingsspor på Fjordstasjon.'),
+    ('SIG-211', 'Akselteller sektor 211',             2, 2, 'Dalstasjon — innkjør vest',     60.6540,  6.8420, 241.00, 'Akselteller og balisegruppe ved vestre innkjør.'),
+    ('KL-205',  'Bærelinje tunnelportal B',           2, 3, 'Fjelltunnel vest — portal B',   60.6019,  7.5042, 192.40, 'Oppheng og strammefeste for kontaktledning ved tunnelinnslag.'),
+    ('SKJ-204', 'Fjellskjæring km 142,8',             2, 4, 'Skjæring km 142,8',             60.5336,  8.2064, 142.80, 'Boltesikret fjellskjæring med dreneringsgrøft i fjellstrekning.'),
+    ('SIK-214', 'Rømningsskilt og tunnelbelysning',   2, 5, 'Fjelltunnel vest — portal A',   60.6048,  7.4790, 194.00, 'Nødbelysning og rømningsskilt ved vestre tunnelportal.'),
 
-    ('BRU-318', 'Skinnefeste Elvebru nord',           3, 1, 'Elvebru nord km 218',           'Bruoverbygning med direkte skinnefester og bolteforbindelser.'),
-    ('SIG-303', 'Akselteller sidespor 3',             3, 2, 'Stasjon Nord — spor 3',         'Akselteller for togdeteksjon ved sidespor 3 på Stasjon Nord.'),
-    ('KL-309',  'Strammeanlegg kontaktledning 309',   3, 3, 'Nordbane km 231,5',             'Loddstrammeanlegg og isolatorer for kontaktledning i nord.'),
-    ('SKJ-312', 'Skråning og rassikringsnett km 240', 3, 4, 'Fjellside nord km 240,4',       'Rassikringsnett og fanggjerde mot bratt fjellside.'),
-    ('SIK-310', 'Bom og varslingslys planovergang 12',3, 5, 'Planovergang 12 — nord',        'Vegsikringsanlegg med helbom og akustisk varsling.');
+    ('BRU-318', 'Skinnefeste Elvebru nord',           3, 1, 'Elvebru nord km 218',           64.4680, 12.3160, 218.00, 'Bruoverbygning med direkte skinnefester og bolteforbindelser.'),
+    ('SIG-303', 'Akselteller sidespor 3',             3, 2, 'Stasjon Nord — spor 3',         63.4362, 10.3991,   1.20, 'Akselteller for togdeteksjon ved sidespor 3 på Stasjon Nord.'),
+    ('KL-309',  'Strammeanlegg kontaktledning 309',   3, 3, 'Nordbane km 231,5',             64.0148, 11.4954, 231.50, 'Loddstrammeanlegg og isolatorer for kontaktledning i nord.'),
+    ('SKJ-312', 'Skråning og rassikringsnett km 240', 3, 4, 'Fjellside nord km 240,4',       64.6520, 12.6480, 240.40, 'Rassikringsnett og fanggjerde mot bratt fjellside.'),
+    ('SIK-310', 'Bom og varslingslys planovergang 12',3, 5, 'Planovergang 12 — nord',        63.4680, 10.9230,  34.60, 'Vegsikringsanlegg med helbom og akustisk varsling.');
 
 -- END-03: Beskrevne inspeksjonsoppdrag sendt ut av Driftskoordinator (bruker 5) til Felttekniker (bruker 1)
 INSERT INTO inspeksjonsoppdrag (komponent_id, tildelt_til_id, opprettet_av_id, tittel, beskrivelse, status, planlagt_dato) VALUES

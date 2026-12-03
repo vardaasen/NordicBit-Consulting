@@ -196,3 +196,166 @@ body {
     border: 2px solid var(--bn-blue);
     background: #F7FBFF;
 }
+
+/* Banekart (Leaflet + Kartverket + OpenRailwayMap) */
+.rt-banekart-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.rt-map-zoombar {
+    gap: 0.45rem;
+    align-items: center;
+}
+
+.rt-map-canvas {
+    height: 540px;
+    min-height: 440px;
+    border-radius: 10px;
+    border: 1px solid var(--bn-border);
+    background: #E9EFF5;
+    z-index: 1;
+}
+
+.rt-map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: #F8FAFC;
+    border: 1px solid var(--bn-border);
+    border-radius: 8px;
+}
+
+.rt-map-divicon {
+    background: transparent !important;
+    border: none !important;
+}
+
+.rt-map-pin-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+}
+
+.rt-map-pin-dot {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 3px solid #142B49;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    box-shadow: 0 2px 6px rgba(20, 43, 73, 0.35);
+    z-index: 2;
+}
+
+.rt-map-pin-code {
+    margin-top: 2px;
+    background: rgba(255, 255, 255, 0.96);
+    color: #142B49;
+    border: 1.5px solid #142B49;
+    border-radius: 4px;
+    padding: 0 4px;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.35;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(20, 43, 73, 0.22);
+    z-index: 2;
+}
+
+.rt-map-pin-selected .rt-map-pin-dot {
+    transform: scale(1.22);
+    box-shadow: 0 0 0 4px rgba(0, 94, 184, 0.38), 0 3px 10px rgba(20, 43, 73, 0.45);
+}
+
+.rt-map-insp-dot {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #005EB8;
+    border: 2px solid #FFFFFF;
+}
+
+.rt-map-pulse {
+    position: absolute;
+    top: -4px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(197, 34, 31, 0.32);
+    animation: rt-pulse-anim 1.9s infinite ease-out;
+    z-index: 1;
+}
+
+@keyframes rt-pulse-anim {
+    0%   { transform: scale(0.8); opacity: 0.85; }
+    100% { transform: scale(1.85); opacity: 0; }
+}
+
+/* Ny splittet Bane NOR Login-portal (v2.0) */
+.rt-login-shell {
+    min-height: 100vh;
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(320px, 1.08fr) minmax(340px, 1fr);
+    background: var(--bn-gray-bg);
+}
+
+.rt-login-hero {
+    background: linear-gradient(155deg, #142B49 0%, #0D1E35 65%, #0A3768 100%);
+    color: #FFFFFF;
+    padding: 3rem 3.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.rt-login-form-pane {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2.25rem 1.75rem;
+}
+
+.rt-login-card {
+    background: #FFFFFF;
+    border: 1px solid var(--bn-border);
+    border-radius: 14px;
+    padding: 2rem;
+    width: min(440px, 100%);
+    box-shadow: 0 10px 28px rgba(20, 43, 73, 0.08);
+}
+
+.rt-komp-fokus {
+    background: #F4F8FD;
+    border: 1px solid #B7D4F4;
+    border-left: 4px solid var(--bn-navy);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+@media (max-width: 860px) {
+    .rt-login-shell {
+        grid-template-columns: 1fr;
+    }
+    .rt-login-hero {
+        padding: 2rem 1.5rem;
+    }
+}

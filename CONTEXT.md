@@ -21,8 +21,12 @@ Konkret strekningspunkt, anlegg eller lokasjon innenfor et område — i RailTra
 _Avoid_: Adresse, punkt, plass
 
 **Komponent**:
-En forhåndsbeskrevet fysisk del av jernbaneinfrastrukturen i anleggsregisteret (med unik kode, navn, område, fagkategori og sted). Hele systemet er beskrevet, og ethvert teknisk avvik peker alltid til en konkret komponent som inspiseres.
+En forhåndsbeskrevet fysisk del av jernbaneinfrastrukturen i anleggsregisteret (med unik kode, navn, område, fagkategori, sted, kilometerposisjon og geografiske koordinater for banekart). Hele systemet er beskrevet, og ethvert teknisk avvik peker alltid til en konkret komponent som inspiseres.
 _Avoid_: Objekt, enhet, ting, utstyrspost
+
+**Banekart**:
+Geografisk og strekningsbasert driftsoversikt for driftskoordinator som viser alle beskrevne anleggskomponenter langs jernbanenettet (Område 1, 2 og 3) med fargekodet status for åpne avvik og aktive inspeksjonsoppdrag (bygget på åpne norske karttjenester som Kartverket og OpenRailwayMap).
+_Avoid_: Kartmodul, GIS-widget, pin-kart
 
 ### Brukere og roller (felles arbeidsflate)
 

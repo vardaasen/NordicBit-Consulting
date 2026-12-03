@@ -206,7 +206,7 @@ export function renderVedleggElement(vedlegg, avvikId) {
 
     const meta = document.createElement('span');
     meta.className = 'vedlegg-meta';
-    meta.textContent = `${formatBytes(v.storrelseBytes)} · ${v.lastetOppAvNavn}`;
+    meta.textContent = `${formatBytes(v.storrelseBytes)} · ${v.opplastetAvNavn || 'Ukjent'}`;
 
     lenke.append(navn, meta);
     grid.appendChild(lenke);

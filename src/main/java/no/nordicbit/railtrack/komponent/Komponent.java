@@ -9,6 +9,9 @@ public record Komponent(
         long kategoriId,
         String kategoriNavn,
         String sted,
+        double breddegrad,
+        double lengdegrad,
+        double kmPosisjon,
         String beskrivelse
 ) {
     public String visningsnavn() {
