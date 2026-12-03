@@ -7,7 +7,7 @@
   <style>
     :root {
       --navy: #142B49;
-      --dark-navy: #0D1E35;
+      --dark-navy: #0B192C;
       --blue: #005EB8;
       --light-blue: #E8F2FC;
       --bg: #F6F8FB;
@@ -31,15 +31,11 @@
       height: 100%;
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Roboto, sans-serif;
-      background: #0B1524;
+      background: #081220;
       color: var(--text);
     }
 
-    .deck {
-      width: 100vw;
-      height: 100vh;
-      position: relative;
-    }
+    .deck { width: 100vw; height: 100vh; position: relative; }
 
     .slide {
       position: absolute;
@@ -47,764 +43,741 @@
       display: none;
       flex-direction: column;
       background: var(--bg);
-      padding: 2.8rem 4.2rem 3.4rem 4.2rem;
+      padding: 2.2rem 4rem 3.4rem 4rem;
       border-top: 8px solid var(--blue);
       overflow: hidden;
     }
     .slide.active { display: flex; }
     .slide.dark {
-      background: linear-gradient(145deg, var(--navy) 0%, var(--dark-navy) 70%, #0A3768 100%);
+      background: radial-gradient(circle at 80% 25%, #163A66 0%, var(--navy) 45%, var(--dark-navy) 100%);
       color: #FFFFFF;
     }
 
     .kicker {
-      font-size: 0.9rem;
+      font-size: 0.86rem;
       font-weight: 800;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--blue);
-      margin-bottom: 0.35rem;
+      margin-bottom: 0.25rem;
     }
     .slide.dark .kicker { color: #93C5FD; }
 
     h1 {
-      font-size: clamp(2.6rem, 4.5vw, 4.4rem);
-      font-weight: 800;
-      margin: 0.2rem 0 0.7rem 0;
-      line-height: 1.06;
-      letter-spacing: -0.02em;
+      font-size: clamp(3rem, 5.2vw, 5rem);
+      font-weight: 900;
+      margin: 0.1rem 0 0.6rem 0;
+      line-height: 1.03;
+      letter-spacing: -0.025em;
     }
     h2 {
-      font-size: clamp(1.7rem, 2.7vw, 2.45rem);
-      font-weight: 800;
-      margin: 0 0 1.4rem 0;
+      font-size: clamp(1.9rem, 3.1vw, 2.8rem);
+      font-weight: 900;
+      margin: 0 0 1.2rem 0;
       color: var(--navy);
-      line-height: 1.15;
+      line-height: 1.12;
+      letter-spacing: -0.015em;
     }
     .slide.dark h2 { color: #FFFFFF; }
 
-    .body-area {
+    .stage {
       flex: 1;
       display: flex;
-      flex-direction: column;
+      align-items: center;
       justify-content: center;
       min-height: 0;
-    }
-
-    /* Grids & Cards */
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
-    .stack-sm { display: flex; flex-direction: column; gap: 0.72rem; }
-
-    .card {
-      background: #FFFFFF;
-      border: 1px solid var(--border);
-      border-top: 5px solid var(--blue);
-      border-radius: 12px;
-      padding: 1.25rem 1.4rem;
-      box-shadow: 0 4px 14px rgba(20, 43, 73, 0.06);
-    }
-    .card.red { border-top-color: var(--red); }
-    .card.orange { border-top-color: var(--orange); }
-    .card.green { border-top-color: var(--green); }
-    .card.navy { border-top-color: var(--navy); }
-
-    .card h3 {
-      margin: 0 0 0.5rem 0;
-      font-size: 1.18rem;
-      color: var(--navy);
-    }
-    .card p {
-      margin: 0;
-      font-size: 1rem;
-      line-height: 1.45;
-      color: var(--text);
-    }
-    .card ul {
-      margin: 0.4rem 0 0 0;
-      padding-left: 1.2rem;
-      font-size: 0.98rem;
-      line-height: 1.5;
-    }
-    .card li { margin-bottom: 0.45rem; }
-
-    /* Hero slide */
-    .hero-grid {
-      display: grid;
-      grid-template-columns: 1.45fr 0.85fr;
-      gap: 2.5rem;
-      align-items: center;
-      height: 100%;
-    }
-    .hero-sub {
-      font-size: clamp(1.25rem, 1.8vw, 1.65rem);
-      color: #E2E8F0;
-      line-height: 1.4;
-      margin: 0 0 2rem 0;
-      max-width: 34ch;
-    }
-    .pill-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.9rem; }
-    .hero-pill {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(147, 197, 253, 0.35);
-      border-radius: 12px;
-      padding: 1rem 1.1rem;
-    }
-    .hero-pill strong { display: block; font-size: 1.22rem; color: #FFFFFF; margin-bottom: 0.25rem; }
-    .hero-pill span { font-size: 0.92rem; color: #CBD5E1; }
-
-    .track-card {
-      background: rgba(13, 30, 53, 0.72);
-      border: 1px solid rgba(147, 197, 253, 0.25);
-      border-radius: 16px;
-      padding: 1.6rem 1.8rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-    }
-    .track-node { display: flex; align-items: center; gap: 0.9rem; }
-    .track-dot {
-      width: 18px; height: 18px; border-radius: 50%;
-      border: 3px solid #FFFFFF; flex-shrink: 0;
-    }
-
-    /* Role rows */
-    .role-row {
-      background: #FFFFFF;
-      border: 1px solid var(--border);
-      border-left: 7px solid var(--blue);
-      border-radius: 10px;
-      padding: 0.85rem 1.2rem;
-      display: grid;
-      grid-template-columns: 240px 1fr;
-      gap: 1rem;
-      align-items: center;
-    }
-    .role-row strong { font-size: 1.08rem; color: var(--navy); display: block; }
-    .role-row .flate { font-size: 0.86rem; font-weight: 700; color: var(--blue); }
-    .role-row .desc { font-size: 0.98rem; line-height: 1.38; color: var(--text); }
-
-    /* Risk Matrix */
-    .matrix-tbl {
       width: 100%;
-      border-collapse: separate;
-      border-spacing: 5px;
-      font-size: 0.9rem;
-      text-align: center;
-      margin-bottom: 0.7rem;
     }
-    .matrix-tbl th {
+
+    .stage svg {
+      width: 100%;
+      height: 100%;
+      max-height: 70vh;
+      display: block;
+    }
+
+    /* Slide 4 big visual matrix */
+    .big-matrix {
+      width: min(1040px, 100%);
+      border-collapse: separate;
+      border-spacing: 10px;
+      text-align: center;
+    }
+    .big-matrix th {
       background: var(--navy);
       color: #FFFFFF;
-      padding: 0.5rem 0.4rem;
-      border-radius: 6px;
-      font-size: 0.82rem;
+      padding: 1rem 0.8rem;
+      border-radius: 12px;
+      font-size: 1.15rem;
+      font-weight: 800;
     }
-    .matrix-tbl td.rh {
-      background: #F1F5F9;
+    .big-matrix td.rh {
+      background: #FFFFFF;
+      border: 2px solid var(--border);
       color: var(--navy);
       text-align: left;
-      padding: 0.45rem 0.6rem;
-      border-radius: 6px;
-      font-weight: 700;
-      font-size: 0.82rem;
+      padding: 1rem 1.2rem;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 1.15rem;
     }
-    .matrix-tbl td.rh small { display: block; font-weight: 500; color: var(--muted); font-size: 0.74rem; }
-    .c-krit { background: var(--red-bg); color: var(--red); border: 1.5px solid var(--red); border-radius: 6px; font-weight: 800; padding: 0.55rem; }
-    .c-hoy { background: var(--orange-bg); color: var(--orange-txt); border: 1.5px solid var(--orange); border-radius: 6px; font-weight: 800; padding: 0.55rem; }
-    .c-mid { background: var(--light-blue); color: var(--blue); border: 1.5px solid var(--blue); border-radius: 6px; font-weight: 800; padding: 0.55rem; }
-    .c-lav { background: var(--green-bg); color: var(--green); border: 1.5px solid var(--green); border-radius: 6px; font-weight: 800; padding: 0.55rem; }
-
-    /* Roadmap steps */
-    .step-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #F8FAFC;
-      border: 1.5px solid var(--border);
-      border-left: 7px solid var(--blue);
-      border-radius: 9px;
-      padding: 0.6rem 0.9rem;
-      font-size: 0.94rem;
+    .big-matrix td.rh span {
+      display: block;
+      font-weight: 500;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 0.15rem;
     }
-    .step-item.intake { border-left-color: var(--orange); }
-    .step-item.done { border-left-color: var(--green); background: var(--green-bg); border-color: #86EFAC; }
-    .step-item strong { color: var(--navy); }
-    .step-item.done strong { color: var(--green); }
-    .step-item span { color: var(--muted); font-size: 0.86rem; }
+    .big-matrix td.cell {
+      border-radius: 14px;
+      padding: 1.35rem 1rem;
+      font-size: 1.45rem;
+      font-weight: 900;
+    }
+    .m-krit { background: var(--red-bg); color: var(--red); border: 3px solid var(--red); }
+    .m-hoy { background: var(--orange-bg); color: var(--orange-txt); border: 3px solid var(--orange); }
+    .m-mid { background: var(--light-blue); color: var(--blue); border: 3px solid var(--blue); }
+    .m-lav { background: var(--green-bg); color: var(--green); border: 3px solid var(--green); }
 
-    /* Demo slide */
-    .demo-step {
+    /* Slide 6 Live demo visual buttons */
+    .demo-grid {
       display: grid;
-      grid-template-columns: 48px 1fr auto;
-      gap: 1rem;
-      align-items: center;
-      background: rgba(255, 255, 255, 0.09);
-      border: 1px solid rgba(147, 197, 253, 0.32);
-      border-radius: 12px;
-      padding: 0.95rem 1.25rem;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.25rem;
+      width: 100%;
     }
-    .demo-num {
-      width: 44px; height: 44px; border-radius: 50%;
-      background: var(--blue); color: #FFFFFF;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1.3rem; font-weight: 800;
-    }
-    .demo-step strong { display: block; font-size: 1.15rem; color: #FFFFFF; margin-bottom: 0.2rem; }
-    .demo-step p { margin: 0; font-size: 0.95rem; color: #CBD5E1; }
-    .demo-link {
-      background: #FFFFFF;
-      color: var(--navy);
-      text-decoration: none;
-      font-weight: 800;
-      font-size: 0.88rem;
-      padding: 0.55rem 0.95rem;
-      border-radius: 8px;
-      white-space: nowrap;
-      transition: transform 0.12s ease, background 0.12s ease;
-    }
-    .demo-link:hover { background: var(--light-blue); transform: translateY(-1px); }
-
-    /* Architecture tiers */
-    .tier {
-      background: #FFFFFF;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
+    .demo-tile {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(147, 197, 253, 0.35);
+      border-radius: 18px;
+      padding: 1.6rem 1.3rem;
       display: flex;
       flex-direction: column;
-    }
-    .tier-head {
-      background: var(--navy);
+      align-items: center;
+      text-align: center;
+      gap: 0.85rem;
+      text-decoration: none;
       color: #FFFFFF;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .demo-tile:hover {
+      transform: translateY(-4px);
+      background: rgba(0, 94, 184, 0.32);
+      border-color: #93C5FD;
+    }
+    .demo-icon {
+      width: 68px; height: 68px; border-radius: 18px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; font-weight: 900;
+    }
+    .demo-tile strong { font-size: 1.25rem; }
+    .demo-tile span { font-size: 0.92rem; color: #CBD5E1; }
+    .demo-cta {
+      margin-top: auto;
+      background: #FFFFFF;
+      color: var(--navy);
       font-weight: 800;
-      font-size: 0.92rem;
-      letter-spacing: 0.06em;
-      text-align: center;
-      padding: 0.7rem;
-    }
-    .tier-body { padding: 1rem; display: flex; flex-direction: column; gap: 0.85rem; flex: 1; }
-    .tier-box {
-      background: #F8FAFC;
-      border: 1px solid #E2E8F0;
-      border-radius: 9px;
-      padding: 0.9rem;
-      flex: 1;
-    }
-    .tier-box strong { display: block; font-size: 1.02rem; color: var(--navy); margin-bottom: 0.35rem; }
-    .tier-box p { margin: 0; font-size: 0.9rem; line-height: 1.42; color: var(--text); }
-
-    /* Closing banner */
-    .closing-banner {
-      margin-top: 1.1rem;
-      background: var(--navy);
-      color: #FFFFFF;
-      border-radius: 10px;
-      padding: 0.9rem 1.2rem;
-      text-align: center;
-      font-size: 1.08rem;
-      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 0.45rem 0.95rem;
+      border-radius: 999px;
     }
 
-    /* Footer & Controls */
+    /* Slide 8 giant metric shields */
+    .shield-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.35rem;
+      width: 100%;
+    }
+    .shield {
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      border-top: 8px solid var(--blue);
+      border-radius: 18px;
+      padding: 2.2rem 1.4rem;
+      text-align: center;
+      box-shadow: 0 10px 26px rgba(20, 43, 73, 0.07);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .shield .big { font-size: clamp(2.8rem, 4.4vw, 4.2rem); font-weight: 900; line-height: 1; }
+    .shield strong { font-size: 1.15rem; color: var(--navy); }
+    .shield span { font-size: 0.9rem; color: var(--muted); }
+
+    /* Minimal HUD */
     .hud {
       position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 44px;
+      left: 0; right: 0; bottom: 0;
+      height: 42px;
       padding: 0 2rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
       background: rgba(246, 248, 251, 0.92);
       border-top: 1px solid var(--border);
       z-index: 20;
     }
     body.is-dark .hud {
-      background: rgba(13, 30, 53, 0.92);
+      background: rgba(11, 25, 44, 0.92);
       color: #CBD5E1;
       border-top-color: rgba(147, 197, 253, 0.2);
     }
     .progress-bar {
-      position: fixed;
-      left: 0;
-      bottom: 44px;
-      height: 4px;
-      background: var(--blue);
-      transition: width 0.22s ease;
-      z-index: 21;
+      position: fixed; left: 0; bottom: 42px; height: 4px;
+      background: var(--blue); transition: width 0.22s ease; z-index: 21;
     }
-    .hud-btns { display: flex; gap: 0.45rem; align-items: center; }
+    .hud-btns { display: flex; gap: 0.4rem; align-items: center; }
     .hud-btn {
       border: 1px solid var(--border);
-      background: #FFFFFF;
-      color: var(--navy);
-      border-radius: 6px;
-      padding: 0.25rem 0.65rem;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
+      background: #FFFFFF; color: var(--navy);
+      border-radius: 6px; padding: 0.22rem 0.6rem;
+      font-size: 0.76rem; font-weight: 700; cursor: pointer;
     }
-    .hud-btn:hover { background: var(--light-blue); }
     body.is-dark .hud-btn {
-      background: rgba(255, 255, 255, 0.12);
-      color: #FFFFFF;
-      border-color: rgba(255, 255, 255, 0.25);
-    }
-
-    /* Inline Notes Drawer (toggle med N) */
-    .notes-drawer {
-      position: fixed;
-      right: 1.2rem;
-      bottom: 56px;
-      width: min(520px, 92vw);
-      max-height: 44vh;
-      overflow-y: auto;
-      background: #0F172A;
-      color: #F1F5F9;
-      border: 2px solid var(--blue);
-      border-radius: 12px;
-      padding: 1rem 1.2rem;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-      z-index: 30;
-      display: none;
-      font-size: 0.92rem;
-      line-height: 1.5;
-      white-space: pre-wrap;
-    }
-    .notes-drawer.open { display: block; }
-    .notes-drawer-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 800;
-      color: #93C5FD;
-      margin-bottom: 0.5rem;
-      font-size: 0.84rem;
-      text-transform: uppercase;
+      background: rgba(255,255,255,0.12); color: #FFFFFF; border-color: rgba(255,255,255,0.25);
     }
   </style>
 </head>
 <body>
   <div class="deck" id="deck">
 
-    <!-- SLIDE 1 -->
-    <section class="slide dark active" data-notes="[0:00 – 0:45 | Del 1: Introduksjon]
-TIPS FOR MAC 2 SKJERMER:
-• Trykk tasten S for å åpne eget Talenotat-vindu → dra det til din egen Mac-skjerm!
-• La denne Chrome-fanen stå på lerretet i fullskjerm (F), med /felt/ i fane 2 og /web/ i fane 3 (bytt med Cmd+1 / Cmd+2 / Cmd+3).
+    <!-- SLIDE 1: HERO (NESTEN REN VISUAL) -->
+    <section class="slide dark active" data-notes="⏱ 0:00 – 0:45 | INTRODUKSJON
 
-TALEPUNKT:
-«God dag! Jeg representerer NordicBit Consulting, og i dag presenterer vi RailTrack — en helhetlig digital plattform for teknisk avvikshåndtering i Bane NORs driftsavdeling.
-Løsningen kobler sammen alle 45 ansatte på tvers av Område 1, 2 og 3 og alle 6 samarbeidende roller — fra feltteknikeren ute i sporet til driftskoordinator, fagspesialister og ledelse.
-Om noen minutter viser jeg hele flyten live rett her i nettleseren.»">
-      <div class="body-area">
-        <div class="hero-grid">
-          <div>
-            <div class="kicker">NordicBit Consulting · Leveransepresentasjon</div>
-            <h1>RailTrack</h1>
-            <p class="hero-sub">Digitalt system for teknisk avvikshåndtering i Bane NORs driftsavdeling</p>
-            <div class="pill-row">
-              <div class="hero-pill"><strong>45 ansatte</strong><span>Område 1, 2 og 3</span></div>
-              <div class="hero-pill"><strong>6 roller</strong><span>Fra felt til ledelse</span></div>
-              <div class="hero-pill"><strong>Én plattform</strong><span>Web + Mobil-PWA + PostgreSQL</span></div>
-            </div>
-            <p style="margin-top:2rem;color:#94A3B8;font-size:0.92rem;">Programvareutvikling 2 · Samlingsuke 49 · 3. desember 2026</p>
-          </div>
-          <div class="track-card">
-            <div style="font-size:0.82rem;font-weight:800;letter-spacing:0.08em;color:#93C5FD;text-transform:uppercase;">Driftsområder i RailTrack</div>
-            <div class="track-node"><span class="track-dot" style="background:#137333;"></span><div><strong>Område 3 · Nord</strong><br><span style="color:#CBD5E1;font-size:0.86rem;">Elvebruer, akseltellere & stasjonsspor</span></div></div>
-            <div class="track-node"><span class="track-dot" style="background:#C5221F;"></span><div><strong>Område 2 · Sør-Vest / Fjell</strong><br><span style="color:#CBD5E1;font-size:0.86rem;">Skjæringer, kulverter & fjelltunnel</span></div></div>
-            <div class="track-node"><span class="track-dot" style="background:#D97706;"></span><div><strong>Område 1 · Øst</strong><br><span style="color:#CBD5E1;font-size:0.86rem;">Sporveksler, signalskap & planoverganger</span></div></div>
-            <div style="border-top:1px solid rgba(147,197,253,0.22);padding-top:0.8rem;font-size:0.84rem;color:#93C5FD;">
-              15 beskrevne anleggskomponenter · 100 % fiktive data
-            </div>
-          </div>
-        </div>
+• Åpne med ro: «God dag! Jeg representerer NordicBit Consulting, og i dag viser jeg RailTrack — vår plattform for teknisk avvikshåndtering i Bane NORs driftsavdeling.»
+• Pek på kartkorridoren på lerretet: «45 ansatte på tvers av Område 1, 2 og 3 — og 6 roller som nå jobber i én og samme flyt.»
+• «Jeg holder lysbildene enkle og visuelle, og bruker mesteparten av tiden på live demonstrasjon i nettleseren.»
+
+👉 TIPS: Dra dette notatvinduet til din egen Mac-skjerm. På lerretet har du Chrome med fane 1 (denne), fane 2 (/felt/) og fane 3 (/web/).">
+      <div class="stage">
+        <svg viewBox="0 0 1200 580" role="img" aria-label="RailTrack for Bane NOR — Område 1, 2 og 3">
+          <!-- Venstre tekst -->
+          <text x="40" y="135" fill="#93C5FD" font-size="18" font-weight="800" letter-spacing="3">NORDICBIT CONSULTING  ·  BANE NOR</text>
+          <text x="40" y="245" fill="#FFFFFF" font-size="92" font-weight="900">RailTrack</text>
+          <text x="40" y="305" fill="#E2E8F0" font-size="28" font-weight="500">Digital teknisk avvikshåndtering</text>
+          <text x="40" y="345" fill="#94A3B8" font-size="22">Fra felttekniker i sporet til driftsledelse i sanntid</text>
+
+          <!-- 3 enkle nøkkeltall-pills -->
+          <rect x="40" y="405" width="190" height="84" rx="14" fill="rgba(255,255,255,0.08)" stroke="rgba(147,197,253,0.35)"/>
+          <text x="64" y="445" fill="#FFFFFF" font-size="26" font-weight="900">45 ansatte</text>
+          <text x="64" y="472" fill="#CBD5E1" font-size="15">Område 1, 2 og 3</text>
+
+          <rect x="250" y="405" width="180" height="84" rx="14" fill="rgba(255,255,255,0.08)" stroke="rgba(147,197,253,0.35)"/>
+          <text x="274" y="445" fill="#FFFFFF" font-size="26" font-weight="900">6 roller</text>
+          <text x="274" y="472" fill="#CBD5E1" font-size="15">Én samlet flyt</text>
+
+          <rect x="450" y="405" width="215" height="84" rx="14" fill="rgba(255,255,255,0.08)" stroke="rgba(147,197,253,0.35)"/>
+          <text x="474" y="445" fill="#FFFFFF" font-size="26" font-weight="900">Web + Mobil</text>
+          <text x="474" y="472" fill="#CBD5E1" font-size="15">Felles API &amp; DB</text>
+
+          <!-- Høyre visuell jernbanekorridor -->
+          <rect x="735" y="40" width="425" height="500" rx="24" fill="rgba(11,25,44,0.72)" stroke="rgba(147,197,253,0.25)" stroke-width="1.5"/>
+          <!-- Sporlinjer -->
+          <path d="M 850 95 C 850 185, 810 235, 845 310 C 875 380, 910 430, 880 490" fill="none" stroke="#005EB8" stroke-width="10" stroke-linecap="round"/>
+          <path d="M 850 95 C 850 185, 810 235, 845 310 C 875 380, 910 430, 880 490" fill="none" stroke="#93C5FD" stroke-width="2" stroke-dasharray="10 10"/>
+          <!-- Sidegren -->
+          <path d="M 845 310 C 905 305, 955 270, 995 235" fill="none" stroke="#387AC2" stroke-width="6" stroke-linecap="round"/>
+
+          <!-- Stasjoner -->
+          <circle cx="850" cy="115" r="20" fill="#137333" stroke="#FFFFFF" stroke-width="4"/>
+          <text x="888" y="112" fill="#FFFFFF" font-size="20" font-weight="800">Område 3 · Nord</text>
+          <text x="888" y="136" fill="#86EFAC" font-size="14" font-weight="700">BRU-318 · Frisk &amp; overvåket</text>
+
+          <circle cx="845" cy="310" r="26" fill="rgba(197,34,31,0.28)"/>
+          <circle cx="845" cy="310" r="18" fill="#C5221F" stroke="#FFFFFF" stroke-width="4"/>
+          <text x="888" y="306" fill="#FFFFFF" font-size="20" font-weight="800">Område 2 · Sør-Vest</text>
+          <text x="888" y="330" fill="#FCA5A5" font-size="14" font-weight="700">SKJ-204 · Kritisk rasvurdering</text>
+
+          <circle cx="882" cy="465" r="18" fill="#D97706" stroke="#FFFFFF" stroke-width="4"/>
+          <circle cx="868" cy="451" r="9" fill="#F59E0B" stroke="#142B49" stroke-width="2"/>
+          <text x="868" y="455" fill="#142B49" font-size="11" font-weight="900" text-anchor="middle">!</text>
+          <text x="915" y="462" fill="#FFFFFF" font-size="20" font-weight="800">Område 1 · Øst</text>
+          <text x="915" y="486" fill="#FDE68A" font-size="14" font-weight="700">SIG-102 · Klar for tildeling</text>
+        </svg>
       </div>
     </section>
 
-    <!-- SLIDE 2 -->
-    <section class="slide" data-notes="[0:45 – 2:15 | Del 2: Kundens utfordring]
-TALEPUNKT:
-• I første kundemøte ble bildet tydelig: dagens håndtering er spredt på e-post, telefon, papir og lokale skjemaer.
-• Det gir fire konkrete smertepunkter: fragmentering, dobbeltarbeid i felt, fagsiloer mellom spesialistene, og manglende styringsbilde for ledelsen.
-• I tillegg stilte dere et viktig spørsmål: hvordan sikrer vi at Kritisk, Høy, Middels og Lav betyr det samme for alle — og ikke bare blir magefølelse? Det viser vi om et øyeblikk.">
-      <div class="kicker">Del 2 · Utfordringsbildet</div>
-      <h2>Hva vi hørte i kundemøtene med Bane NOR</h2>
-      <div class="body-area">
-        <div class="grid-2">
-          <div class="card red">
-            <h3>1. Fragmenterte kanaler</h3>
-            <p>Avvik meldes og følges opp via e-post, telefon, papir og lokale skjemaer. Kritisk informasjon faller mellom stoler ved skift- og rolleoverlevering.</p>
-          </div>
-          <div class="card orange">
-            <h3>2. Dobbeltarbeid og uklare oppdrag</h3>
-            <p>Samme feil på en sporveksel eller et signalskap meldes flere ganger, og feltteknikeren mangler presis oppdragsbeskrivelse og lokasjon ute i sporet.</p>
-          </div>
-          <div class="card">
-            <h3>3. Fagsiloer på tvers av roller og områder</h3>
-            <p>Feltingeniør, geolog og kvalitetsingeniør jobber på ulike flater — viktige fagvurderinger og bilder går tapt mellom Område 1, 2 og 3.</p>
-          </div>
-          <div class="card navy">
-            <h3>4. Svakt styringsbilde og sporbarhet</h3>
-            <p>Vanskelig å se hvor avvikene hoper seg opp, hva som objektivt skiller Kritisk fra Høy, og hvordan sesongtopper treffer de tre driftsområdene.</p>
-          </div>
-        </div>
+    <!-- SLIDE 2: FØR vs ETTER (REN VISUELL KONTRAST) -->
+    <section class="slide" data-notes="⏱ 0:45 – 2:00 | KUNDENS UTFORDRING
+
+• Pek på VENSTRE side (Før): «Slik dere beskrev hverdagen i kundemøtet: e-post, telefon, papir og siloer mellom områdene. Samme feil meldes flere ganger, og felttekniker mangler kontekst.»
+• Pek på HØYRE side (RailTrack): «Med RailTrack samles alle 6 roller og alle 15 beskrevne anleggskomponenter i én felles plattform — med eksakt duplikatkontroll, bilder/PDF og uforanderlig historikk.»
+• Overgang: «Men i stedet for å gi alle den samme store tabellen, ser hver rolle bare det den trenger.»">
+      <div class="kicker">Utfordring → Løsning</div>
+      <h2>Fra fragmenterte kanaler til én felles driftsflyt</h2>
+      <div class="stage">
+        <svg viewBox="0 0 1200 500" role="img" aria-label="Før fragmentert flyt mot etter samlet RailTrack-plattform">
+          <!-- FØR -->
+          <rect x="20" y="20" width="510" height="460" rx="22" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="2.5"/>
+          <rect x="20" y="20" width="510" height="58" rx="18" fill="#FCE8E6"/>
+          <text x="275" y="57" fill="#C5221F" font-size="22" font-weight="900" text-anchor="middle">FØR: Fragmentert &amp; sårbart</text>
+
+          <!-- Kaos-linjer -->
+          <path d="M 120 155 Q 270 110 420 175" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="6 6"/>
+          <path d="M 130 270 Q 280 340 410 215" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-dasharray="6 6"/>
+          <path d="M 150 385 Q 275 260 400 375" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="6 6"/>
+          <path d="M 275 140 L 275 390" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4 6"/>
+
+          <!-- Kaos-bobler -->
+          <rect x="55" y="115" width="165" height="72" rx="14" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="2"/>
+          <text x="137" y="148" fill="#991B1B" font-size="20" font-weight="800" text-anchor="middle">✉ E-post</text>
+          <text x="137" y="172" fill="#7F1D1D" font-size="13" text-anchor="middle">Forsvinner i innboks</text>
+
+          <rect x="330" y="135" width="165" height="72" rx="14" fill="#FFFBEB" stroke="#FCD34D" stroke-width="2"/>
+          <text x="412" y="168" fill="#92400E" font-size="20" font-weight="800" text-anchor="middle">☎ Telefon</text>
+          <text x="412" y="192" fill="#78350F" font-size="13" text-anchor="middle">Ingen historikk</text>
+
+          <rect x="55" y="235" width="165" height="72" rx="14" fill="#FFFBEB" stroke="#FCD34D" stroke-width="2"/>
+          <text x="137" y="268" fill="#92400E" font-size="20" font-weight="800" text-anchor="middle">✎ Papir</text>
+          <text x="137" y="292" fill="#78350F" font-size="13" text-anchor="middle">Dobbeltarbeid</text>
+
+          <rect x="330" y="265" width="165" height="72" rx="14" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="2"/>
+          <text x="412" y="298" fill="#991B1B" font-size="20" font-weight="800" text-anchor="middle">⊘ Fagsiloer</text>
+          <text x="412" y="322" fill="#7F1D1D" font-size="13" text-anchor="middle">Tapte vurderinger</text>
+
+          <rect x="145" y="382" width="260" height="62" rx="12" fill="#1E293B"/>
+          <text x="275" y="420" fill="#FCA5A5" font-size="18" font-weight="800" text-anchor="middle">? Hvor står driften nå?</text>
+
+          <!-- PIL I MIDTEN -->
+          <polygon points="555,220 615,220 615,195 655,250 615,305 615,280 555,280" fill="#005EB8"/>
+
+          <!-- ETTER -->
+          <rect x="670" y="20" width="510" height="460" rx="22" fill="#FFFFFF" stroke="#005EB8" stroke-width="3"/>
+          <rect x="670" y="20" width="510" height="58" rx="18" fill="#142B49"/>
+          <text x="925" y="57" fill="#FFFFFF" font-size="22" font-weight="900" text-anchor="middle">NÅ: RailTrack — én kilde til sannhet</text>
+
+          <!-- Senter-hub -->
+          <circle cx="925" cy="255" r="88" fill="#005EB8"/>
+          <circle cx="925" cy="255" r="76" fill="#142B49"/>
+          <text x="925" y="246" fill="#FFFFFF" font-size="26" font-weight="900" text-anchor="middle">RailTrack</text>
+          <text x="925" y="272" fill="#93C5FD" font-size="14" font-weight="700" text-anchor="middle">Komponent · Kart · Logg</text>
+
+          <!-- 6 rene noder rundt hub -->
+          <line x1="805" y1="145" x2="862" y2="195" stroke="#005EB8" stroke-width="3"/>
+          <line x1="1045" y1="145" x2="988" y2="195" stroke="#005EB8" stroke-width="3"/>
+          <line x1="775" y1="255" x2="837" y2="255" stroke="#005EB8" stroke-width="3"/>
+          <line x1="1075" y1="255" x2="1013" y2="255" stroke="#005EB8" stroke-width="3"/>
+          <line x1="805" y1="365" x2="862" y2="315" stroke="#005EB8" stroke-width="3"/>
+          <line x1="1045" y1="365" x2="988" y2="315" stroke="#005EB8" stroke-width="3"/>
+
+          <rect x="700" y="105" width="160" height="46" rx="23" fill="#E8F2FC" stroke="#005EB8" stroke-width="2"/>
+          <text x="780" y="134" fill="#142B49" font-size="15" font-weight="800" text-anchor="middle">Felttekniker</text>
+
+          <rect x="990" y="105" width="165" height="46" rx="23" fill="#E8F2FC" stroke="#005EB8" stroke-width="2"/>
+          <text x="1072" y="134" fill="#142B49" font-size="15" font-weight="800" text-anchor="middle">Driftskoordinator</text>
+
+          <rect x="685" y="232" width="130" height="46" rx="23" fill="#E8F2FC" stroke="#005EB8" stroke-width="2"/>
+          <text x="750" y="261" fill="#142B49" font-size="15" font-weight="800" text-anchor="middle">Feltingeniør</text>
+
+          <rect x="1035" y="232" width="125" height="46" rx="23" fill="#E8F2FC" stroke="#005EB8" stroke-width="2"/>
+          <text x="1097" y="261" fill="#142B49" font-size="15" font-weight="800" text-anchor="middle">Geolog</text>
+
+          <rect x="695" y="365" width="175" height="46" rx="23" fill="#E6F4EA" stroke="#137333" stroke-width="2"/>
+          <text x="782" y="394" fill="#0D652D" font-size="15" font-weight="800" text-anchor="middle">Kvalitetsingeniør</text>
+
+          <rect x="1005" y="365" width="145" height="46" rx="23" fill="#E6F4EA" stroke="#137333" stroke-width="2"/>
+          <text x="1077" y="394" fill="#0D652D" font-size="15" font-weight="800" text-anchor="middle">Ledelse</text>
+
+          <rect x="750" y="425" width="350" height="36" rx="18" fill="#E6F4EA"/>
+          <text x="925" y="449" fill="#0D652D" font-size="15" font-weight="800" text-anchor="middle">✓ Duplikatkontroll · Bilder/PDF · Sporbarhet</text>
+        </svg>
       </div>
     </section>
 
-    <!-- SLIDE 3 -->
-    <section class="slide" data-notes="[2:15 – 3:45 | Del 3: Løsningsforslag]
-TALEPUNKT:
-• I stedet for å gi alle 6 roller den samme rå databasetabellen, møter hver rolle arbeidsflaten som fjerner støy og løfter riktig beslutning fremst.
-• Feltteknikeren får ett oppdrag av gangen på mobilen med Kartverket-minikart og km-posisjon.
-• Driftskoordinatoren starter rett i Banekartet over de tre områdene.
-• Geolog og Kvalitetsingeniør lander rett i sin fag- og kontrollkø.
-• Ledelsen får aggregert styringsbilde uten individovervåking.">
-      <div class="kicker">Del 3 · Løsningsforslag</div>
-      <h2>Én felles plattform — tilpasset hver enkelt rolle</h2>
-      <div class="body-area">
-        <div class="stack-sm">
-          <div class="role-row" style="border-left-color:#005EB8;">
-            <div><strong>Felttekniker</strong><span class="flate">Mobil-PWA (/felt/)</span></div>
-            <div class="desc">Ett aktivt oppdrag av gangen (<em>Fokuskort</em>), Kartverket-minikart + km-posisjon, tydelig instruksjon, foto/PDF og komponentregister med umiddelbart duplikatvarsel.</div>
-          </div>
-          <div class="role-row" style="border-left-color:#142B49;">
-            <div><strong>Driftskoordinator</strong><span class="flate">Web · Banekart (/web/)</span></div>
-            <div class="desc">Interaktivt Banekart over Område 1–3 med <strong>!</strong>-merker for utildelte, Hurtigtildeling med 3-stegs instruksjonsveileder, 1-klikks inspeksjon, Flyttavle og Tabell.</div>
-          </div>
-          <div class="role-row" style="border-left-color:#0E7490;">
-            <div><strong>Feltingeniør &amp; Geolog</strong><span class="flate">Web · Fagkø (/web/)</span></div>
-            <div class="desc">Lander rett i åpne fagavvik (f.eks. <em>Grunnforhold og ras</em> for geolog) og legger inn faglige vurderinger på samme avvik — null duplikate skjemaer.</div>
-          </div>
-          <div class="role-row" style="border-left-color:#137333;">
-            <div><strong>Kvalitetsingeniør</strong><span class="flate">Web · Kontrollkø (/web/)</span></div>
-            <div class="desc">Går rett til avvik i <em>Til kontroll</em>, kontrollerer før-/etter-bilder og målinger, og godkjenner med tydelig merke (<em>«✓ Godkjent av kvalitet»</em>) før lukking.</div>
-          </div>
-          <div class="role-row" style="border-left-color:#4F46E5;">
-            <div><strong>Ledelse</strong><span class="flate">Web · Situasjonsbilde (/web/ledelse)</span></div>
-            <div class="desc">Koblet Banekart + Områdefordeling (Område 1–3), horisontalt arbeidsflyt-veikart med liggetid, 3×3 risikomatrise og 12-mnd sesonggraf — uten individovervåking.</div>
-          </div>
-        </div>
+    <!-- SLIDE 3: TRE SKJERMER, ROLLETILPASSET (VISUELLE MOCKUPS) -->
+    <section class="slide" data-notes="⏱ 2:00 – 3:15 | ROLLETILPASSEDE ARBEIDSFLATER
+
+• Pek på de 3 enhetene på skjermen:
+  1. VENSTRE (Mobil-PWA): «Feltteknikeren får ETT oppdrag av gangen — et Fokuskort med Kartverket-minikart, km-posisjon og tydelig instruks. Null støy i sporet.»
+  2. MIDTEN (Banekart + 3-stegs veileder): «Driftskoordinatoren ser hele anlegget på Kartverket-kart over Område 1–3, med gule utropstegn på alt som mangler tildeling — og kan bytte driftsmodell live uten kodeendring.»
+  3. HØYRE (Ledelse): «Ledelsen får koblet kart, arbeidsflyt-veikart og 12-måneders sesongprofil — helt aggregert, uten overvåking av enkeltansatte.»
+• Nevn kort at Geolog og Kvalitetsingeniør lander rett i sin fag-/kontrollkø, og at stilling/avdeling alltid vises på hvert avvik.">
+      <div class="kicker">Rolletilpasset design</div>
+      <h2>Riktig flate til riktig rolle — null unødvendig støy</h2>
+      <div class="stage">
+        <svg viewBox="0 0 1200 500" role="img" aria-label="Tre skreddersydde flater: Mobil felt, Web Banekart og Ledelsesoversikt">
+          <!-- 1. MOBIL MOCKUP -->
+          <rect x="45" y="25" width="275" height="450" rx="34" fill="#142B49" stroke="#334155" stroke-width="4"/>
+          <rect x="61" y="55" width="243" height="390" rx="20" fill="#F8FAFC"/>
+          <rect x="142" y="36" width="80" height="8" rx="4" fill="#334155"/>
+          <!-- Mobil innhold -->
+          <rect x="61" y="55" width="243" height="42" rx="16" fill="#005EB8"/>
+          <text x="80" y="82" fill="#FFFFFF" font-size="14" font-weight="800">RailTrack Felt</text>
+          <rect x="75" y="110" width="215" height="105" rx="10" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1.5"/>
+          <path d="M 95 190 Q 170 155 265 130" fill="none" stroke="#005EB8" stroke-width="4"/>
+          <circle cx="182" cy="160" r="11" fill="#C5221F" stroke="#FFFFFF" stroke-width="3"/>
+          <text x="182" y="205" fill="#142B49" font-size="12" font-weight="800" text-anchor="middle">Kartverket · km 48,2</text>
+          <rect x="75" y="228" width="215" height="92" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="88" y="252" fill="#142B49" font-size="13" font-weight="800">AKTIVT OPPDRAG (1)</text>
+          <text x="88" y="274" fill="#475569" font-size="12">SIG-102 · Beskrevet instruks</text>
+          <text x="88" y="296" fill="#005EB8" font-size="12" font-weight="700">Foto / PDF rett på kortet</text>
+          <rect x="75" y="335" width="215" height="42" rx="10" fill="#137333"/>
+          <text x="182" y="361" fill="#FFFFFF" font-size="14" font-weight="800" text-anchor="middle">Start utbedring →</text>
+          <text x="182" y="422" fill="#142B49" font-size="15" font-weight="900" text-anchor="middle">FELTTEKNIKER</text>
+
+          <!-- 2. KOORDINATOR BANEKART MOCKUP -->
+          <rect x="370" y="35" width="460" height="390" rx="18" fill="#142B49"/>
+          <rect x="382" y="64" width="436" height="348" rx="10" fill="#F8FAFC"/>
+          <circle cx="394" cy="49" r="5" fill="#EF4444"/><circle cx="410" cy="49" r="5" fill="#F59E0B"/><circle cx="426" cy="49" r="5" fill="#22C55E"/>
+          <text x="600" y="54" fill="#CBD5E1" font-size="12" font-weight="700" text-anchor="middle">Banekart · Flyttavle · Tabell</text>
+          <!-- Kart venstre -->
+          <rect x="394" y="76" width="250" height="324" rx="10" fill="#E8F0F8" stroke="#CBD5E1"/>
+          <path d="M 465 110 C 455 180, 495 230, 520 365" fill="none" stroke="#005EB8" stroke-width="5"/>
+          <circle cx="468" cy="135" r="12" fill="#137333" stroke="#FFFFFF" stroke-width="3"/>
+          <circle cx="485" cy="235" r="14" fill="#C5221F" stroke="#FFFFFF" stroke-width="3"/>
+          <circle cx="515" cy="330" r="13" fill="#D97706" stroke="#FFFFFF" stroke-width="3"/>
+          <circle cx="503" cy="318" r="7" fill="#F59E0B" stroke="#142B49" stroke-width="1.5"/>
+          <text x="503" y="322" fill="#142B49" font-size="9" font-weight="900" text-anchor="middle">!</text>
+          <!-- Sidepanel høyre -->
+          <rect x="656" y="76" width="150" height="145" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5"/>
+          <text x="668" y="100" fill="#92400E" font-size="12" font-weight="800">! Hurtigtildeling</text>
+          <rect x="668" y="112" width="126" height="22" rx="6" fill="#E6F4EA"/><text x="676" y="127" fill="#0D652D" font-size="10" font-weight="800">✓ 1. Handling</text>
+          <rect x="668" y="140" width="126" height="22" rx="6" fill="#E6F4EA"/><text x="676" y="155" fill="#0D652D" font-size="10" font-weight="800">✓ 2. Komponent</text>
+          <rect x="668" y="168" width="126" height="22" rx="6" fill="#E6F4EA"/><text x="676" y="183" fill="#0D652D" font-size="10" font-weight="800">✓ 3. Dokumentasjon</text>
+          <rect x="656" y="232" width="150" height="168" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="668" y="256" fill="#142B49" font-size="11" font-weight="800">Jobbet på avviket:</text>
+          <rect x="668" y="268" width="120" height="22" rx="11" fill="#E8F2FC"/><text x="728" y="283" fill="#005EB8" font-size="10" font-weight="800" text-anchor="middle">Feltingeniør</text>
+          <rect x="668" y="296" width="120" height="22" rx="11" fill="#E8F2FC"/><text x="728" y="311" fill="#005EB8" font-size="10" font-weight="800" text-anchor="middle">Geolog</text>
+          <rect x="668" y="324" width="120" height="22" rx="11" fill="#E6F4EA"/><text x="728" y="339" fill="#0D652D" font-size="10" font-weight="800" text-anchor="middle">✓ Kvalitet</text>
+          <text x="600" y="465" fill="#142B49" font-size="16" font-weight="900" text-anchor="middle">KOORDINATOR &amp; FAGSPESIALISTER</text>
+
+          <!-- 3. LEDELSE MOCKUP -->
+          <rect x="880" y="55" width="275" height="370" rx="18" fill="#142B49"/>
+          <rect x="892" y="80" width="251" height="332" rx="10" fill="#F8FAFC"/>
+          <text x="1017" y="72" fill="#CBD5E1" font-size="12" font-weight="700" text-anchor="middle">Situasjonsbilde</text>
+          <!-- KPIs -->
+          <rect x="904" y="92" width="110" height="48" rx="8" fill="#FCE8E6"/><text x="959" y="122" fill="#C5221F" font-size="16" font-weight="900" text-anchor="middle">Kritiske</text>
+          <rect x="1022" y="92" width="110" height="48" rx="8" fill="#E8F2FC"/><text x="1077" y="122" fill="#005EB8" font-size="16" font-weight="900" text-anchor="middle">Snitt tid</text>
+          <!-- Mini bars -->
+          <rect x="904" y="154" width="228" height="95" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <rect x="920" y="205" width="26" height="34" rx="4" fill="#005EB8"/>
+          <rect x="956" y="182" width="26" height="57" rx="4" fill="#C5221F"/>
+          <rect x="992" y="192" width="26" height="47" rx="4" fill="#D97706"/>
+          <rect x="1028" y="172" width="26" height="67" rx="4" fill="#005EB8"/>
+          <rect x="1064" y="198" width="26" height="41" rx="4" fill="#137333"/>
+          <rect x="1100" y="185" width="18" height="54" rx="4" fill="#005EB8"/>
+          <!-- Sesongkurve -->
+          <rect x="904" y="262" width="228" height="136" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <polyline points="920,365 955,320 990,295 1025,340 1060,350 1095,305 1120,335" fill="none" stroke="#005EB8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="920,375 955,360 990,310 1025,355 1060,370 1095,345 1120,360" fill="none" stroke="#D97706" stroke-width="3" stroke-dasharray="5 4"/>
+          <text x="1017" y="388" fill="#475569" font-size="11" font-weight="700" text-anchor="middle">12-mnd sesong · Ingen individmåling</text>
+          <text x="1017" y="465" fill="#142B49" font-size="16" font-weight="900" text-anchor="middle">LEDELSE</text>
+        </svg>
       </div>
     </section>
 
-    <!-- SLIDE 4 -->
-    <section class="slide" data-notes="[3:45 – 4:45 | Del 3b: Svar på onsdagens oppfølgingsmøte]
-TALEPUNKT:
-• På onsdagens oppfølgingsmøte bekreftet dere retningen og ga tydelige presiseringer: anlegget er 100 % beskrevet, felttekniker skal kun ha beskrevne oppdrag, og bilder/PDF er avgjørende.
-• Vi bygget inn alt — pluss gjorde ansvarsmodellen mellom koordinator og feltingeniør konfigurerbar live, slik at Bane NORs linjeledelse kan velge modell uten kodeendring.">
-      <div class="kicker">Kundestyrt utvikling · Oppfølgingsmøte onsdag</div>
-      <h2>Direkte svar på kundens endringsønsker</h2>
-      <div class="body-area">
-        <div class="grid-2">
-          <div class="card">
-            <h3>Fullstendig beskrevet anleggsregister</h3>
-            <p>Alle 15 syntetiske komponenter (<code>SPV-104</code>, <code>SKJ-204</code>, <code>BRU-318</code> m.fl.) har fast område, fagkategori, km-posisjon og koordinater. Ingen frihånds-lokasjon og eksakt duplikatkontroll på komponenten.</p>
-          </div>
-          <div class="card orange">
-            <h3>Beskrevne oppdrag &amp; 3-stegs veileder</h3>
-            <p>Systemet sperrer tildeling til felttekniker uten skriftlig oppdragsbeskrivelse. Et live 3-stegs diagram (<strong>Handling → Komponent → Dokumentasjon</strong>) hjelper koordinatoren å skrive presise instrukser.</p>
-          </div>
-          <div class="card green">
-            <h3>Bilder og PDF-dokumenter</h3>
-            <p>Felttekniker og kontor kan laste opp og åpne bilder og PDF-dokumentasjon rett på avviket — sikret med filsignaturkontroll (<em>magic bytes</em>) og autentisert nedlasting.</p>
-          </div>
-          <div class="card navy">
-            <h3>Konfigurerbar ansvarsdeling (live)</h3>
-            <p>Velg mellom <em>Koordinatorstyrt drift</em> (standard) og <em>Utvidet feltingeniør-fullmakt</em> helt uten kodeendring — kan veksles live i sidemenyen under demoen!</p>
-          </div>
-        </div>
+    <!-- SLIDE 4: 3×3 RISIKOMATRISE (FYLLER SKJERMEN!) -->
+    <section class="slide" data-notes="⏱ 3:15 – 4:00 | RISIKOMATRISE (TREFFER SPØRSMÅLET FRA KUNDEMØTET!)
+
+• Si dette rett ut: «I kundemøtet tok dere opp noe helt sentralt: hvordan skiller vi objektivt mellom Kritisk, Høy, Middels og Lav, slik at det ikke blir tilfeldig magefølelse?»
+• Pek på matrisen: «Derfor er alle fire alvorlighetsgradene i RailTrack forankret i en felles 3×3 risikomatrise: Konsekvens for sikkerhet og togdrift mot Sannsynlighet for feil eller forverring.»
+• «■ Kritisk betyr akutt sikkerhetsfare eller stans — strakstiltak. ▲ Høy er prioritert 24–48 timer. ◆ Middels går i driftsplan. ● Lav tas ved neste rutinevedlikehold.»
+• «Matrisen ligger rett inne når felttekniker melder avvik, når koordinator prioriterer, og live i ledelsesoversikten.»">
+      <div class="kicker">Objektiv klassifisering</div>
+      <h2>Risikomatrise: Konsekvens × Sannsynlighet</h2>
+      <div class="stage">
+        <table class="big-matrix">
+          <thead>
+            <tr>
+              <th style="text-align:left;width:31%;">Konsekvens \ Sannsynlighet</th>
+              <th style="width:23%;">Lav</th>
+              <th style="width:23%;">Middels</th>
+              <th style="width:23%;">Høy</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="rh">Alvorlig<span>Sikkerhet / avsporing / trafikkstans</span></td>
+              <td class="cell m-hoy">▲ Høy</td>
+              <td class="cell m-krit">■ Kritisk</td>
+              <td class="cell m-krit">■ Kritisk</td>
+            </tr>
+            <tr>
+              <td class="rh">Moderat<span>Redusert sikkerhetsmargin / forsinkelse</span></td>
+              <td class="cell m-mid">◆ Middels</td>
+              <td class="cell m-hoy">▲ Høy</td>
+              <td class="cell m-krit">■ Kritisk</td>
+            </tr>
+            <tr>
+              <td class="rh">Begrenset<span>Lokal slitasje uten trafikkfare</span></td>
+              <td class="cell m-lav">● Lav</td>
+              <td class="cell m-mid">◆ Middels</td>
+              <td class="cell m-hoy">▲ Høy</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
-    <!-- SLIDE 5 -->
-    <section class="slide" data-notes="[4:45 – 5:45 | Del 3c: 3×3 Risikomatrise + 6-stegs Arbeidsflyt-veikart]
-TALEPUNKT (treffer rett på spørsmålet fra kundemøtet!):
-• I kundemøtet spurte dere hvordan man skiller mellom Kritisk, Høy, Middels og Lav.
-• I RailTrack er alle fire nivåene forankret i en felles 3×3 risikomatrise (Konsekvens for sikkerhet/togdrift × Sannsynlighet). Den ligger tilgjengelig både ved innmelding i felt, ved prioritering/tildeling og live i ledelsesoversikten.
-• Til høyre ser dere arbeidsflyt-veikartet: i stedet for en flat talliste viser ledelsesoversikten hele prosesslinjen med flaskehals, samlet fremdrift og gjennomsnittlig liggetid sammenlignet med historisk behandlingstid.">
-      <div class="kicker">Felles faglig rammeverk</div>
-      <h2>Objektiv risikomatrise og målbart arbeidsflyt-veikart</h2>
-      <div class="body-area">
-        <div class="grid-2">
-          <div class="card red">
-            <h3>3×3 Risikomatrise (Konsekvens × Sannsynlighet)</h3>
-            <table class="matrix-tbl">
-              <thead>
-                <tr>
-                  <th style="text-align:left;">Konsekvens \ Sannsynl.</th>
-                  <th>Lav</th>
-                  <th>Middels</th>
-                  <th>Høy</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td class="rh">Alvorlig<small>Sikkerhet / trafikkstans</small></td>
-                  <td class="c-hoy">▲ Høy</td>
-                  <td class="c-krit">■ Kritisk</td>
-                  <td class="c-krit">■ Kritisk</td>
-                </tr>
-                <tr>
-                  <td class="rh">Moderat<small>Margin / forsinkelse</small></td>
-                  <td class="c-mid">◆ Middels</td>
-                  <td class="c-hoy">▲ Høy</td>
-                  <td class="c-krit">■ Kritisk</td>
-                </tr>
-                <tr>
-                  <td class="rh">Begrenset<small>Lokal slitasje</small></td>
-                  <td class="c-lav">● Lav</td>
-                  <td class="c-mid">◆ Middels</td>
-                  <td class="c-hoy">▲ Høy</td>
-                </tr>
-              </tbody>
-            </table>
-            <ul style="font-size:0.86rem;margin-top:0.5rem;">
-              <li><strong>■ Kritisk:</strong> Strakstiltak — akutt sikkerhetsfare eller stans.</li>
-              <li><strong>▲ Høy:</strong> Prioritert 24–48 t — redusert margin uten akutt fare.</li>
-              <li><strong>◆ Middels:</strong> Planlagt utbedring i ordinær driftsplan.</li>
-              <li><strong>● Lav:</strong> Forebyggende ved neste rutinevedlikehold.</li>
-            </ul>
-          </div>
-          <div class="card">
-            <h3>6-stegs arbeidsflyt-veikart i sanntid</h3>
-            <p style="font-size:0.88rem;color:#475569;margin-bottom:0.75rem;">Viser nøyaktig hvor driften står nå — med flaskehals, prosentfordeling og gjennomsnittlig liggetid mot lukketid.</p>
-            <div class="stack-sm" style="gap:0.48rem;">
-              <div class="step-item intake"><strong>1. Registrert</strong><span>Inntak · venter koordinator</span></div>
-              <div class="step-item intake"><strong>2. Tildelt</strong><span>Oppdrag klar · venter oppstart</span></div>
-              <div class="step-item"><strong>3. Under vurdering</strong><span>Fagspesialist / geolog vurderer</span></div>
-              <div class="step-item"><strong>4. Under utbedring</strong><span>Felttekniker utfører og dokumenterer</span></div>
-              <div class="step-item done" style="background:#F8FAFC;border-color:#CBD5E1;"><strong>5. Til kontroll</strong><span>Kvalitetsingeniør verifiserer</span></div>
-              <div class="step-item done"><strong>✓ 6. Lukket</strong><span>Uforanderlig historikk · snitt behandlingstid</span></div>
-            </div>
-          </div>
-        </div>
+    <!-- SLIDE 5: HORISONTALT ARBEIDSFLYT-VEIKART -->
+    <section class="slide" data-notes="⏱ 4:00 – 4:45 | ARBEIDSFLYT-VEIKART & BEHANDLINGSTID
+
+• «Ledelsen trenger ikke bare en liste med tall — de må kunne se på tre sekunder hvor driften står akkurat nå.»
+• Pek langs jernbanelinjen fra venstre mot høyre: «Vi viser hele prosessløpet som et klikkbart veikart — fra Registrert til Lukket — med prosentfordeling, automatisk flaskehals-markering og gjennomsnittlig liggetid i hvert steg målt opp mot historisk behandlingstid.»
+• «Klikker man på Område 1, 2 eller 3 i kartet, oppdateres hele veikartet og risikomatrisen synkront.»">
+      <div class="kicker">Styringsbilde i sanntid</div>
+      <h2>Hvor i arbeidsflyten står driften akkurat nå?</h2>
+      <div class="stage">
+        <svg viewBox="0 0 1200 440" role="img" aria-label="6-stegs horisontalt arbeidsflyt-veikart fra Registrert til Lukket">
+          <!-- 3-fase bakgrunnsbånd -->
+          <rect x="20" y="20" width="380" height="44" rx="12" fill="#FEF3E0"/>
+          <text x="210" y="48" fill="#9A4D00" font-size="16" font-weight="900" text-anchor="middle">INNTAK &amp; FORDELING</text>
+
+          <rect x="415" y="20" width="380" height="44" rx="12" fill="#E8F2FC"/>
+          <text x="605" y="48" fill="#005EB8" font-size="16" font-weight="900" text-anchor="middle">AKTIV BEHANDLING</text>
+
+          <rect x="810" y="20" width="370" height="44" rx="12" fill="#E6F4EA"/>
+          <text x="995" y="48" fill="#0D652D" font-size="16" font-weight="900" text-anchor="middle">KONTROLL &amp; LUKKING</text>
+
+          <!-- Gjennomgående sporlinje -->
+          <line x1="90" y1="210" x2="1110" y2="210" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round"/>
+          <line x1="90" y1="210" x2="880" y2="210" stroke="#005EB8" stroke-width="10" stroke-linecap="round"/>
+
+          <!-- 6 stasjoner -->
+          <!-- 1 Registrert (Flaskehals) -->
+          <rect x="20" y="100" width="175" height="230" rx="16" fill="#FFFDF5" stroke="#D97706" stroke-width="3.5"/>
+          <rect x="52" y="114" width="110" height="26" rx="13" fill="#FEF3E0"/><text x="107" y="132" fill="#9A4D00" font-size="12" font-weight="900" text-anchor="middle">FLASKEHALS</text>
+          <text x="107" y="168" fill="#142B49" font-size="17" font-weight="900" text-anchor="middle">1. Registrert</text>
+          <text x="107" y="226" fill="#B45309" font-size="44" font-weight="900" text-anchor="middle">31 %</text>
+          <text x="107" y="262" fill="#475569" font-size="14" font-weight="700" text-anchor="middle">Venter koordinator</text>
+          <text x="107" y="305" fill="#9A4D00" font-size="13" font-weight="800" text-anchor="middle">Snitt liggetid målt</text>
+
+          <!-- 2 Tildelt -->
+          <rect x="218" y="100" width="175" height="230" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+          <text x="305" y="168" fill="#142B49" font-size="17" font-weight="900" text-anchor="middle">2. Tildelt</text>
+          <text x="305" y="226" fill="#005EB8" font-size="44" font-weight="900" text-anchor="middle">8 %</text>
+          <text x="305" y="262" fill="#475569" font-size="14" font-weight="700" text-anchor="middle">Klar til oppstart</text>
+
+          <!-- 3 Under vurdering -->
+          <rect x="416" y="100" width="175" height="230" rx="16" fill="#FFFFFF" stroke="#005EB8" stroke-width="2"/>
+          <text x="503" y="168" fill="#142B49" font-size="17" font-weight="900" text-anchor="middle">3. Vurdering</text>
+          <text x="503" y="226" fill="#005EB8" font-size="44" font-weight="900" text-anchor="middle">15 %</text>
+          <text x="503" y="262" fill="#475569" font-size="14" font-weight="700" text-anchor="middle">Fag / Geolog</text>
+
+          <!-- 4 Under utbedring -->
+          <rect x="614" y="100" width="175" height="230" rx="16" fill="#FFFFFF" stroke="#005EB8" stroke-width="2"/>
+          <text x="701" y="168" fill="#142B49" font-size="17" font-weight="900" text-anchor="middle">4. Utbedring</text>
+          <text x="701" y="226" fill="#005EB8" font-size="44" font-weight="900" text-anchor="middle">23 %</text>
+          <text x="701" y="262" fill="#475569" font-size="14" font-weight="700" text-anchor="middle">Felttekniker</text>
+
+          <!-- 5 Til kontroll -->
+          <rect x="812" y="100" width="175" height="230" rx="16" fill="#FFFFFF" stroke="#137333" stroke-width="2.5"/>
+          <text x="899" y="168" fill="#142B49" font-size="17" font-weight="900" text-anchor="middle">5. Kontroll</text>
+          <text x="899" y="226" fill="#137333" font-size="44" font-weight="900" text-anchor="middle">23 %</text>
+          <text x="899" y="262" fill="#0D652D" font-size="14" font-weight="800" text-anchor="middle">✓ Kvalitetskontroll</text>
+
+          <!-- 6 Lukket -->
+          <rect x="1010" y="100" width="170" height="230" rx="16" fill="#E6F4EA" stroke="#137333" stroke-width="3.5"/>
+          <text x="1095" y="168" fill="#0D652D" font-size="18" font-weight="900" text-anchor="middle">✓ 6. Lukket</text>
+          <text x="1095" y="226" fill="#0D652D" font-size="44" font-weight="900" text-anchor="middle">45</text>
+          <text x="1095" y="262" fill="#0D652D" font-size="14" font-weight="800" text-anchor="middle">Snitt total tid</text>
+          <text x="1095" y="286" fill="#14532D" font-size="13" font-weight="700" text-anchor="middle">Uforanderlig logg</text>
+
+          <!-- Bunnlinje -->
+          <rect x="20" y="362" width="1160" height="54" rx="14" fill="#142B49"/>
+          <text x="600" y="396" fill="#FFFFFF" font-size="18" font-weight="800" text-anchor="middle">Samlet progresjon i løpet  ·  Gjennomsnittlig liggetid vs. lukketid  ·  Klikk stasjon for detaljer</text>
+        </svg>
       </div>
     </section>
 
-    <!-- SLIDE 6 — LIVE DEMO -->
-    <section class="slide dark" data-notes="[5:45 – 12:15 | LIVE DEMO — KLIKK LENKENE ELLER BYTT FANE (Cmd+2 / Cmd+3)!]
-PASSORD ALLE KONTOER: railtrack2026 (1-klikks demokonto-velger på LoginView!)
+    <!-- SLIDE 6: LIVE DEMO (KLIKK RETT INN I APPEN!) -->
+    <section class="slide dark" data-notes="⏱ 4:45 – 11:30 | LIVE DEMONSTRASJON (6–7 MIN)
+PASSORD ALLE KONTOER: railtrack2026 (bruk 1-klikks demokonto-velger på LoginView!)
 
 1. FELTTEKNIKER (/felt/ — felttekniker@railtrack.example):
    • Vis Fokuskortet (WIP = 1) + Kartverket-minikart + km-posisjon + «Åpne i kart ↗».
-   • Gå til «Komponenter» → velg SPV-104 → vis automatisk arv, eksakt duplikatvarsel og «Vis risikomatrise».
+   • Gå til «Komponenter» → velg SPV-104 → vis duplikatvarsel + «Vis risikomatrise».
 
 2. DRIFTSKOORDINATOR (/web/ — koordinator@railtrack.example):
-   • Vis splittet Bane NOR LoginView → logg inn rett på Banekartet (Kartverket Topografisk).
-   • Klikk «! Må tildeles» → vis Hurtigtildeling + 3-stegs instruksjonsdiagram (Handling → Komponent → Dokumentasjon) + 1-klikks mal.
-   • Vis 1-klikks bytte til Flyttavle («✓ Godkjent av kvalitet») og Tabell + live «Driftsmodell» i sidemenyen!
+   • Vis splittet Bane NOR LoginView → logg inn rett på Banekartet.
+   • Klikk «! Må tildeles» → vis Hurtigtildeling + 3-stegs instruksjonsdiagram + 1-klikks mal.
+   • Vis «Jobbet på avviket»-badges + «Navn (Stilling)» på alle tildelinger og historikk!
+   • Vis Flyttavle («✓ Godkjent av kvalitet») + live «Driftsmodell» i sidemenyen!
 
 3. GEOLOG & KVALITETSINGENIØR (geolog@railtrack.example / kvalitet@railtrack.example):
-   • Geolog lander rett i «Grunnforhold og ras» og legger inn geologisk vurdering.
+   • Geolog lander rett i «Grunnforhold og ras» og skriver vurdering.
    • Kvalitetsingeniør lander rett i «Til kontroll» og godkjenner.
 
 4. LEDELSE (/web/ledelse — ledelse@railtrack.example):
-   • Klikk Område 2 i kartet eller søylene → vis at Banekart, Arbeidsflyt-veikart (med snitt liggetid & flaskehals) og 3×3 Risikomatrise oppdateres synkront!
+   • Klikk Område 2 i kartet/søylene → vis at Banekart, Arbeidsflyt-veikart (med snitt liggetid & flaskehals) og 3×3 Risikomatrise oppdateres synkront!
    • Klikk en stasjon i veikartet + klikk «Grunnforhold og ras» i 12-mnd sesonggrafen!
 
 → Ferdig med demo? Trykk Cmd+1 tilbake til denne fanen og → til Slide 7!">
-      <div class="kicker">Del 4 · Live demonstrasjon (6–7 min)</div>
-      <h2>Fra spor til styring — sammenhengende live-demo</h2>
-      <div class="body-area">
-        <div class="stack-sm" style="gap:0.95rem;">
-          <div class="demo-step">
-            <div class="demo-num">1</div>
-            <div>
-              <strong>Felttekniker på mobil (<code>/felt/</code>)</strong>
-              <p>Fokuskort med Kartverket-minikart og km-posisjon → meld avvik på komponent med duplikatvarsel, risikomatrise og foto.</p>
-            </div>
-            <a class="demo-link" href="http://localhost:8080/felt/" target="_blank" rel="noopener">Åpne Mobil-PWA ↗</a>
-          </div>
-          <div class="demo-step">
-            <div class="demo-num">2</div>
-            <div>
-              <strong>Driftskoordinator på Banekart (<code>/web/</code>)</strong>
-              <p>15 komponenter i Område 1–3, <strong>!</strong>-merker på utildelte, Hurtigtildeling med 3-stegs veileder, Flyttavle og live Driftsmodell.</p>
-            </div>
-            <a class="demo-link" href="http://localhost:8080/web/" target="_blank" rel="noopener">Åpne Webportal ↗</a>
-          </div>
-          <div class="demo-step">
-            <div class="demo-num">3</div>
-            <div>
-              <strong>Geolog &amp; Kvalitetsingeniør (<code>/web/</code>)</strong>
-              <p>Rolletilpassede fag- og kontrollkøer: geologisk vurdering på samme avvik og <em>«✓ Godkjent av kvalitet»</em> før lukking.</p>
-            </div>
-            <a class="demo-link" href="http://localhost:8080/web/login" target="_blank" rel="noopener">Bytt rolle ↗</a>
-          </div>
-          <div class="demo-step">
-            <div class="demo-num">4</div>
-            <div>
-              <strong>Ledelsens situasjonsbilde (<code>/web/ledelse</code>)</strong>
-              <p>Koblet Banekart + horisontalt arbeidsflyt-veikart med liggetid + 3×3 risikomatrise + 12-mnd sesonggraf.</p>
-            </div>
-            <a class="demo-link" href="http://localhost:8080/web/ledelse" target="_blank" rel="noopener">Åpne Ledelse ↗</a>
-          </div>
-        </div>
-        <p style="text-align:center;color:#93C5FD;font-weight:700;margin-top:1.1rem;font-size:0.92rem;">100 % fiktive og syntetiske demodata · Kjører lokalt mot PostgreSQL 17</p>
-      </div>
-    </section>
-
-    <!-- SLIDE 7 -->
-    <section class="slide" data-notes="[12:15 – 13:15 | Del 5a: Teknisk løsning & arkitektur]
-TALEPUNKT:
-• Både mobilappen og webportalen snakker mot samme Java 25 / Spring Boot 4-tjener og samme PostgreSQL 17-database — ingen synkroniseringsfeil.
-• Databasen består av 9 tabeller i 3. normalform, inkludert en PostgreSQL-trigger som fysisk hindrer redigering eller sletting i endringshistorikken.
-• Kartet bruker åpne, gratis kartdata fra Kartverket (NLOD) og lokalt vendoret Leaflet — ingen lisenslås eller eksterne avhengigheter.">
-      <div class="kicker">Del 5 · Teknisk løsning</div>
-      <h2>Ren lagdelt og domenebasert arkitektur — én kilde til sannhet</h2>
-      <div class="body-area">
-        <div class="grid-3">
-          <div class="tier">
-            <div class="tier-head" style="background:#005EB8;">1. KLIENTLAG</div>
-            <div class="tier-body">
-              <div class="tier-box">
-                <strong>Vaadin 25 Web (<code>/web/</code>)</strong>
-                <p>Banekart (Kartverket NLOD + lokalt vendoret Leaflet 1.9.4), Flyttavle, side-ved-side detaljpanel og Ledelsesoversikt.</p>
-              </div>
-              <div class="tier-box">
-                <strong>Mobil-PWA (<code>/felt/</code>)</strong>
-                <p>Modulær ES-kode, Fokuskort (WIP = 1), Kartverket-minikart, Service Worker og komponentregister.</p>
-              </div>
-            </div>
-          </div>
-          <div class="tier">
-            <div class="tier-head" style="background:#142B49;">2. TJENER &amp; DOMENE</div>
-            <div class="tier-body">
-              <div class="tier-box">
-                <strong>Java 25 / Spring Boot 4.2</strong>
-                <p>Én felles REST API og forretningsmotor organisert etter fagområder: <em>avvik, inspeksjon, komponent, vedlegg, bruker, statistikk</em>.</p>
-              </div>
-              <div class="tier-box">
-                <strong>Konfigurerbare regler</strong>
-                <p>Strategy-mønster for Driftsmodell, streng verdi-validering ved systemgrensen og utbyttbar lagringsport for vedlegg.</p>
-              </div>
-            </div>
-          </div>
-          <div class="tier">
-            <div class="tier-head" style="background:#137333;">3. DATABASELAG</div>
-            <div class="tier-body">
-              <div class="tier-box">
-                <strong>PostgreSQL 17 (9 tabeller, 3NF)</strong>
-                <p>Normalisert skjema med anleggskomponenter, koordinater, inspeksjonsoppdrag, faglige vurderinger og binære vedlegg.</p>
-              </div>
-              <div class="tier-box">
-                <strong>Fysisk uforanderlig historikk</strong>
-                <p>Databasetrigger blokkerer UPDATE og DELETE på <code>avvik_historikk</code> — avvik arkiveres mykt for full sporbarhet.</p>
-              </div>
-            </div>
-          </div>
+      <div class="kicker">Live demonstrasjon · 100 % fiktive data</div>
+      <h2>La oss se hele flyten live</h2>
+      <div class="stage">
+        <div class="demo-grid">
+          <a class="demo-tile" href="http://localhost:8080/felt/" target="_blank" rel="noopener">
+            <div class="demo-icon" style="background:#005EB8;">1</div>
+            <strong>Felttekniker</strong>
+            <span>Fokuskort · Minikart · Duplikat</span>
+            <span class="demo-cta">Åpne Mobil ↗</span>
+          </a>
+          <a class="demo-tile" href="http://localhost:8080/web/" target="_blank" rel="noopener">
+            <div class="demo-icon" style="background:#D97706;">2</div>
+            <strong>Koordinator</strong>
+            <span>Banekart · Hurtigtildeling · Flyttavle</span>
+            <span class="demo-cta">Åpne Web ↗</span>
+          </a>
+          <a class="demo-tile" href="http://localhost:8080/web/login" target="_blank" rel="noopener">
+            <div class="demo-icon" style="background:#137333;">3</div>
+            <strong>Fag &amp; Kvalitet</strong>
+            <span>Geolog · Kvalitetskontroll</span>
+            <span class="demo-cta">Bytt rolle ↗</span>
+          </a>
+          <a class="demo-tile" href="http://localhost:8080/web/ledelse" target="_blank" rel="noopener">
+            <div class="demo-icon" style="background:#4F46E5;">4</div>
+            <strong>Ledelse</strong>
+            <span>Veikart · Matrise · Sesonggraf</span>
+            <span class="demo-cta">Åpne Ledelse ↗</span>
+          </a>
         </div>
       </div>
     </section>
 
-    <!-- SLIDE 8 -->
-    <section class="slide" data-notes="[13:15 – 14:00 | Del 5b: Sikkerhet, testing og UU]
-TALEPUNKT:
-• Sikkerhet håndheves alltid på tjeneren, ikke bare i brukergrensesnittet.
-• 20 automatiserte tester mot ekte PostgreSQL 17 i container, pluss Trivy, Semgrep og Gitleaks i GitHub Actions med 0 kritiske funn.
-• Universell utforming: Bane NORs fargeprofil med WCAG AA-kontrast og tydelige symboler i tillegg til farge.">
-      <div class="kicker">Del 5 · Kvalitet &amp; sikkerhet</div>
-      <h2>Verifisert sikkerhet, automatiske tester og WCAG AA</h2>
-      <div class="body-area">
-        <div class="grid-3">
-          <div class="card red">
-            <h3>Sikkerhet fra dag én</h3>
-            <ul>
-              <li><strong>Passord &amp; sesjon:</strong> BCrypt-hashing og automatisk sesjonsrotasjon ved innlogging.</li>
-              <li><strong>Tilgangskontroll:</strong> Server-side rollekontroll og innsynsvern (IDOR-beskyttelse for felttekniker).</li>
-              <li><strong>SQL &amp; vedlegg:</strong> 100 % parameterisert SQL, MIME-hviteliste, filsignaturkontroll (<em>magic bytes</em>) og <code>nosniff</code>.</li>
-            </ul>
-          </div>
-          <div class="card green">
-            <h3>Automatisert kvalitetssikring</h3>
-            <ul>
-              <li><strong>20 / 20 grønne tester:</strong> Domenetester + ende-til-ende tester mot ekte PostgreSQL 17.</li>
-              <li><strong>Begge driftsmodeller testet:</strong> Både Koordinatorstyrt og Utvidet feltingeniør-fullmakt verifisert.</li>
-              <li><strong>CI/Security (GitHub Actions):</strong> Trivy (0 høye/kritiske CVE), Semgrep SAST (0 funn) og Gitleaks (0 lekkasjer).</li>
-            </ul>
-          </div>
-          <div class="card">
-            <h3>Universell utforming (UU)</h3>
-            <ul>
-              <li><strong>Bane NORs fargeprofil:</strong> Verifisert kontrast (WCAG AA) for kontrollrom og dagslys i felt.</li>
-              <li><strong>Aldri bare farge:</strong> Tydelige former (■ ▲ ◆ ●) og tekstetiketter i tillegg til farge.</li>
-              <li><strong>Tastatur &amp; språk:</strong> Tastaturnavigerbare flater og konsekvent norsk jernbaneterminologi.</li>
-            </ul>
-          </div>
-        </div>
+    <!-- SLIDE 7: ARKITEKTURDIAGRAM (RENT VISUELT) -->
+    <section class="slide" data-notes="⏱ 11:30 – 12:30 | TEKNISK LØSNING & ARKITEKTUR
+
+• Pek fra venstre mot høyre:
+  1. Klienter: «Både Vaadin 25-webportalen og Mobil-PWA snakker mot samme API. Kartet bruker gratis Kartverket-data (NLOD) og lokalt Leaflet — null lisenslås.»
+  2. Tjener: «Java 25 og Spring Boot 4.2, strukturert etter fagområder — med konfigurerbar driftsmodell og utbyttbar vedleggsport (klar for S3/Azure Blob).»
+  3. Database: «PostgreSQL 17 i 3. normalform (9 tabeller) med databasetrigger som gjør endringshistorikken fysisk uforanderlig.»">
+      <div class="kicker">Teknisk grunnmur</div>
+      <h2>Én felles plattform — bygget for videreutvikling</h2>
+      <div class="stage">
+        <svg viewBox="0 0 1200 460" role="img" aria-label="3-lags arkitektur: Klienter, Java 25 Spring Boot API, PostgreSQL 17">
+          <!-- Lag 1: Klienter -->
+          <rect x="25" y="30" width="320" height="400" rx="20" fill="#FFFFFF" stroke="#005EB8" stroke-width="2.5"/>
+          <rect x="25" y="30" width="320" height="54" rx="16" fill="#005EB8"/>
+          <text x="185" y="65" fill="#FFFFFF" font-size="18" font-weight="900" text-anchor="middle">KLIENTER</text>
+
+          <rect x="50" y="108" width="270" height="135" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+          <text x="185" y="148" fill="#142B49" font-size="21" font-weight="900" text-anchor="middle">Vaadin 25 Web</text>
+          <text x="185" y="178" fill="#475569" font-size="15" text-anchor="middle">Banekart (Kartverket NLOD)</text>
+          <text x="185" y="204" fill="#475569" font-size="15" text-anchor="middle">Flyttavle · Veikart · Matrise</text>
+
+          <rect x="50" y="265" width="270" height="135" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+          <text x="185" y="305" fill="#142B49" font-size="21" font-weight="900" text-anchor="middle">Mobil-PWA</text>
+          <text x="185" y="335" fill="#475569" font-size="15" text-anchor="middle">Fokuskort (WIP = 1)</text>
+          <text x="185" y="361" fill="#475569" font-size="15" text-anchor="middle">Minikart · Komponenter · Foto</text>
+
+          <!-- Pil 1 -->
+          <text x="392" y="242" fill="#005EB8" font-size="44" font-weight="900" text-anchor="middle">⇄</text>
+
+          <!-- Lag 2: Backend -->
+          <rect x="440" y="30" width="320" height="400" rx="20" fill="#FFFFFF" stroke="#142B49" stroke-width="2.5"/>
+          <rect x="440" y="30" width="320" height="54" rx="16" fill="#142B49"/>
+          <text x="600" y="65" fill="#FFFFFF" font-size="18" font-weight="900" text-anchor="middle">TJENER &amp; REST API</text>
+
+          <rect x="465" y="108" width="270" height="135" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+          <text x="600" y="148" fill="#142B49" font-size="21" font-weight="900" text-anchor="middle">Java 25 · Spring Boot 4</text>
+          <text x="600" y="178" fill="#475569" font-size="15" text-anchor="middle">Domenemoduler per fag</text>
+          <text x="600" y="204" fill="#475569" font-size="15" text-anchor="middle">Server-side RBAC &amp; IDOR-vern</text>
+
+          <rect x="465" y="265" width="270" height="135" rx="14" fill="#E8F2FC" stroke="#005EB8" stroke-width="1.5"/>
+          <text x="600" y="305" fill="#142B49" font-size="20" font-weight="900" text-anchor="middle">Utbyttbare porter</text>
+          <text x="600" y="335" fill="#005EB8" font-size="15" font-weight="700" text-anchor="middle">Konfigurerbar Driftsmodell</text>
+          <text x="600" y="361" fill="#005EB8" font-size="15" font-weight="700" text-anchor="middle">Vedleggsport (klar for S3/Blob)</text>
+
+          <!-- Pil 2 -->
+          <text x="807" y="242" fill="#137333" font-size="44" font-weight="900" text-anchor="middle">⇄</text>
+
+          <!-- Lag 3: Database -->
+          <rect x="855" y="30" width="320" height="400" rx="20" fill="#FFFFFF" stroke="#137333" stroke-width="2.5"/>
+          <rect x="855" y="30" width="320" height="54" rx="16" fill="#137333"/>
+          <text x="1015" y="65" fill="#FFFFFF" font-size="18" font-weight="900" text-anchor="middle">DATABASE</text>
+
+          <rect x="880" y="108" width="270" height="135" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+          <text x="1015" y="148" fill="#142B49" font-size="21" font-weight="900" text-anchor="middle">PostgreSQL 17</text>
+          <text x="1015" y="178" fill="#475569" font-size="15" text-anchor="middle">9 tabeller i 3. normalform</text>
+          <text x="1015" y="204" fill="#475569" font-size="15" text-anchor="middle">100 % parameterisert SQL</text>
+
+          <rect x="880" y="265" width="270" height="135" rx="14" fill="#E6F4EA" stroke="#137333" stroke-width="1.5"/>
+          <text x="1015" y="305" fill="#0D652D" font-size="20" font-weight="900" text-anchor="middle">🔒 Uforanderlig logg</text>
+          <text x="1015" y="335" fill="#14532D" font-size="15" font-weight="700" text-anchor="middle">Trigger hindrer sletting/endring</text>
+          <text x="1015" y="361" fill="#14532D" font-size="15" font-weight="700" text-anchor="middle">Myk arkivering · Full sporing</text>
+        </svg>
       </div>
     </section>
 
-    <!-- SLIDE 9 -->
-    <section class="slide" data-notes="[14:00 – 14:35 | Del 6: Kundeverdi]
-TALEPUNKT:
-• Ingen udokumenterte løfter — kun konkrete gevinster som følger direkte av funksjonene vi nettopp så live:
-  1. Mindre dobbeltarbeid med eksakt komponentkobling.
-  2. Høyere presisjon i felt med minikart, km-posisjon og kvalitetssikret instruksjon.
-  3. Sømløst tverrfaglig samarbeid og uforanderlig historikk.
-  4. Proaktiv ledelse uten individovervåking.">
-      <div class="kicker">Del 6 · Kundeverdi</div>
-      <h2>Konkrete gevinster i Bane NORs driftshverdag</h2>
-      <div class="body-area">
-        <div class="grid-2">
-          <div class="card">
-            <h3>Mindre dobbeltarbeid</h3>
-            <p>Eksakt duplikatkontroll på hver beskrevet anleggskomponent stopper duplikate meldinger før de skaper ekstra administrasjon.</p>
+    <!-- SLIDE 8: VERIFISERT KVALITET I 4 STORE TALL -->
+    <section class="slide" data-notes="⏱ 12:30 – 13:30 | SIKKERHET, TESTING & UNIVERSELL UTFORMING
+
+• La de fire store tallene tale for seg:
+  - 20/20 automatiserte tester mot ekte PostgreSQL 17 (begge driftsmodeller + alle 6 roller).
+  - 0 høye/kritiske sårbarheter i Trivy (oppdaterte avhengigheter inkl. Spring Boot 4.2 og Vaadin 25.3.7).
+  - 0 kodefunn i Semgrep og 0 hemmeligheter i Gitleaks — automatisert i GitHub Actions.
+  - WCAG AA med Bane NORs fargeprofil og tydelige former (■ ▲ ◆ ●) i tillegg til farge.
+• Nevn BCrypt, sesjonsrotasjon og magic-bytes-sjekk på vedlegg.">
+      <div class="kicker">Sikkerhet &amp; kvalitetssikring</div>
+      <h2>Verifisert på hver eneste endring</h2>
+      <div class="stage">
+        <div class="shield-grid">
+          <div class="shield" style="border-top-color:#137333;">
+            <div class="big" style="color:#137333;">20 / 20</div>
+            <strong>Automatiske tester</strong>
+            <span>PostgreSQL 17 · Alle 6 roller &amp; begge driftsmodeller</span>
           </div>
-          <div class="card orange">
-            <h3>Høyere presisjon og færre bomturer</h3>
-            <p>Feltteknikeren møter ett fokusert oppdrag av gangen med Kartverket-minikart, km-posisjon og 3-stegs kvalitetssikret oppdragsbeskrivelse.</p>
+          <div class="shield" style="border-top-color:#005EB8;">
+            <div class="big" style="color:#005EB8;">0 CVE</div>
+            <strong>Trivy-skanning</strong>
+            <span>Ingen høye eller kritiske sårbarheter</span>
           </div>
-          <div class="card green">
-            <h3>Tverrfaglig samarbeid &amp; full sporbarhet</h3>
-            <p>Alle 6 roller arbeider i én delt avvikstråd med bilder, fagvurderinger og fysisk uforanderlig revisjonshistorikk.</p>
+          <div class="shield" style="border-top-color:#142B49;">
+            <div class="big" style="color:#142B49;">0 funn</div>
+            <strong>Semgrep &amp; Gitleaks</strong>
+            <span>Ren kode · BCrypt · Magic bytes · 0 hemmeligheter</span>
           </div>
-          <div class="card navy">
-            <h3>Proaktiv styring uten individovervåking</h3>
-            <p>Koblet Banekart, arbeidsflyt-veikart med gjennomsnittlig liggetid og 12-måneders sesongprofil gir beslutningsgrunnlag før vinter- og vårtoppene.</p>
+          <div class="shield" style="border-top-color:#D97706;">
+            <div class="big" style="color:#B45309;">WCAG AA</div>
+            <strong>Universell utforming</strong>
+            <span>Bane NOR-profil · Symboler (■ ▲ ◆ ●) + tastatur</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SLIDE 10 -->
-    <section class="slide" data-notes="[14:35 – 15:00 | Del 7: Avslutning og spørsmål]
-AVSLUTNINGSREPLIKK:
-«RailTrack er ikke bare en skisse — det er en testet, sikker og tilpasningsdyktig grunnmur som allerede støtter hele arbeidsflyten i Bane NORs driftsavdeling, fra felttekniker til ledelse.
-Tusen takk for oppmerksomheten — jeg åpner gjerne for spørsmål!»">
-      <div class="kicker">Del 7 · Avslutning</div>
-      <h2>Levert i dag — og klar for videreutvikling etter uke 49</h2>
-      <div class="body-area">
-        <div class="grid-2">
-          <div class="card green">
-            <h3>✓ Klart og fungerer i dag</h3>
-            <ul>
-              <li>Komplett Web (Vaadin 25) + Mobil-PWA mot felles REST API og PostgreSQL 17.</li>
-              <li>Alle 6 roller, 3 driftsområder og 15 beskrevne komponenter på interaktivt Banekart.</li>
-              <li>Fokuskort med minikart, Hurtigtildeling med 3-stegs veileder, bilder/PDF og live Driftsmodell.</li>
-              <li>Ledelsesoversikt med koblet Banekart, arbeidsflyt-veikart, 3×3 risikomatrise og 12-mnd sesonggraf.</li>
-              <li>20/20 grønne tester + Trivy, Semgrep og Gitleaks uten funn.</li>
-            </ul>
-          </div>
-          <div class="card navy">
-            <h3>→ Naturlige neste steg med Bane NOR</h3>
-            <ul>
-              <li><strong>Beslutte ansvarsmodell:</strong> Velge mellom Koordinatorstyrt drift eller Utvidet feltingeniør-fullmakt (allerede klargjort).</li>
-              <li><strong>Offline-kø i tunnel/fjell:</strong> Lokal lagring (IndexedDB) på mobil når dekning mangler.</li>
-              <li><strong>Virksomhetsintegrasjon:</strong> Bane NOR SSO (Entra ID / OIDC), skylagring (S3/Azure Blob) og PostGIS + Banedata / Geonorge.</li>
-              <li><strong>Proaktiv varsling:</strong> Automatisk SMS/e-post-eskalering ved kritiske utildelte avvik.</li>
-            </ul>
-          </div>
-        </div>
-        <div class="closing-banner">
-          «RailTrack er en testet, sikker og tilpasningsdyktig grunnmur klar for Bane NORs driftshverdag.» — Takk for oppmerksomheten! Spørsmål?
-        </div>
+    <!-- SLIDE 9: VEIEN VIDERE + SPØRSMÅL -->
+    <section class="slide dark" data-notes="⏱ 13:30 – 15:00 | AVSLUTNING & SPØRSMÅLSRUNDE
+
+• Oppsummer på 20 sekunder:
+  «RailTrack er ikke en skisse — det er en testet, sikker og tilpasningsdyktig grunnmur som allerede støtter hele arbeidsflyten i Bane NORs driftsavdeling.»
+• Pek på de 3 stegene videre etter uke 49:
+  1. Offline-kø (IndexedDB) for tunneler og fjellstrekninger.
+  2. Bane NOR SSO (Entra ID), skylagring og Banedata / Geonorge (PostGIS).
+  3. Automatisk varsling ved kritiske utildelte avvik — og endelig valg av driftsmodell.
+• «Tusen takk for oppmerksomheten — jeg åpner gjerne for spørsmål!»
+
+👉 KLIKK NÅ PÅ FANEN «SPØRSMÅL & SVAR (Q&A)» ØVERST I DETTE VINDUET FOR FERDIGE SVAR!">
+      <div class="kicker">Klar for videreutvikling etter uke 49</div>
+      <h2>Veien videre med Bane NOR</h2>
+      <div class="stage">
+        <svg viewBox="0 0 1200 470" role="img" aria-label="Veien videre etter uke 49 og spørsmålsrunde">
+          <!-- 3 neste-steg-kort -->
+          <rect x="40" y="30" width="340" height="190" rx="20" fill="rgba(255,255,255,0.08)" stroke="rgba(147,197,253,0.35)" stroke-width="1.5"/>
+          <text x="210" y="92" fill="#93C5FD" font-size="38" text-anchor="middle">☁</text>
+          <text x="210" y="138" fill="#FFFFFF" font-size="22" font-weight="900" text-anchor="middle">Offline i tunnel</text>
+          <text x="210" y="172" fill="#CBD5E1" font-size="16" text-anchor="middle">Lokal synk-kø (IndexedDB)</text>
+
+          <rect x="430" y="30" width="340" height="190" rx="20" fill="rgba(255,255,255,0.08)" stroke="rgba(147,197,253,0.35)" stroke-width="1.5"/>
+          <text x="600" y="92" fill="#93C5FD" font-size="38" text-anchor="middle">⇄</text>
+          <text x="600" y="138" fill="#FFFFFF" font-size="22" font-weight="900" text-anchor="middle">SSO &amp; Banedata</text>
+          <text x="600" y="172" fill="#CBD5E1" font-size="16" text-anchor="middle">Entra ID · Skylagring · PostGIS</text>
+
+          <rect x="820" y="30" width="340" height="190" rx="20" fill="rgba(255,255,255,0.08)" stroke="rgba(147,197,253,0.35)" stroke-width="1.5"/>
+          <text x="990" y="92" fill="#93C5FD" font-size="38" text-anchor="middle">!</text>
+          <text x="990" y="138" fill="#FFFFFF" font-size="22" font-weight="900" text-anchor="middle">Varsling &amp; valg</text>
+          <text x="990" y="172" fill="#CBD5E1" font-size="16" text-anchor="middle">SMS-eskalering · Endelig driftsmodell</text>
+
+          <!-- Stort Q&A-felt -->
+          <rect x="40" y="270" width="1120" height="165" rx="22" fill="#005EB8"/>
+          <text x="600" y="346" fill="#FFFFFF" font-size="50" font-weight="900" text-anchor="middle">Takk — spørsmål?</text>
+          <text x="600" y="395" fill="#DBEAFE" font-size="20" font-weight="600" text-anchor="middle">NordicBit Consulting  ·  RailTrack for Bane NOR</text>
+        </svg>
       </div>
     </section>
 
@@ -812,33 +785,65 @@ Tusen takk for oppmerksomheten — jeg åpner gjerne for spørsmål!»">
 
   <div class="progress-bar" id="progressBar"></div>
 
-  <div class="notes-drawer" id="notesDrawer">
-    <div class="notes-drawer-head">
-      <span id="notesHeader">Talenotater</span>
-      <button class="hud-btn" onclick="toggleNotes()" style="padding:2px 8px;">Lukk (N)</button>
-    </div>
-    <div id="notesBody"></div>
-  </div>
-
   <div class="hud">
-    <div><strong>NordicBit Consulting</strong> · RailTrack for Bane NOR <span style="opacity:0.7;">(←/→ bytt · N notater · S 2-skjerms notatvindu · F fullskjerm)</span></div>
+    <div><strong>NordicBit Consulting</strong> · RailTrack</div>
     <div class="hud-btns">
-      <button class="hud-btn" onclick="prev()">← Forrige</button>
-      <span id="counter" style="font-weight:800;min-width:52px;text-align:center;">1 / 10</span>
-      <button class="hud-btn" onclick="next()">Neste →</button>
-      <button class="hud-btn" onclick="openSpeakerWindow()" title="Åpner eget synkronisert notatvindu du kan dra til Mac-skjermen">2-skjerms notater (S)</button>
-      <button class="hud-btn" onclick="toggleFull()">Fullskjerm (F)</button>
+      <button class="hud-btn" onclick="prev()">←</button>
+      <span id="counter" style="font-weight:800;min-width:48px;text-align:center;">1 / 9</span>
+      <button class="hud-btn" onclick="next()">→</button>
+      <button class="hud-btn" onclick="openSpeakerWindow()" style="background:#005EB8;color:#fff;border-color:#005EB8;">Åpne min skjerm (Notater + Q&amp;A) [S]</button>
+      <button class="hud-btn" onclick="toggleFull()">Fullskjerm [F]</button>
     </div>
   </div>
 
   <script>
+    const QA_BANK = [
+      {
+        q: "Hva er forskjellen på Kritisk, Høy, Middels og Lav?",
+        a: "De er forankret i en 3×3 risikomatrise (Konsekvens for sikkerhet/togdrift × Sannsynlighet). Kritisk = akutt sikkerhetsfare eller trafikkstans (strakstiltak). Høy = redusert sikkerhetsmargin uten akutt fare (24–48 t). Middels = planlagt i ordinær driftsplan. Lav = mindre slitasje ved neste rutinevedlikehold. Matrisen ligger inne både ved innmelding, prioritering og i ledelsesoversikten."
+      },
+      {
+        q: "Hva hvis Feltingeniøren også skal kunne tildele og lukke direkte?",
+        a: "Det er bygget inn som et Strategy-mønster (Driftsmodell). Standard er «Koordinatorstyrt drift», men med én innstilling (RAILTRACK_DRIFTSMODELL=FELTINGENIOR_UTVIDET) — eller live i sidemenyen — får Feltingeniør utvidet fullmakt uten én linje kodeendring. Begge modellene er dekket av automatiserte integrasjonstester."
+      },
+      {
+        q: "Hva skjer når feltteknikeren mister mobildekning i tunnel eller på fjellet?",
+        a: "Mobil-PWA har allerede Service Worker for app-skallet. Neste planlagte steg etter uke 49 er lokal lagringskø i IndexedDB + Background Sync, slik at avvik og bilder lagres lokalt på mobilen og sendes automatisk så snart dekningen er tilbake."
+      },
+      {
+        q: "Hvordan hindrer dere at en felttekniker ser eller endrer andres oppdrag?",
+        a: "All tilgangskontroll skjer på tjeneren (Spring Security + TilgangsKontroll + AvvikTjeneste.krevInnsyn). Feltteknikeren får kun utlevert avvik vedkommende selv har meldt inn eller er tildelt — direkte oppslag mot andre ID-er på API-et eller vedlegg gir 403 Forbidden (IDOR-vern)."
+      },
+      {
+        q: "Hvordan sikrer dere at opplastede bilder og PDF-er ikke er skadelig kode?",
+        a: "Vi stoler aldri på filendelsen: vedlegg valideres med streng MIME-hviteliste (PNG, JPEG, WebP, PDF), filsignaturkontroll (magic bytes) på de første bytene, 5 MB maksgrense, sanitert filnavn, autentisert nedlasting og X-Content-Type-Options: nosniff."
+      },
+      {
+        q: "Hvordan kan ledelsen og revisorer stole på at endringshistorikken ikke endres?",
+        a: "Vi har lagt en PostgreSQL-trigger direkte på avvik_historikk som fysisk blokkerer både UPDATE og DELETE i databasen. Avvik slettes heller aldri fysisk — feilregistreringer arkiveres mykt (arkivert = TRUE)."
+      },
+      {
+        q: "Hvorfor er det ikke individmåling på ansatte i ledelsesoversikten?",
+        a: "Av hensyn til arbeidsmiljøloven (AML) og GDPR: ledelsesoversikten aggregerer kun på driftsområde (Område 1–3), fagkategori, status og gjennomsnittlig behandlingstid — slik at ledelsen ser flaskehalser og sesongtopper uten å overvåke enkeltpersoner."
+      },
+      {
+        q: "Hvor kommer kartdataene fra — koster det lisens?",
+        a: "Kartgrunnlaget kommer fra Kartverkets åpne WMTS-tjeneste under NLOD (gratis, ingen API-nøkkel), vist med lokalt vendoret Leaflet 1.9.4 (BSD-2). Null kommersiell lisenslås — og arkitekturen er klar for PostGIS + Geonorge Jernbane-Banenettverk / Banedata i neste fase."
+      },
+      {
+        q: "Hvorfor ser feltteknikeren bare ett oppdrag av gangen (WIP = 1)?",
+        a: "Det er en visningsregel for å redusere kognitiv belastning ute i sporet, ikke en tvangstrøye. Hvis et spor er sperret, åpner teknikeren bare «Neste i køen» rett under Fokuskortet og bytter aktivt oppdrag med ett trykk."
+      },
+      {
+        q: "Hvorfor bygget dere først en prototype og deretter et rent v2-nybygg?",
+        a: "Prototypen (tagget prototype-v1.2 på main) lot oss validere krav og endringer raskt i to kundemøter og fungerte som et trygt sikkerhetsnett. I v2 bygget vi inn all læringen med ren pakkestruktur per fagområde, Banekart, arbeidsflyt-veikart, 3×3 risikomatrise og 20/20 automatiserte tester."
+      }
+    ];
+
     const slides = Array.from(document.querySelectorAll('.slide'));
     const counter = document.getElementById('counter');
     const progressBar = document.getElementById('progressBar');
-    const notesDrawer = document.getElementById('notesDrawer');
-    const notesHeader = document.getElementById('notesHeader');
-    const notesBody = document.getElementById('notesBody');
-    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('railtrack-pitch-sync') : null;
+    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('railtrack-pitch-v2') : null;
 
     let current = 0;
     const hashMatch = location.hash.match(/^#(\d+)$/);
@@ -856,51 +861,70 @@ Tusen takk for oppmerksomheten — jeg åpner gjerne for spørsmål!»">
 
       const title = slides[current].querySelector('h1, h2')?.textContent || `Lysbilde ${current + 1}`;
       const notes = slides[current].dataset.notes || '';
-      notesHeader.textContent = `Talenotat — Lysbilde ${current + 1}/${slides.length}: ${title}`;
-      notesBody.textContent = notes;
+      const nextTitle = slides[current + 1]?.querySelector('h1, h2')?.textContent || 'Slutt (Q&A)';
 
       if (broadcast && channel) {
-        const nextTitle = slides[current + 1]?.querySelector('h1, h2')?.textContent || 'Slutt';
         channel.postMessage({ type: 'slide', index: current, total: slides.length, title, nextTitle, notes });
       }
     }
 
     function next() { if (current < slides.length - 1) { current++; render(); } }
     function prev() { if (current > 0) { current--; render(); } }
-    function toggleNotes() { notesDrawer.classList.toggle('open'); }
     function toggleFull() {
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
       else document.exitFullscreen?.();
     }
 
     function openSpeakerWindow() {
-      const w = window.open('', 'RailTrackSpeakerNotes', 'width=720,height=640');
-      if (!w) { toggleNotes(); return; }
-      w.document.write(`<!DOCTYPE html><html lang="nb"><head><meta charset="UTF-8"><title>RailTrack — Talenotater (Din skjerm)</title>
+      const w = window.open('', 'RailTrackPresenterScreen', 'width=840,height=740');
+      if (!w) { alert('Tillat popup-vindu i nettleseren for å åpne eget notatvindu på din Mac-skjerm.'); return; }
+      const qaJson = JSON.stringify(QA_BANK).replace(/</g, '\\u003c');
+      w.document.write(`<!DOCTYPE html><html lang="nb"><head><meta charset="UTF-8"><title>RailTrack — Din skjerm (Talenotater + Q&amp;A)</title>
         <style>
-          body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;background:#0F172A;color:#F8FAFC;padding:1.5rem;display:flex;flex-direction:column;height:100vh;box-sizing:border-box;gap:1rem;}
-          .top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:0.8rem;}
-          .slide-id{font-size:1.25rem;font-weight:800;color:#93C5FD;}
-          .timer{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums;color:#4ADE80;}
-          .notes{flex:1;overflow-y:auto;font-size:1.15rem;line-height:1.65;white-space:pre-wrap;background:#1E293B;padding:1.2rem;border-radius:10px;border-left:5px solid #005EB8;}
-          .next{font-size:0.95rem;color:#94A3B8;}
-          .btns{display:flex;gap:0.6rem;}
-          button{background:#005EB8;color:#fff;border:none;border-radius:8px;padding:0.65rem 1.1rem;font-size:0.95rem;font-weight:700;cursor:pointer;}
-          button.sec{background:#334155;}
+          *{box-sizing:border-box;}
+          body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;background:#0B1320;color:#F8FAFC;padding:1.25rem;display:flex;flex-direction:column;height:100vh;gap:0.9rem;}
+          .top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:0.7rem;gap:1rem;}
+          .sid{font-size:1.15rem;font-weight:800;color:#93C5FD;}
+          .tmr{font-size:1.55rem;font-weight:900;font-variant-numeric:tabular-nums;color:#4ADE80;}
+          .tabs{display:flex;gap:0.5rem;}
+          .tab{background:#1E293B;color:#CBD5E1;border:1px solid #334155;border-radius:8px;padding:0.55rem 1rem;font-size:0.95rem;font-weight:800;cursor:pointer;}
+          .tab.active{background:#005EB8;color:#FFFFFF;border-color:#005EB8;}
+          .pane{flex:1;overflow-y:auto;display:none;}
+          .pane.active{display:flex;flex-direction:column;gap:0.75rem;}
+          .notes{flex:1;font-size:1.18rem;line-height:1.65;white-space:pre-wrap;background:#132033;padding:1.25rem;border-radius:12px;border-left:5px solid #005EB8;}
+          .next{font-size:0.95rem;color:#94A3B8;font-weight:600;}
+          .qa-search{width:100%;padding:0.65rem 0.9rem;border-radius:8px;border:1px solid #475569;background:#132033;color:#FFFFFF;font-size:0.98rem;}
+          .qa-card{background:#132033;border:1px solid #334155;border-left:4px solid #38BDF8;border-radius:10px;padding:0.85rem 1rem;}
+          .qa-q{font-weight:800;color:#93C5FD;font-size:1.02rem;margin-bottom:0.35rem;}
+          .qa-a{color:#E2E8F0;font-size:0.96rem;line-height:1.5;}
+          .btns{display:flex;gap:0.55rem;padding-top:0.3rem;border-top:1px solid #1E293B;}
+          button.nav{background:#005EB8;color:#fff;border:none;border-radius:8px;padding:0.6rem 1.05rem;font-size:0.92rem;font-weight:800;cursor:pointer;}
+          button.sec{background:#1E293B;color:#E2E8F0;border:1px solid #334155;}
         </style></head><body>
         <div class="top">
-          <div class="slide-id" id="sid"></div>
-          <div class="timer" id="tmr">00:00</div>
+          <div class="sid" id="sid">Kobler til presentasjon...</div>
+          <div class="tmr" id="tmr">00:00</div>
         </div>
-        <div class="notes" id="nts"></div>
-        <div class="next" id="nxt"></div>
+        <div class="tabs">
+          <button class="tab active" id="tabNotes" onclick="showTab('notes')">1. Talenotater (synkronisert)</button>
+          <button class="tab" id="tabQa" onclick="showTab('qa')">2. Spørsmål &amp; Svar (Q&amp;A-bank · 10 svar)</button>
+        </div>
+        <div class="pane active" id="paneNotes">
+          <div class="notes" id="nts"></div>
+          <div class="next" id="nxt"></div>
+        </div>
+        <div class="pane" id="paneQa">
+          <input class="qa-search" id="qaSearch" placeholder="Filtrer spørsmål (f.eks. matrise, offline, sikkerhet, trigger, kart, wip)...">
+          <div id="qaList" style="display:flex;flex-direction:column;gap:0.65rem;"></div>
+        </div>
         <div class="btns">
-          <button class="sec" onclick="bc.postMessage({type:'nav',dir:-1})">← Forrige</button>
-          <button onclick="bc.postMessage({type:'nav',dir:1})">Neste →</button>
-          <button class="sec" onclick="start=Date.now()">Nullstill klokke</button>
+          <button class="nav sec" onclick="bc.postMessage({type:'nav',dir:-1})">← Forrige lysbilde</button>
+          <button class="nav" onclick="bc.postMessage({type:'nav',dir:1})">Neste lysbilde →</button>
+          <button class="nav sec" onclick="start=Date.now()">Nullstill klokke</button>
         </div>
         <script>
-          const bc = new BroadcastChannel('railtrack-pitch-sync');
+          const QA = ${qaJson};
+          const bc = new BroadcastChannel('railtrack-pitch-v2');
           let start = Date.now();
           setInterval(() => {
             const s = Math.floor((Date.now() - start) / 1000);
@@ -908,14 +932,45 @@ Tusen takk for oppmerksomheten — jeg åpner gjerne for spørsmål!»">
             const r = String(s % 60).padStart(2, '0');
             document.getElementById('tmr').textContent = m + ':' + r;
           }, 500);
+
+          function showTab(which) {
+            document.getElementById('tabNotes').classList.toggle('active', which === 'notes');
+            document.getElementById('tabQa').classList.toggle('active', which === 'qa');
+            document.getElementById('paneNotes').classList.toggle('active', which === 'notes');
+            document.getElementById('paneQa').classList.toggle('active', which === 'qa');
+            if (which === 'qa') document.getElementById('qaSearch').focus();
+          }
+
+          function renderQa(q) {
+            const norm = (q || '').toLowerCase().trim();
+            const list = document.getElementById('qaList');
+            list.innerHTML = '';
+            QA.filter(item => !norm || item.q.toLowerCase().includes(norm) || item.a.toLowerCase().includes(norm))
+              .forEach(item => {
+                const c = document.createElement('div');
+                c.className = 'qa-card';
+                const qEl = document.createElement('div');
+                qEl.className = 'qa-q';
+                qEl.textContent = item.q;
+                const aEl = document.createElement('div');
+                aEl.className = 'qa-a';
+                aEl.textContent = item.a;
+                c.append(qEl, aEl);
+                list.appendChild(c);
+              });
+          }
+          document.getElementById('qaSearch').addEventListener('input', e => renderQa(e.target.value));
+          renderQa('');
+
           bc.onmessage = (e) => {
             if (e.data.type === 'slide') {
               document.getElementById('sid').textContent = 'Lysbilde ' + (e.data.index + 1) + ' / ' + e.data.total + ' — ' + e.data.title;
               document.getElementById('nts').textContent = e.data.notes;
-              document.getElementById('nxt').textContent = 'Neste: ' + e.data.nextTitle;
+              document.getElementById('nxt').textContent = 'Neste lysbilde: ' + e.data.nextTitle;
             }
           };
           document.addEventListener('keydown', (e) => {
+            if (document.activeElement.id === 'qaSearch') return;
             if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); bc.postMessage({type:'nav',dir:1}); }
             if (e.key === 'ArrowLeft') { e.preventDefault(); bc.postMessage({type:'nav',dir:-1}); }
           });
@@ -940,7 +995,6 @@ Tusen takk for oppmerksomheten — jeg åpner gjerne for spørsmål!»">
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
       else if (e.key === 'Home') { current = 0; render(); }
       else if (e.key === 'End') { current = slides.length - 1; render(); }
-      else if (e.key === 'n' || e.key === 'N') { toggleNotes(); }
       else if (e.key === 's' || e.key === 'S') { openSpeakerWindow(); }
       else if (e.key === 'f' || e.key === 'F') { toggleFull(); }
     });
