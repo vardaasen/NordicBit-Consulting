@@ -47,8 +47,8 @@ import java.util.Objects;
 
 /**
  * Strategisk styringsbilde for Ledelse (også tilgjengelig for Driftskoordinator/Kvalitetsingeniør).
- * Kobler sammen interaktivt Banekart (Kartverket NLOD), områdefilter (Område 1–3),
- * kunde-godkjent 12-måneders sesong- og fagkategorigraf, områdefordeling og prosessflyt.
+ * Kobler sammen interaktivt Banekart (OpenStreetMap standard + Kartverket NLOD), områdefilter (Område 1–3),
+ * horisontalt arbeidsflyt-veikart med liggetid, 3×3 risikomatrise og 12-måneders sesong- og fagkategorigraf.
  * Aggregert på område- og fagnivå uten individovervåking (AML/GDPR).
  */
 @Route(value = "ledelse", layout = MainLayout.class)

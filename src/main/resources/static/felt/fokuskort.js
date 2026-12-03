@@ -138,11 +138,12 @@ export function opprettFokusVisning({
         center: [komp.breddegrad, komp.lengdegrad],
         zoom: 12,
         zoomControl: true,
-        attributionControl: false
+        attributionControl: true
       });
+      map.attributionControl.setPrefix(false);
       window.L.tileLayer(
         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        { maxZoom: 19 }
+        { maxZoom: 19, attribution: '&copy; OpenStreetMap' }
       ).addTo(map);
       window.L.circleMarker([komp.breddegrad, komp.lengdegrad], {
         radius: 10,

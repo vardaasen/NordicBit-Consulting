@@ -38,8 +38,8 @@
 
 | Rolle | Primær arbeidsflate | Hva RailTrack gir i hverdagen |
 | :--- | :--- | :--- |
-| **Felttekniker** | **Mobil-PWA (`/felt/`)** | Starter rett på **ett aktivt oppdrag av gangen** (*Fokuskort*), tydelig oppdragsbeskrivelse, **kompakt Kartverket-minikart med km-posisjon og 1-klikks navigasjon**, bilder/PDF rett på kortet og komponentregister med umiddelbart duplikatvarsel. |
-| **Driftskoordinator** | **Web — Banekart (`/web/`)** | Interaktivt **Banekart** (Kartverket Topografisk / Gråtone, NLOD) med alle 15 beskrevne anleggskomponenter langs Område 1–3, fargekodet etter verste åpne avvik og `!`-merke for utildelte, med **Hurtigtildeling + 3-stegs instruksjonsveileder**, 1-klikks inspeksjonsutsendelse, live driftsmodell-velger og veksling til **Flyttavle** og **Tabell**. |
+| **Felttekniker** | **Mobil-PWA (`/felt/`)** | Starter rett på **ett aktivt oppdrag av gangen** (*Fokuskort*), tydelig oppdragsbeskrivelse, **kompakt kart (OpenStreetMap) med km-posisjon og 1-klikks navigasjon**, bilder/PDF rett på kortet og komponentregister med umiddelbart duplikatvarsel. |
+| **Driftskoordinator** | **Web — Banekart (`/web/`)** | Interaktivt **Banekart** (OpenStreetMap som standard + Kartverket Topografisk/Gråtone NLOD i lagvelger) med tydelige **områdegrenser for Område 1–3** og alle 15 beskrevne anleggskomponenter, fargekodet etter verste åpne avvik og `!`-merke for utildelte, med **Hurtigtildeling + 3-stegs instruksjonsveileder**, 1-klikks inspeksjonsutsendelse, live driftsmodell-velger og veksling til **Flyttavle** og **Tabell**. |
 | **Feltingeniør & Geolog** | **Web — Fagkø (`/web/`)** | Går rett til åpne fagavvik (f.eks. *Grunnforhold og ras* for geolog), skriver faglige vurderinger og teknisk oppdragsbeskrivelse på samme avvik — null duplikate skjemaer. |
 | **Kvalitetsingeniør** | **Web — Kontrollkø (`/web/`)** | Ser avvik som venter på godkjenning, sjekker før-/etter-bilder og målinger, godkjenner med tydelig merke (*«✓ Godkjent av kvalitet»*) eller returnerer til felt. |
 | **Ledelse** | **Web — Situasjonsbilde (`/web/ledelse`)** | **Koblet Banekart**, **horisontalt arbeidsflyt-veikart** (progresjon, flaskehals og gjennomsnittlig liggetid mot behandlingstid), **Områdefordeling (Område 1–3)**, **3×3 risikomatrise** (Konsekvens × Sannsynlighet) og interaktiv 12-måneders sesonggraf — aggregert uten individmåling. |
@@ -60,11 +60,11 @@
 ### Steg-for-steg kjøreplan (passord for alle demokontoer: `railtrack2026`)
 
 1. **Felttekniker på mobil (`/felt/` — `felttekniker@railtrack.example`):** *(1,5 min)*
-   - Vis at Henrik lander rett på **Aktivt oppdrag** (koordinatorstyrt Fokuskort — ett fokus av gangen, ingen støy) med **kompakt Kartverket-minikart, km-posisjon og «Åpne i kart ↗»** rett på oppdragskortet.
+   - Vis at Henrik lander rett på **Aktivt oppdrag** (koordinatorstyrt Fokuskort — ett fokus av gangen, ingen støy) med **kompakt minikart (OpenStreetMap), km-posisjon og «Åpne i kart ↗»** rett på oppdragskortet.
    - Vis sammenleggbar **Neste i køen** og bytt evt. til et aktivt inspeksjonsoppdrag (f.eks. `SPV-104`).
-   - Klikk **«+ Meld avvik på SPV-104»**: vis at område, fagkategori og sted arves automatisk fra komponenten, at **duplikatvarselet** slår ut umiddelbart på komponenten, og legg ved et syntetisk bilde/PDF. Send inn og vis at appen tar teknikeren rett tilbake til inspeksjonskortet.
+   - Klikk **«+ Meld avvik på SPV-104»**: vis at område, fagkategori og sted arves automatisk fra komponenten, at **duplikatvarselet** slår ut umiddelbart på komponenten, åpne **3×3 Risikomatrise**, og legg ved et syntetisk bilde/PDF. Send inn og vis at appen tar teknikeren rett tilbake til inspeksjonskortet.
 2. **Driftskoordinator på web (`/web/` — `koordinator@railtrack.example`):** *(2 min)*
-   - Vis den nye **Bane NOR driftsportalen** på innlogging (splittet profil med skjult demokonto-velger) og logg inn rett på **Banekartet** over Norge (Kartverket Topografisk / Gråtone, NLOD).
+   - Vis den nye **Bane NOR driftsportalen** på innlogging (splittet profil med skjult demokonto-velger) og logg inn rett på **Banekartet** over Norge (OpenStreetMap som standard + Kartverket NLOD i lagvelger, med tydelige områdegrenser for Område 1–3).
    - Vis at alle **15 beskrevne komponenter** ligger plottet langs Område 1 (Øst), Område 2 (Sør-Vest/Fjell) og Område 3 (Nord) med fargekodet status (grønne friske komponenter, pulserende røde kritiske avvik, gule `!`-merker for utildelte avvik i alle 3 områder, blå prikk for aktivt inspeksjonsoppdrag).
    - Klikk **«! Må tildeles»** eller en utildelt markør → vis **Hurtigtildeling** øverst i sidepanelet (null scrolling) med **3-stegs kvalitetsdiagram (`Handling → Komponent → Dokumentasjon`)** og 1-klikks malknapper — prøv å tildele uten instruksjon for å vise innebygd forretningsvern, fyll deretter ut og tildel.
    - Vis med ett klikk at **Flyttavle** (med *«✓ Godkjent av kvalitet»*-merket) og **Tabell** ligger rett ved siden av **Banekart**, 1-klikks **«+ Send på inspeksjon»**, og **Driftsmodell (live)**-velgeren i sidemenyen (bytt fra *Koordinatorstyrt* til *Feltingeniør utvidet* uten omstart!).
@@ -136,3 +136,33 @@
   - *«Hvordan sikrer dere at bilder ikke blir en sikkerhetsrisiko?»* → Autentisert nedlasting, MIME-hviteliste, filsignaturkontroll (*magic bytes*), 5 MB-grense, sanitert filnavn og `X-Content-Type-Options: nosniff`.
   - *«Hvordan skiller dere objektivt mellom Kritisk, Høy, Middels og Lav?»* → Alle alvorlighetsgrader er forankret i en felles **3×3 risikomatrise** (*Konsekvens for sikkerhet/togdrift × Sannsynlighet*) som ligger inne både ved innmelding på mobil/web, ved tildeling/prioritering og live i ledelsesoversikten.
   - *«Hvorfor bygget dere både prototype og ren v2?»* → Prototypen (`prototype-v1.2`) lot oss validere krav og endringer raskt med kunden; v2 bygget inn lærdommen med ren arkitektur, konfigurerbar driftsmodell og enklere arbeidsflater — samtidig som prototypen lå trygt som sikkerhetsnett.
+
+---
+
+## Del B · Kravoppfyllelse, testbevis og gjenstående risiko *(etter Fagskolens Salgspitchmal s. 5–7)*
+
+*(Kun til skriftlig leveransedokumentasjon — ikke tekst på presentasjonslysbilder.)*
+
+### Kravoppfyllelse og dokumentasjon (MoSCoW)
+
+| Kravområde | Prioritet | Status | Testbevis / demonstrasjon | Begrensning før produksjon |
+| :--- | :---: | :---: | :--- | :--- |
+| Registrering av avvik på beskrevet anleggskomponent + duplikatkontroll (`FR-1`, `END-02`) | **Must** | Oppfylt | `TC-01`, `TC-02`, `TC-15` (PASS) · vises i `/felt/` på `SPV-104` | 15 syntetiske komponenter; Banedata-synk er fase 2 |
+| Rolle- og tilgangsstyring for alle 6 roller + IDOR-vern (`FR-2`, `NFR-1`) | **Must** | Oppfylt | `TC-03`, `TC-04`, `TC-13`, `TC-20`, `TC-21` (PASS) | Demopassord lokalt; erstattes av Bane NOR Entra ID (OIDC/MFA) |
+| Beskrevne inspeksjons- og utbedringsoppdrag (`END-03`, `FR-4`) | **Must** | Oppfylt | `TC-16`, `TC-17`, `TC-19` (PASS) · sperre vises live i Hurtigtildeling | Automatisk SMS/e-post-varsling er fase 2 |
+| Bilde- og PDF-vedlegg med sikker filkontroll (`END-01`) | **Must** | Oppfylt | `TC-14`, `TC-18` (PASS) · MIME + magic bytes + `nosniff` | Lagret i PostgreSQL bak `VedleggLagring`-port; byttes til S3/Blob i drift |
+| Tverrfaglig samarbeid, kvalitetsgodkjenning og uforanderlig historikk (`FR-5`, `FR-7`, `FR-10`) | **Must** | Oppfylt | `TC-05`, `TC-06`, `TC-07`, `TC-12` (PASS) · PostgreSQL-trigger | Krever ekstern backup-/arkivpolicy i produksjon |
+| Geografisk Banekart, arbeidsflyt-veikart, 3×3 risikomatrise og 12-mnd sesonggraf (`FR-8`, `FR-9`) | **Should** | Oppfylt | `TC-09`, `TC-15`, `TC-20` (PASS) · OpenStreetMap + Kartverket NLOD | Krever nett for kartfliser; lokal tile-cache/PostGIS i fase 2 |
+| Ekte offline-kø ved manglende mobildekning i tunnel (`NFR-5`) | **Could** | Delvis (app-skall) | Service Worker (`sw.js` v9) aktiv | IndexedDB-kø + Background Sync planlagt i fase 2 |
+
+### Gjenstående sikkerhetsrisiko og begrensninger før produksjonssetting
+
+1. **Identitet og innlogging:** Syntetiske demokontoer med felles demopassord byttes ut med bedriftens SSO (Microsoft Entra ID / OIDC) og MFA før produksjon.
+2. **Transport og skylagring:** Lokal HTTP (`localhost:8080`) erstattes av HTTPS/TLS bak reverse proxy, og binære vedlegg flyttes fra PostgreSQL til kryptert skylagring (S3 / Azure Blob) via den eksisterende `VedleggLagring`-porten.
+3. **API-herding:** CSRF-beskyttelse og rate-limiting herdes ytterligere dersom tredjeparts-klienter kobles til `/api/*` utover Vaadin og Mobil-PWA på samme opprinnelse.
+4. **Offline i tunnel og fjellstrøk:** Mobil-PWA støtter offline app-skall via Service Worker, men full køing av nye avvik og bilder uten dekning (IndexedDB) er definert som neste steg etter uke 49.
+
+### Skille mellom dokumenterte resultater og forventet kundeverdi
+
+- **Dokumentert og verifisert i dag:** 20/20 beståtte automatiserte tester mot PostgreSQL 17, 0 høye/kritiske Trivy-CVE-er, 0 Semgrep-funn, 0 Gitleaks-lekkasjer, fysisk uforanderlig endringshistorikk i databasen, serverside sperre mot ubeskrevne feltoppdrag og eksakt duplikatkontroll på beskrevet komponent.
+- **Forventet effekt i operativ drift:** Redusert dobbeltarbeid i innmelding, færre bomturer i felt og mer treffsikker sesong- og bemanningsplanlegging på tvers av Område 1, 2 og 3.

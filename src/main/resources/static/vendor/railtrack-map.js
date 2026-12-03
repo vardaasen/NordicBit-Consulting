@@ -1,5 +1,5 @@
 /**
- * RailTrack Banekart — interaktiv Leaflet-kartkomponent over Kartverket (NLOD) + OpenRailwayMap.
+ * RailTrack Banekart — interaktiv Leaflet-kartkomponent over OpenStreetMap (standard) og Kartverket (NLOD).
  * 100 % XSS-sikker (all tekst escapes eksplisitt), selvstendig vendoret Leaflet 1.9.4,
  * og sikker resize/re-render ved veksling mellom Banekart, Flyttavle og Tabell i Vaadin.
  */
@@ -8,6 +8,12 @@
     1: '#142B49',
     2: '#005EB8',
     3: '#0D652D'
+  };
+
+  const OMRADE_GRENSER = {
+    1: { navn: 'Område 1 · Øst', bounds: [[59.82, 10.65], [60.38, 11.55]] },
+    2: { navn: 'Område 2 · Sør-Vest', bounds: [[60.28, 6.05], [60.90, 8.60]] },
+    3: { navn: 'Område 3 · Nord', bounds: [[63.20, 9.95], [64.90, 13.10]] }
   };
 
   const ALVOR_FARGE = {
@@ -128,7 +134,7 @@
         'Kartverket Gråtone (NLOD)': kartverketGraa
       },
       {
-        'Driftskorridorer (Område 1–3)': korridorLag
+        'Områdegrenser & korridorer (1–3)': korridorLag
       },
       { collapsed: true, position: 'topright' }
     ).addTo(map);
@@ -154,7 +160,7 @@
     korridorLag.clearLayers();
     markorLag.clearLayers();
 
-    // Tegn rolige strekningskorridorer per område (sortert etter km_posisjon)
+    // Tegn tydelige områdegrenser + strekningskorridorer per synlig område
     const perOmrade = new Map();
     for (const p of punkter) {
       if (!perOmrade.has(p.omradeId)) {
@@ -163,14 +169,37 @@
       perOmrade.get(p.omradeId).push(p);
     }
     for (const [omrId, liste] of perOmrade.entries()) {
+      const farge = OMRADE_FARGER[omrId] || '#142B49';
+      const grense = OMRADE_GRENSER[omrId];
+      if (grense) {
+        L.rectangle(grense.bounds, {
+          color: farge,
+          weight: 2.5,
+          opacity: 0.72,
+          dashArray: '8 6',
+          fillColor: farge,
+          fillOpacity: 0.08,
+          interactive: false
+        }).addTo(korridorLag);
+
+        L.marker([grense.bounds[1][0], (grense.bounds[0][1] + grense.bounds[1][1]) / 2], {
+          interactive: false,
+          icon: L.divIcon({
+            className: 'rt-map-divicon',
+            html: '<div style="background:' + farge + ';color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 5px rgba(0,0,0,0.22);transform:translate(-50%,-50%);">' + esc(grense.navn) + '</div>',
+            iconSize: [0, 0]
+          })
+        }).addTo(korridorLag);
+      }
+
       if (liste.length >= 2) {
         const sortert = [...liste].sort((a, b) => a.kmPosisjon - b.kmPosisjon);
         const coords = sortert.map((x) => [x.breddegrad, x.lengdegrad]);
         L.polyline(coords, {
-          color: OMRADE_FARGER[omrId] || '#142B49',
-          weight: 3,
-          opacity: 0.42,
-          dashArray: '6 6'
+          color: farge,
+          weight: 4,
+          opacity: 0.78,
+          dashArray: '8 6'
         }).addTo(korridorLag);
       }
     }

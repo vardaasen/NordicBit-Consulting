@@ -325,7 +325,7 @@
           <!-- Kaos-bobler -->
           <rect x="55" y="115" width="165" height="72" rx="14" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="2"/>
           <text x="137" y="148" fill="#991B1B" font-size="20" font-weight="800" text-anchor="middle">✉ E-post</text>
-          <text x="137" y="172" fill="#7F1D1D" font-size="13" text-anchor="middle">Forsvinner i innboks</text>
+          <text x="137" y="172" fill="#7F1D1D" font-size="13" text-anchor="middle">Forsvinner i e-post</text>
 
           <rect x="330" y="135" width="165" height="72" rx="14" fill="#FFFBEB" stroke="#FCD34D" stroke-width="2"/>
           <text x="412" y="168" fill="#92400E" font-size="20" font-weight="800" text-anchor="middle">☎ Telefon</text>
@@ -389,13 +389,14 @@
     </section>
 
     <!-- SLIDE 3: TRE SKJERMER, ROLLETILPASSET (VISUELLE MOCKUPS) -->
-    <section class="slide" data-notes="⏱ 2:00 – 3:15 | ROLLETILPASSEDE ARBEIDSFLATER
+    <section class="slide" data-notes="⏱ 2:00 – 3:15 | ROLLETILPASSEDE ARBEIDSFLATER & SVAR PÅ OPPFØLGINGSMØTET
 
+• Koble direkte til onsdagens oppfølgingsmøte: «Etter møtet onsdag bygget vi inn alt dere presiserte: 100 % beskrevet anleggsregister (15 komponenter), beskrevne oppdrag, bilder/PDF og 3×3 risikomatrise.»
 • Pek på de 3 enhetene på skjermen:
-  1. VENSTRE (Mobil-PWA): «Feltteknikeren får ETT oppdrag av gangen — et Fokuskort med Kartverket-minikart, km-posisjon og tydelig instruks. Null støy i sporet.»
-  2. MIDTEN (Banekart + 3-stegs veileder): «Driftskoordinatoren ser hele anlegget på Kartverket-kart over Område 1–3, med gule utropstegn på alt som mangler tildeling — og kan bytte driftsmodell live uten kodeendring.»
+  1. VENSTRE (Mobil-PWA): «Feltteknikeren får ETT oppdrag av gangen — et Fokuskort med minikart, km-posisjon og tydelig instruks. Null støy i sporet.»
+  2. MIDTEN (Banekart + 3-stegs veileder): «Driftskoordinatoren ser hele anlegget på interaktivt kart (OpenStreetMap standard + Kartverket i lagvelger) med tydelige områdegrenser for Område 1–3, gule utropstegn på utildelte og live bytte av driftsmodell.»
   3. HØYRE (Ledelse): «Ledelsen får koblet kart, arbeidsflyt-veikart og 12-måneders sesongprofil — helt aggregert, uten overvåking av enkeltansatte.»
-• Nevn kort at Geolog og Kvalitetsingeniør lander rett i sin fag-/kontrollkø, og at stilling/avdeling alltid vises på hvert avvik.">
+• Nevn at Geolog og Kvalitetsingeniør lander rett i sin fag-/kontrollkø, og at stilling/avdeling alltid vises på hvert avvik.">
       <div class="kicker">Rolletilpasset design</div>
       <h2>Riktig flate til riktig rolle — null unødvendig støy</h2>
       <div class="stage">
@@ -410,7 +411,7 @@
           <rect x="75" y="110" width="215" height="105" rx="10" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1.5"/>
           <path d="M 95 190 Q 170 155 265 130" fill="none" stroke="#005EB8" stroke-width="4"/>
           <circle cx="182" cy="160" r="11" fill="#C5221F" stroke="#FFFFFF" stroke-width="3"/>
-          <text x="182" y="205" fill="#142B49" font-size="12" font-weight="800" text-anchor="middle">Kartverket · km 48,2</text>
+          <text x="182" y="205" fill="#142B49" font-size="12" font-weight="800" text-anchor="middle">Kart · km 48,2</text>
           <rect x="75" y="228" width="215" height="92" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
           <text x="88" y="252" fill="#142B49" font-size="13" font-weight="800">AKTIVT OPPDRAG (1)</text>
           <text x="88" y="274" fill="#475569" font-size="12">SIG-102 · Beskrevet instruks</text>
@@ -587,26 +588,27 @@
     </section>
 
     <!-- SLIDE 6: LIVE DEMO (KLIKK RETT INN I APPEN!) -->
-    <section class="slide dark" data-notes="⏱ 4:45 – 11:30 | LIVE DEMONSTRASJON (6–7 MIN)
-PASSORD ALLE KONTOER: railtrack2026 (bruk 1-klikks demokonto-velger på LoginView!)
+    <section class="slide dark" data-notes="⏱ 4:30 – 9:00 | LIVE DEMONSTRASJON (4–5 MIN — STRAM OG MÅLRETTET!)
+PASSORD ALLE KONTOER: railtrack2026 (1-klikks demokonto-velger på LoginView!)
+HUSK OPPGAVEKRAVENE I DEMOEN: registrering → oppfølging → historikk + søk/filter + validering + tilgangsstyring!
 
 1. FELTTEKNIKER (/felt/ — felttekniker@railtrack.example):
-   • Vis Fokuskortet (WIP = 1) + Kartverket-minikart + km-posisjon + «Åpne i kart ↗».
-   • Gå til «Komponenter» → velg SPV-104 → vis duplikatvarsel + «Vis risikomatrise».
+   • Vis Fokuskortet (WIP = 1) + minikart + km-posisjon + «Åpne i kart ↗».
+   • Gå til «Komponenter» → velg SPV-104 → vis duplikatvarsel + «Vis risikomatrise» + registrer avvik.
 
 2. DRIFTSKOORDINATOR (/web/ — koordinator@railtrack.example):
-   • Vis splittet Bane NOR LoginView → logg inn rett på Banekartet.
-   • Klikk «! Må tildeles» → vis Hurtigtildeling + 3-stegs instruksjonsdiagram + 1-klikks mal.
-   • Vis «Jobbet på avviket»-badges + «Navn (Stilling)» på alle tildelinger og historikk!
-   • Vis Flyttavle («✓ Godkjent av kvalitet») + live «Driftsmodell» i sidemenyen!
+   • Vis splittet Bane NOR LoginView → logg inn rett på Banekartet med tydelige områdegrenser (Område 1–3).
+   • Klikk «! Må tildeles» (filtrering!) → prøv å tildele til Felttekniker UTEN instruksjon (valideringssperre!), bruk deretter 1-klikks mal + 3-stegs instruksjonsdiagram og tildel.
+   • Vis «Jobbet på avviket»-badges + «Navn (Stilling)» på tildelinger og uforanderlig historikk!
+   • Vis Flyttavle («✓ Godkjent av kvalitet») + live «Driftsmodell» i sidemenyen.
 
 3. GEOLOG & KVALITETSINGENIØR (geolog@railtrack.example / kvalitet@railtrack.example):
-   • Geolog lander rett i «Grunnforhold og ras» og skriver vurdering.
+   • Geolog lander rett i «Grunnforhold og ras» og skriver vurdering (begrenset tilgang!).
    • Kvalitetsingeniør lander rett i «Til kontroll» og godkjenner.
 
 4. LEDELSE (/web/ledelse — ledelse@railtrack.example):
-   • Klikk Område 2 i kartet/søylene → vis at Banekart, Arbeidsflyt-veikart (med snitt liggetid & flaskehals) og 3×3 Risikomatrise oppdateres synkront!
-   • Klikk en stasjon i veikartet + klikk «Grunnforhold og ras» i 12-mnd sesonggrafen!
+   • Vis at Ledelse kun har lesetilgang (tilgangsstyring!).
+   • Klikk Område 2 i kartet/søylene → vis synkron oppdatering av Banekart, Arbeidsflyt-veikart (snitt liggetid & flaskehals) og 3×3 Risikomatrise + 12-mnd sesonggraf!
 
 → Ferdig med demo? Trykk Cmd+1 tilbake til denne fanen og → til Slide 7!">
       <div class="kicker">Live demonstrasjon · 100 % fiktive data</div>
@@ -642,10 +644,10 @@ PASSORD ALLE KONTOER: railtrack2026 (bruk 1-klikks demokonto-velger på LoginVie
     </section>
 
     <!-- SLIDE 7: ARKITEKTURDIAGRAM (RENT VISUELT) -->
-    <section class="slide" data-notes="⏱ 11:30 – 12:30 | TEKNISK LØSNING & ARKITEKTUR
+    <section class="slide" data-notes="⏱ 9:00 – 10:15 | TEKNISK LØSNING & ARKITEKTUR
 
 • Pek fra venstre mot høyre:
-  1. Klienter: «Både Vaadin 25-webportalen og Mobil-PWA snakker mot samme API. Kartet bruker gratis Kartverket-data (NLOD) og lokalt Leaflet — null lisenslås.»
+  1. Klienter: «Både Vaadin 25-webportalen og Mobil-PWA snakker mot samme API. Kartet bruker åpne fliser (OpenStreetMap som standard + Kartverket NLOD i lagvelger) og lokalt Leaflet 1.9.4 — null lisenslås.»
   2. Tjener: «Java 25 og Spring Boot 4.2, strukturert etter fagområder — med konfigurerbar driftsmodell og utbyttbar vedleggsport (klar for S3/Azure Blob).»
   3. Database: «PostgreSQL 17 i 3. normalform (9 tabeller) med databasetrigger som gjør endringshistorikken fysisk uforanderlig.»">
       <div class="kicker">Teknisk grunnmur</div>
@@ -659,7 +661,7 @@ PASSORD ALLE KONTOER: railtrack2026 (bruk 1-klikks demokonto-velger på LoginVie
 
           <rect x="50" y="108" width="270" height="135" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
           <text x="185" y="148" fill="#142B49" font-size="21" font-weight="900" text-anchor="middle">Vaadin 25 Web</text>
-          <text x="185" y="178" fill="#475569" font-size="15" text-anchor="middle">Banekart (Kartverket NLOD)</text>
+          <text x="185" y="178" fill="#475569" font-size="15" text-anchor="middle">Banekart (OSM + Kartverket)</text>
           <text x="185" y="204" fill="#475569" font-size="15" text-anchor="middle">Flyttavle · Veikart · Matrise</text>
 
           <rect x="50" y="265" width="270" height="135" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
@@ -707,14 +709,17 @@ PASSORD ALLE KONTOER: railtrack2026 (bruk 1-klikks demokonto-velger på LoginVie
     </section>
 
     <!-- SLIDE 8: VERIFISERT KVALITET I 4 STORE TALL -->
-    <section class="slide" data-notes="⏱ 12:30 – 13:30 | SIKKERHET, TESTING & UNIVERSELL UTFORMING
+    <section class="slide" data-notes="⏱ 10:15 – 11:30 | SIKKERHET, VERIFISERT KVALITET & ÆRLIGE BEGRENSNINGER
 
-• La de fire store tallene tale for seg:
-  - 20/20 automatiserte tester mot ekte PostgreSQL 17 (begge driftsmodeller + alle 6 roller).
-  - 0 høye/kritiske sårbarheter i Trivy (oppdaterte avhengigheter inkl. Spring Boot 4.2 og Vaadin 25.3.7).
-  - 0 kodefunn i Semgrep og 0 hemmeligheter i Gitleaks — automatisert i GitHub Actions.
-  - WCAG AA med Bane NORs fargeprofil og tydelige former (■ ▲ ◆ ●) i tillegg til farge.
-• Nevn BCrypt, sesjonsrotasjon og magic-bytes-sjekk på vedlegg.">
+• DOKUMENTERT & MÅLT I DAG:
+  - 20/20 automatiserte tester mot ekte PostgreSQL 17 (alle 6 roller + begge driftsmodeller).
+  - 0 høye/kritiske CVE i Trivy, 0 kodefunn i Semgrep, 0 lekkasjer i Gitleaks.
+  - BCrypt, sesjonsrotasjon, server-side RBAC/IDOR-vern og magic-bytes-sjekk på vedlegg.
+  - WCAG AA med Bane NORs profil og symboler (■ ▲ ◆ ●) i tillegg til farge.
+
+• ÆRLIG OM GJENSTÅENDE RISIKO FØR PRODUKSJON (viktig vurderingskriterium!):
+  - Demomiljøet kjører lokalt uten SSO/MFA og uten produksjons-HTTPS; før produksjon kreves Bane NOR Entra ID (OIDC), HTTPS/TLS, skylagring (S3/Blob) og offline-synk i tunnel.
+  - Skill tydelig: testtall og sperrer er dokumentert i dag; redusert dobbeltarbeid og færre bomturer er forventet effekt i drift.">
       <div class="kicker">Sikkerhet &amp; kvalitetssikring</div>
       <h2>Verifisert på hver eneste endring</h2>
       <div class="stage">
@@ -830,7 +835,11 @@ PASSORD ALLE KONTOER: railtrack2026 (bruk 1-klikks demokonto-velger på LoginVie
       },
       {
         q: "Hvor kommer kartdataene fra — koster det lisens?",
-        a: "Kartgrunnlaget kommer fra Kartverkets åpne WMTS-tjeneste under NLOD (gratis, ingen API-nøkkel), vist med lokalt vendoret Leaflet 1.9.4 (BSD-2). Null kommersiell lisenslås — og arkitekturen er klar for PostGIS + Geonorge Jernbane-Banenettverk / Banedata i neste fase."
+        a: "Kartgrunnlaget bruker åpne, lisensfrie fliser: OpenStreetMap (ODbL med synlig kildehenvisning) som standard for høy oppetid på alle nettverk, med Kartverket Topografisk og Gråtone (NLOD) i lagvelgeren — vist med lokalt vendoret Leaflet 1.9.4 (BSD-2). Null kommersiell lisenslås, og klar for PostGIS + Geonorge / Banedata i neste fase."
+      },
+      {
+        q: "Hvilke begrensninger og sikkerhetsrisikoer gjenstår før produksjonssetting?",
+        a: "Vi er helt åpne om fire ting før produksjon: 1) Demopassord og lokal innlogging erstattes av Bane NOR Entra ID (OIDC/MFA); 2) Produksjons-HTTPS/TLS og ekstern skylagring (S3/Azure Blob) bak vår eksisterende VedleggLagring-port; 3) Ekte offline-kø i IndexedDB for tunneler uten dekning; 4) CSRF-herding og rate-limiting på /api/* hvis eksterne klienter kobles på."
       },
       {
         q: "Hvorfor ser feltteknikeren bare ett oppdrag av gangen (WIP = 1)?",
@@ -909,7 +918,7 @@ PASSORD ALLE KONTOER: railtrack2026 (bruk 1-klikks demokonto-velger på LoginVie
         </div>
         <div class="tabs">
           <button class="tab active" id="tabNotes" onclick="showTab('notes')">1. Talenotater (synkronisert)</button>
-          <button class="tab" id="tabQa" onclick="showTab('qa')">2. Spørsmål &amp; Svar (Q&amp;A-bank · 10 svar)</button>
+          <button class="tab" id="tabQa" onclick="showTab('qa')">2. Spørsmål &amp; Svar (Q&amp;A-bank · 11 svar)</button>
         </div>
         <div class="pane active" id="paneNotes">
           <div class="notes" id="nts"></div>
