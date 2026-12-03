@@ -38,11 +38,11 @@
 
 | Rolle | Primær arbeidsflate | Hva RailTrack gir i hverdagen |
 | :--- | :--- | :--- |
-| **Felttekniker** | **Mobil-PWA (`/felt/`)** | Starter rett på **ett aktivt oppdrag av gangen** (*Fokuskort*), tydelig oppdragsbeskrivelse, bilder/PDF rett på kortet og komponentregister med umiddelbart duplikatvarsel. |
-| **Driftskoordinator** | **Web — Banekart (`/web/`)** | Interaktivt **Banekart** (Kartverket + OpenRailwayMap) med alle 15 beskrevne anleggskomponenter langs Område 1–3, fargekodet etter verste åpne avvik, med *Krever beslutning*-køer, side-ved-side detaljpanel og ett-klikks veksling til **Flyttavle** og **Tabell**. |
+| **Felttekniker** | **Mobil-PWA (`/felt/`)** | Starter rett på **ett aktivt oppdrag av gangen** (*Fokuskort*), tydelig oppdragsbeskrivelse, **kompakt Kartverket-minikart med km-posisjon og 1-klikks navigasjon**, bilder/PDF rett på kortet og komponentregister med umiddelbart duplikatvarsel. |
+| **Driftskoordinator** | **Web — Banekart (`/web/`)** | Interaktivt **Banekart** (Kartverket Topografisk / Gråtone, NLOD) med alle 15 beskrevne anleggskomponenter langs Område 1–3, fargekodet etter verste åpne avvik og `!`-merke for utildelte, med **Hurtigtildeling + 3-stegs instruksjonsveileder**, 1-klikks inspeksjonsutsendelse, live driftsmodell-velger og veksling til **Flyttavle** og **Tabell**. |
 | **Feltingeniør & Geolog** | **Web — Fagkø (`/web/`)** | Går rett til åpne fagavvik (f.eks. *Grunnforhold og ras* for geolog), skriver faglige vurderinger og teknisk oppdragsbeskrivelse på samme avvik — null duplikate skjemaer. |
 | **Kvalitetsingeniør** | **Web — Kontrollkø (`/web/`)** | Ser avvik som venter på godkjenning, sjekker før-/etter-bilder og målinger, godkjenner med tydelig merke (*«✓ Godkjent av kvalitet»*) eller returnerer til felt. |
-| **Ledelse** | **Web — Situasjonsbilde (`/web/ledelse`)** | Interaktiv 12-måneders sesonggraf fordelt på fagområde, områdefordeling (Område 1–3) og flaskehalsoversikt — aggregert uten individmåling. |
+| **Ledelse** | **Web — Situasjonsbilde (`/web/ledelse`)** | **Koblet Banekart og Områdefordeling (Område 1–3)** som filtrerer synkront med 5-stegs statusflyt, samt interaktiv 12-måneders sesonggraf fordelt på fagområde — aggregert uten individmåling. |
 
 **Direkte svar på tilbakemeldingene fra onsdagens oppfølgingsmøte:**
 - **Bilder og PDF-dokumenter:** Trygg opplasting og visning på både mobil og web.
@@ -60,21 +60,20 @@
 ### Steg-for-steg kjøreplan (passord for alle demokontoer: `railtrack2026`)
 
 1. **Felttekniker på mobil (`/felt/` — `felttekniker@railtrack.example`):** *(1,5 min)*
-   - Vis at Henrik lander rett på **Aktivt oppdrag** (koordinatorstyrt Fokuskort — ett fokus av gangen, ingen støy).
+   - Vis at Henrik lander rett på **Aktivt oppdrag** (koordinatorstyrt Fokuskort — ett fokus av gangen, ingen støy) med **kompakt Kartverket-minikart, km-posisjon og «Åpne i kart ↗»** rett på oppdragskortet.
    - Vis sammenleggbar **Neste i køen** og bytt evt. til et aktivt inspeksjonsoppdrag (f.eks. `SPV-104`).
    - Klikk **«+ Meld avvik på SPV-104»**: vis at område, fagkategori og sted arves automatisk fra komponenten, at **duplikatvarselet** slår ut umiddelbart på komponenten, og legg ved et syntetisk bilde/PDF. Send inn og vis at appen tar teknikeren rett tilbake til inspeksjonskortet.
 2. **Driftskoordinator på web (`/web/` — `koordinator@railtrack.example`):** *(2 min)*
-   - Vis den nye **Bane NOR driftsportalen** på innlogging (splittet profil med skjult demokonto-velger) og logg inn rett på **Banekartet** over Norge (Kartverket gråtone + OpenRailwayMap sporlag).
-   - Vis at alle **15 beskrevne komponenter** ligger plottet langs Område 1 (Øst), Område 2 (Sør-Vest/Fjell) og Område 3 (Nord) med fargekodet status (grønne friske komponenter, pulserende røde kritiske avvik, blå prikk for aktivt inspeksjonsoppdrag).
-   - Klikk **Område 2 · Sør-Vest** for å zoome rett inn på fjellstrekningen, og klikk en rød/oransje markør (f.eks. `SKJ-204` eller `SIG-102`) → vis **komponentkortet og side-ved-side detaljpanelet** (kartet forblir synlig til venstre!).
-   - Demonstrer **innebygd forretningsvern**: prøv å tildele til Felttekniker *uten* oppdragsbeskrivelse → systemet avviser med tydelig norsk feilmelding. Skriv deretter en konkret oppdragsbeskrivelse, sett alvorlighet og tildel.
-   - Vis med ett klikk at **Flyttavle** (med *«✓ Godkjent av kvalitet»*-merket) og **Tabell** ligger rett ved siden av **Banekart**, samt fanen **Inspeksjonsoppdrag** (`/web/inspeksjoner`).
+   - Vis den nye **Bane NOR driftsportalen** på innlogging (splittet profil med skjult demokonto-velger) og logg inn rett på **Banekartet** over Norge (Kartverket Topografisk / Gråtone, NLOD).
+   - Vis at alle **15 beskrevne komponenter** ligger plottet langs Område 1 (Øst), Område 2 (Sør-Vest/Fjell) og Område 3 (Nord) med fargekodet status (grønne friske komponenter, pulserende røde kritiske avvik, gule `!`-merker for utildelte avvik i alle 3 områder, blå prikk for aktivt inspeksjonsoppdrag).
+   - Klikk **«! Må tildeles»** eller en utildelt markør → vis **Hurtigtildeling** øverst i sidepanelet (null scrolling) med **3-stegs kvalitetsdiagram (`Handling → Komponent → Dokumentasjon`)** og 1-klikks malknapper — prøv å tildele uten instruksjon for å vise innebygd forretningsvern, fyll deretter ut og tildel.
+   - Vis med ett klikk at **Flyttavle** (med *«✓ Godkjent av kvalitet»*-merket) og **Tabell** ligger rett ved siden av **Banekart**, 1-klikks **«+ Send på inspeksjon»**, og **Driftsmodell (live)**-velgeren i sidemenyen (bytt fra *Koordinatorstyrt* til *Feltingeniør utvidet* uten omstart!).
 3. **Tverrfaglig samarbeid — Geolog & Kvalitetsingeniør (`/web/`):** *(1,5 min)*
    - Logg inn som **Geolog** (`geolog@railtrack.example`): vis at hun lander rett i geologisk fagkø (*Grunnforhold og ras*), legger inn en geologisk risikovurdering på samme avvik, og har begrenset tilgang (kan ikke tildele eller sende til kontroll).
    - Logg inn som **Kvalitetsingeniør** (`kvalitet@railtrack.example`): vis kontrollkøen (*Til kontroll*), åpne før-/etter-bilde, og legg inn godkjenning (*Kvalitetskontroll*).
 4. **Fullført utbedring & Ledelsens situasjonsbilde (`/web/ledelse` — `ledelse@railtrack.example`):** *(1,5 min)*
    - Vis at Felttekniker på mobil har **«Start utbedring» → «Dokumenter utført og send til kontroll»**, og at Driftskoordinator deretter ser *«✓ Godkjent av kvalitet»* og lukker avviket med komplett, uforanderlig endringshistorikk.
-   - Logg inn som **Ledelse** (`ledelse@railtrack.example`): vis at ledelsen går rett til **Situasjonsbildet** med 4 kontekst-KPI-er, interaktiv **12-måneders sesonggraf fordelt på fagområde** (klikk på *Spor* eller *Grunnforhold og ras* for å isolere sesongtoppene!), områdefordeling og skrivebeskyttet nedboring.
+   - Logg inn som **Ledelse** (`ledelse@railtrack.example`): vis at ledelsen går rett til **Situasjonsbildet** med 4 kontekst-KPI-er, **koblet Banekart + Områdefordeling (Område 1–3)** (klikk på f.eks. *Område 2* i diagrammet eller kartet og se at kart, søyler og 5-stegs arbeidsflyt oppdateres synkront!), samt interaktiv **12-måneders sesonggraf fordelt på fagområde** (klikk på *Spor* eller *Grunnforhold og ras* for å isolere sesongtoppene).
 
 > **Sikkerhetsdemonstrasjon (30 sek ved spørsmål):** Vis hvordan Ledelse kun har lesetilgang og ikke kan opprette/redigere avvik, og hvordan uautoriserte handlinger alltid stoppes på tjeneren.
 

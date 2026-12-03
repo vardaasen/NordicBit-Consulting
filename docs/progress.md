@@ -81,7 +81,7 @@ flowchart BT
 | Database | ER-diagram, konsolidert `V1`+`V2` og fiktive testdata | `database/`, `src/main/resources/db/migration/` | Ferdig (PostgreSQL 17, 9 tabeller 3NF) |
 | API-dokumentasjon | Endepunkter, payloads, vedlegg, inspeksjonsoppdrag og `Driftsmodell` | `docs/04-api-dokumentasjon.md` | Ferdig (v2.0) |
 | Kildekode | Rent v2.0-nybygg (Backend/API, Vaadin Flyttavle, Mobil-PWA `WIP = 1`) | `src/main/java/no/nordicbit/railtrack/`, `src/main/resources/static/felt/` | v2.0 implementert og testet |
-| Testdokumentasjon | Testtilfeller (`TC-01`–`TC-20`), forventet/faktisk resultat | `docs/06-testdokumentasjon.md` | Verifisert (19/19 PASS) |
+| Testdokumentasjon | Testtilfeller (`TC-01`–`TC-21`), forventet/faktisk resultat | `docs/06-testdokumentasjon.md` | Verifisert (20/20 PASS) |
 | README | Installasjon, oppstart, `RAILTRACK_DRIFTSMODELL` og testguide | `README.md` | Oppdatert for v2.0 |
 | Presentasjon | Salgspitch og live demonstrasjon (15 min, uten intern sjargong) | `docs/07-salgspitch.md` | Ferdig manus |
 
@@ -94,7 +94,7 @@ flowchart BT
 | Datastrukturer og databaser | 20 % | v2.0 ferdig (PostgreSQL 17, 9 tabeller 3NF, konsolidert `V1`+`V2`, immutability-trigger, parameterisert SQL) |
 | Systemintegrasjon og sikkerhet | 15 % | v2.0 ferdig (BCrypt, sesjonsrotasjon, konfigurerbar `Driftsmodell` RBAC, magic-bytes filvalidering, SQLi-vern, Aikido PR-skanning) |
 | Kundedialog og prosjektprosess | 10 % | Møte 1 og 2 dokumentert (`BR-1`–`BR-8`, `END-01`–`END-03`), tydelig faseovergang Prototype (`prototype-v1.2`) → Rent nybygg v2.0 |
-| Testing og dokumentasjon | 10 % | 19/19 automatiserte tester grønne (`TC-01`–`TC-20`), begreps- og kodekart, oppdatert API-, system- og testdok |
+| Testing og dokumentasjon | 10 % | 20/20 automatiserte tester grønne (`TC-01`–`TC-21`, inkl. 6-rolle `AvvikOversiktView` + `LedelseDashboardView`), begreps- og kodekart, oppdatert API-, system- og testdok |
 | Salgspitch og demonstrasjon | 5 % | 7-delt salgspitch-manus og 15-min demoplan klar i `docs/07-salgspitch.md` |
 
 ---
@@ -183,6 +183,12 @@ flowchart BT
   - **Banekart (`BanekartKomponent` + `railtrack-map.js` + lokalt vendoret Leaflet 1.9.4):** Utvidet `komponenter` med `breddegrad`, `lengdegrad` og `km_posisjon` for samtlige 15 syntetiske anleggskomponenter langs Område 1 (Øst), Område 2 (Sør-Vest/Fjell) og Område 3 (Nord). Driftskoordinator lander nå rett i et interaktivt **Banekart** over **Kartverket gråtone (NLOD) + OpenRailwayMap sporlag**, med pulserende røde kritiske markører, friske grønne komponenter, område-zoom, komponent-fokuspanel og ett-klikks veksling mellom **Banekart | Flyttavle | Tabell**.
   - **Ny splittet `LoginView`:** Erstattet prototype-skjermen med en profesjonell Bane NOR driftsportal (venstre navy profilpanel med stilisert SVG-banekorridor, høyre rent innloggingskort med sammenleggbar 1-klikks rolle-velger for demo).
   - **Verifisering:** 63 Java-filer kompilert med 0 advarsler, **20/20 tester PASS** (inkl. `breddegrad`/`lengdegrad`/`kmPosisjon` og `/vendor/leaflet/leaflet.js` i `TC-15`), `node --check` OK og frisk Docker PostgreSQL-database resatt.
+- **11:23** — Gjennomførte avsluttende UX-polering og feilretting på `feat/clean-v2` (`1310cf1`, `e734f61`, `444d88e`):
+  - **Kartflis & visuell kontroll:** Byttet kartstandard til **Kartverket Topografisk (NLOD)** + Gråtone (fjernet `403` OpenRailwayMap), fikset `opplastetAvNavn` i PWA og `setWidthFull()` i `AvvikOversiktView`.
+  - **Lavfriksjons koordinatorflyt:** Gult `!`-utropstegn på utildelte kartmarkører, **Hurtigtildeling** med deterministisk **3-stegs instruksjonsdiagram (`Handling → Komponent → Dokumentasjon`)** og 1-klikks malknapper øverst i detaljpanelet, 1-klikks `+ Send på inspeksjon`, live **Driftsmodell-velger** i sidemenyen, og utildelt avvik (`avvik #5` / `SIK-107`) også i Område 1 slik at alle 3 områder har utildelte oppdrag.
+  - **Geolog/Kvalitetsingeniør krasjfiks:** Fikset `ComboBox`-initialisering i `AvvikOversiktView` før `initRolleStandard(...)` + regresjonstest for samtlige 6 roller.
+  - **Felt-minikart i Mobil-PWA (`/felt/`):** Kompakt Kartverket Topografisk minikart + `km`-posisjon og 1-klikks «Åpne i kart ↗» inne i både utbedrings- og inspeksjons-Fokuskortet (`sw.js` v6).
+  - **Koblet Banekart + Område-filtrering i `/web/ledelse`:** Interaktivt Banekart koblet mot områdestolpediagrammet (Område 1–3) og 5-stegs flytlinje (klikk på område eller komponent filtrerer synkront). Verifisert **20/20 tester PASS**, **0 Semgrep-funn**, **0 Gitleaks-funn**.
 
 ---
 
