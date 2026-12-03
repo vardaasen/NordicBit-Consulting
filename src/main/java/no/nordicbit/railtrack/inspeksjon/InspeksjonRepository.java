@@ -1,5 +1,6 @@
 package no.nordicbit.railtrack.inspeksjon;
 
+import no.nordicbit.railtrack.bruker.Rolle;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -21,8 +22,8 @@ public class InspeksjonRepository {
                    c.omrade_id, o.navn AS omrade_navn,
                    c.kategori_id, k.navn AS kategori_navn,
                    c.sted,
-                   i.tildelt_til_id, t.navn AS tildelt_til_navn,
-                   i.opprettet_av_id, op.navn AS opprettet_av_navn,
+                   i.tildelt_til_id, t.navn AS tildelt_til_navn, t.rolle AS tildelt_til_rolle,
+                   i.opprettet_av_id, op.navn AS opprettet_av_navn, op.rolle AS opprettet_av_rolle,
                    i.tittel, i.beskrivelse, i.status, i.planlagt_dato, i.opprettet_tid,
                    (SELECT COUNT(*) FROM avvik a WHERE a.inspeksjonsoppdrag_id = i.oppdrag_id AND a.arkivert = FALSE) AS antall_avvik
             FROM inspeksjonsoppdrag i
@@ -118,9 +119,9 @@ public class InspeksjonRepository {
                 rs.getString("kategori_navn"),
                 rs.getString("sted"),
                 rs.getLong("tildelt_til_id"),
-                rs.getString("tildelt_til_navn"),
+                Rolle.formaterNavnMedStilling(rs.getString("tildelt_til_navn"), rs.getString("tildelt_til_rolle")),
                 rs.getLong("opprettet_av_id"),
-                rs.getString("opprettet_av_navn"),
+                Rolle.formaterNavnMedStilling(rs.getString("opprettet_av_navn"), rs.getString("opprettet_av_rolle")),
                 rs.getString("tittel"),
                 rs.getString("beskrivelse"),
                 InspeksjonStatus.fraTekst(rs.getString("status")),

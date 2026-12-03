@@ -1,5 +1,6 @@
 package no.nordicbit.railtrack.vedlegg;
 
+import no.nordicbit.railtrack.bruker.Rolle;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -22,7 +23,7 @@ public class PostgresVedleggLagring implements VedleggLagring {
     public List<VedleggInfo> hentForAvvik(long avvikId) {
         return jdbc.sql("""
                 SELECT v.vedlegg_id, v.avvik_id, v.opplastet_av_id,
-                       b.navn AS opplastet_av_navn,
+                       b.navn AS opplastet_av_navn, b.rolle AS opplastet_av_rolle,
                        v.filnavn, v.innholdstype, v.storrelse_bytes, v.opprettet_tid
                 FROM avvik_vedlegg v
                 INNER JOIN brukere b ON b.bruker_id = v.opplastet_av_id
@@ -38,7 +39,7 @@ public class PostgresVedleggLagring implements VedleggLagring {
     public Optional<VedleggInnhold> hentInnhold(long avvikId, long vedleggId) {
         return jdbc.sql("""
                 SELECT v.vedlegg_id, v.avvik_id, v.opplastet_av_id,
-                       b.navn AS opplastet_av_navn,
+                       b.navn AS opplastet_av_navn, b.rolle AS opplastet_av_rolle,
                        v.filnavn, v.innholdstype, v.storrelse_bytes, v.opprettet_tid, v.data
                 FROM avvik_vedlegg v
                 INNER JOIN brukere b ON b.bruker_id = v.opplastet_av_id
@@ -72,7 +73,7 @@ public class PostgresVedleggLagring implements VedleggLagring {
                 rs.getLong("vedlegg_id"),
                 rs.getLong("avvik_id"),
                 rs.getLong("opplastet_av_id"),
-                rs.getString("opplastet_av_navn"),
+                Rolle.formaterNavnMedStilling(rs.getString("opplastet_av_navn"), rs.getString("opplastet_av_rolle")),
                 rs.getString("filnavn"),
                 rs.getString("innholdstype"),
                 rs.getInt("storrelse_bytes"),

@@ -253,7 +253,7 @@ public class AvvikTjeneste {
                 // Type-drevet vern (END-03): Tildeling avviser Felttekniker uten gyldig Oppdragsbeskrivelse
                 Tildeling tildeling = Tildeling.til(nyAnsvarlig, nyBeskrivelseObj, harTekniskTiltak);
                 nyAnsvarligId = tildeling.ansvarlig().id();
-                nyAnsvarligNavn = tildeling.ansvarlig().navn();
+                nyAnsvarligNavn = Rolle.formaterNavnMedStilling(tildeling.ansvarlig().navn(), tildeling.ansvarlig().rolle());
                 if (!endrerStatus && eksisterende.status() == AvvikStatus.REGISTRERT) {
                     nyStatus = AvvikStatus.TILDELT;
                 }

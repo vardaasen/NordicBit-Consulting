@@ -28,8 +28,8 @@ public class PostgresAvvikLager implements AvvikLager {
                    a.kategori_id, k.navn AS kategori_navn,
                    a.komponent_id, komp.kode AS komponent_kode, komp.navn AS komponent_navn,
                    a.inspeksjonsoppdrag_id,
-                   a.innmelder_id, inn.navn AS innmelder_navn,
-                   a.ansvarlig_id, ans.navn AS ansvarlig_navn,
+                   a.innmelder_id, inn.navn AS innmelder_navn, inn.rolle AS innmelder_rolle,
+                   a.ansvarlig_id, ans.navn AS ansvarlig_navn, ans.rolle AS ansvarlig_rolle,
                    a.tittel, a.sted, a.beskrivelse, a.oppdragsbeskrivelse,
                    a.alvorlighetsgrad, a.status, a.arkivert, a.vedlegg_ref,
                    (SELECT COUNT(*) FROM avvik_vedlegg av WHERE av.avvik_id = a.avvik_id) AS antall_vedlegg,
@@ -256,7 +256,7 @@ public class PostgresAvvikLager implements AvvikLager {
     public List<HistorikkInnslag> hentHistorikk(long avvikId) {
         return jdbc.sql("""
                 SELECT h.historikk_id, h.avvik_id, h.endret_av_id,
-                       b.navn AS endret_av_navn,
+                       b.navn AS endret_av_navn, b.rolle AS endret_av_rolle,
                        h.felt, h.gammel_verdi, h.ny_verdi, h.kommentar, h.endret_tid
                 FROM avvik_historikk h
                 INNER JOIN brukere b ON b.bruker_id = h.endret_av_id
@@ -268,7 +268,7 @@ public class PostgresAvvikLager implements AvvikLager {
                         rs.getLong("historikk_id"),
                         rs.getLong("avvik_id"),
                         rs.getLong("endret_av_id"),
-                        rs.getString("endret_av_navn"),
+                        Rolle.formaterNavnMedStilling(rs.getString("endret_av_navn"), rs.getString("endret_av_rolle")),
                         rs.getString("felt"),
                         rs.getString("gammel_verdi"),
                         rs.getString("ny_verdi"),
@@ -379,9 +379,9 @@ public class PostgresAvvikLager implements AvvikLager {
                 rs.getString("komponent_navn"),
                 inspeksjonsoppdragId,
                 rs.getLong("innmelder_id"),
-                rs.getString("innmelder_navn"),
+                Rolle.formaterNavnMedStilling(rs.getString("innmelder_navn"), rs.getString("innmelder_rolle")),
                 ansvarligId,
-                rs.getString("ansvarlig_navn"),
+                Rolle.formaterNavnMedStilling(rs.getString("ansvarlig_navn"), rs.getString("ansvarlig_rolle")),
                 rs.getString("tittel"),
                 rs.getString("sted"),
                 rs.getString("beskrivelse"),

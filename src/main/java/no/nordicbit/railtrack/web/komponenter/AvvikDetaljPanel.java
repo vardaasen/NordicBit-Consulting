@@ -136,6 +136,7 @@ public class AvvikDetaljPanel extends Div {
                 new Div(new Span(a.omradeNavn() + " · " + a.kategoriNavn() + " · " + a.sted())),
                 new Div(new Span("Innmelder: " + a.innmelderNavn() + " · Ansvarlig: "
                         + (a.ansvarligNavn() == null ? "Ikke tildelt" : a.ansvarligNavn()))),
+                lagInvolverteFagRad(detalj),
                 new Div(new Span("Opprettet: " + SecurityHelper.formaterTid(a.opprettetTid())))
         );
 
@@ -188,6 +189,55 @@ public class AvvikDetaljPanel extends Div {
         innhold.add(lagVurderinger(detalj, aktor));
         innhold.add(lagHistorikk(detalj.historikk()));
         add(innhold);
+    }
+
+    private static Div lagInvolverteFagRad(AvvikDetalj detalj) {
+        java.util.Set<String> stillinger = new java.util.LinkedHashSet<>();
+        hentStillingFraNavn(detalj.avvik().innmelderNavn(), stillinger);
+        hentStillingFraNavn(detalj.avvik().ansvarligNavn(), stillinger);
+        for (FagligVurdering v : detalj.vurderinger()) {
+            if (v.forfatterRolle() != null) {
+                stillinger.add(v.forfatterRolle().visningsnavn());
+            }
+        }
+        for (HistorikkInnslag h : detalj.historikk()) {
+            hentStillingFraNavn(h.endretAvNavn(), stillinger);
+        }
+
+        Div rad = new Div();
+        rad.getStyle()
+                .set("display", "flex")
+                .set("flex-wrap", "wrap")
+                .set("align-items", "center")
+                .set("gap", "0.3rem")
+                .set("margin", "0.25rem 0");
+
+        Span lbl = new Span("Jobbet på avviket:");
+        lbl.getStyle().set("font-weight", "700").set("color", "#142B49").set("font-size", "0.78rem");
+        rad.add(lbl);
+
+        for (String st : stillinger) {
+            Span chip = new Span(st);
+            chip.getStyle()
+                    .set("background", "#FFFFFF")
+                    .set("color", "#005EB8")
+                    .set("border", "1px solid #B7D4F4")
+                    .set("border-radius", "999px")
+                    .set("padding", "0.08rem 0.5rem")
+                    .set("font-size", "0.74rem")
+                    .set("font-weight", "700");
+            rad.add(chip);
+        }
+        return rad;
+    }
+
+    private static void hentStillingFraNavn(String navnMedStilling, java.util.Set<String> maal) {
+        if (navnMedStilling == null) return;
+        int start = navnMedStilling.lastIndexOf('(');
+        int slutt = navnMedStilling.lastIndexOf(')');
+        if (start >= 0 && slutt > start + 1) {
+            maal.add(navnMedStilling.substring(start + 1, slutt).trim());
+        }
     }
 
     private Div lagHurtigTildelKort(AvvikOversikt a, BrukerInfo aktor) {
