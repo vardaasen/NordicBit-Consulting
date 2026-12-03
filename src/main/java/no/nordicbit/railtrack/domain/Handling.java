@@ -3,6 +3,8 @@ package no.nordicbit.railtrack.domain;
 public enum Handling {
     SE_AVVIK,
     REGISTRER_AVVIK,
+    LAST_OPP_VEDLEGG,
+    OPPRETT_INSPEKSJONSOPPDRAG,
     LEGG_TIL_VURDERING,
     OPPDATER_ARBEIDSSTATUS,
     ENDRE_PRIORITET_OG_TILDEL,

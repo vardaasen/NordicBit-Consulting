@@ -1,32 +1,32 @@
 # Systemdokumentasjon — RailTrack (Bane NOR)
 
 **Konsulentselskap:** NordicBit Consulting  
-**Versjon:** 1.0 (01.12.2026)  
-**Sporbarhet:** [`docs/02-kravspesifikasjon.md`](./02-kravspesifikasjon.md), [`docs/02b-brukerreiser.md`](./02b-brukerreiser.md) (`UJ-01`–`UJ-06`), [`docs/decisions.md`](./decisions.md) (`ADR-004`, `ADR-005`)
+**Versjon:** 1.2 (02.12.2026 — utvidet etter oppfølgingsmøte 2 med 9-tabells 3NF-modell for komponentregister, beskrevne inspeksjonsoppdrag og sikker vedleggslagring: `END-01`–`END-03`)  
+**Sporbarhet:** [`docs/02-kravspesifikasjon.md`](./02-kravspesifikasjon.md) (v1.2), [`docs/05-oppfolgingsmote.md`](./05-oppfolgingsmote.md), [`docs/02b-brukerreiser.md`](./02b-brukerreiser.md) (`UJ-01`–`UJ-06`), [`docs/decisions.md`](./decisions.md) (`ADR-004`, `ADR-005`, `ADR-006`, `ADR-007`)
 
 ---
 
 ## 1. Overordnet systemarkitektur
 
-RailTrack er bygget som en **modulær monolitt i Java (Spring Boot 4.1.1)** med tydelig *Separation of Concerns*. Både **webapplikasjonen (Vaadin 25 Flow)** og **mobilapplikasjonen (selvstendig PWA under `/felt/`)** benytter samme backend-tjenestelag, samme sikkerhetsregler (RBAC) og samme **PostgreSQL**-relasjonsdatabase. Mobil-PWA-en og eksterne klienter/tester kommuniserer via det dokumenterte **REST API-et (`/api/*`, HTTP/JSON)**.
+RailTrack er bygget som en **modulær monolitt i Java 25 (Spring Boot 4.1.1)** med tydelig *Separation of Concerns*. Både **webapplikasjonen (Vaadin 25 Flow)** og **mobilapplikasjonen (selvstendig PWA under `/felt/`)** benytter samme backend-tjenestelag, samme sikkerhetsregler (RBAC) og samme **PostgreSQL 17**-relasjonsdatabase. Mobil-PWA-en og eksterne klienter/tester kommuniserer via det dokumenterte **REST API-et (`/api/*`, HTTP/JSON + multipart vedlegg)**.
 
 ```mermaid
 flowchart TD
     subgraph Klienter
         WEB["Webapplikasjon (Vaadin 25 Flow)<br/>Driftskoordinator · Fagpersoner · Ledelse"]
-        APP["Mobilapplikasjon (PWA /felt/)<br/>Felttekniker ute i felt"]
+        APP["Mobilapplikasjon (PWA /felt/)<br/>Felttekniker: Mine oppdrag · Komponenter · Vedlegg"]
     end
 
     subgraph SpringBoot["Backend — Spring Boot 4.1.1 (Java 25)"]
-        API["REST API (/api/* · HTTP / JSON)<br/>Validering · Statuskoder · Session-cookie"]
-        SEC["Sikkerhet (Spring Security + BCrypt)<br/>Autentisering · Serverside RBAC (6 roller)"]
-        DOM["Domenetjeneste (AvvikService)<br/>Triagering · Duplikatsjekk · Historikk · Statistikk"]
-        REPO["Datalag (JdbcClient · parameterisert SQL)<br/>JOIN · GROUP BY · Transaksjoner"]
+        API["REST API (/api/* · JSON & Multipart)<br/>Validering · Statuskoder · Session-cookie"]
+        SEC["Sikkerhet (Spring Security + BCrypt)<br/>Autentisering · Sesjonsrotasjon · Serverside RBAC (6 roller)"]
+        DOM["Domenetjeneste (AvvikService)<br/>Komponentkobling · Oppdragsguard (END-03) · Vedlegg (END-01) · Historikk · Statistikk"]
+        REPO["Datalag (JdbcClient · parameterisert SQL)<br/>AvvikRepository · OppslagRepository · InspeksjonsoppdragRepository · VedleggRepository"]
     end
 
-    DB[("PostgreSQL 17<br/>6 tabeller (3NF) · Strenge typer · Flyway")]
+    DB[("PostgreSQL 17<br/>9 tabeller (3NF) · Strenge typer · Trigger · Flyway V1–V7")]
 
-    APP -->|"HTTP / JSON (fetch)"| API
+    APP -->|"HTTP / JSON & Multipart (fetch)"| API
     API --> SEC
     WEB --> SEC
     SEC --> DOM
@@ -34,37 +34,39 @@ flowchart TD
     REPO -->|"Parameterisert SQL"| DB
 ```
 
-### Dataflyt ved eksempel («Felttekniker lagrer nytt avvik»)
-1. Felttekniker fyller ut skjema i mobil-PWA (`/felt/`). Før lagring kaller PWA `GET /api/avvik/duplikater?omradeId=2&sted=...` og varsler dersom det allerede finnes åpne avvik i samme område/sted.
-2. Ved innsending sender PWA `POST /api/avvik` (JSON) over samme autentiserte sesjon (`HttpOnly`-cookie).
-3. Spring Security verifiserer identitet og rolle; serverside-validering kontrollerer obligatoriske felt og gyldige verdier (returnerer `400` ved feil).
-4. `AvvikService` lagrer nytt avvik og oppretter første rad i `avvik_historikk` innenfor én **SQL-transaksjon** (`@Transactional`) via parameterisert SQL i PostgreSQL.
-5. API-et returnerer `201 Created` med det lagrede avviket; det er umiddelbart synlig for driftskoordinator, feltingeniør, geolog, kvalitetsingeniør og ledelse i Vaadin-webapplikasjonen.
+### Dataflyt ved eksempel («Felttekniker melder avvik fra inspeksjonsoppdrag med bilde»)
+1. Driftskoordinator oppretter et beskrevet **inspeksjonsoppdrag** (`POST /api/inspeksjonsoppdrag`) på en konkret **komponent** (f.eks. `SPV-104`) tildelt felttekniker.
+2. Felttekniker åpner `/felt/`, ser oppdraget under **Mine oppdrag**, velger **«Meld avvik på komponenten»**, og PWA kaller `GET /api/avvik/duplikater?komponentId=...` for eksakt duplikatkontroll på den komponenten.
+3. Ved innsending sender PWA `POST /api/avvik` med `komponentId` og `inspeksjonsoppdragId` (område, kategori og sted utledes deterministisk fra komponenten i `AvvikService`), og laster deretter opp bilde/PDF via `POST /api/avvik/{id}/vedlegg` (multipart).
+4. `AvvikService` lagrer avvik, initial historikk og eventuelt validert vedlegg innenfor SQL-transaksjoner i PostgreSQL. Avviket er umiddelbart synlig for driftskoordinator, fagpersoner og ledelse i `/web/`.
 
 ---
 
-## 2. Teknologivalg og begrunnelse (`ADR-004`)
+## 2. Teknologivalg og begrunnelse (`ADR-004`, `ADR-007`)
 
 | Lag | Valgt teknologi | Faglig begrunnelse |
 | :--- | :--- | :--- |
 | **Språk & kjøretid** | **Java 25** (kjører på Temurin OpenJDK 27) | Sterk statisk typing, høy lesbarhet og standard i norsk samfunnskritisk infrastruktur (inkludert Bane NOR). |
-| **Backend & REST API** | **Spring Boot 4.1.1** (Spring Web, Security, Validation, JDBC) | Produksjonsmoden arkitektur, innebygd BCrypt-hashing, tydelig lagdeling og varm lokal Maven-cache (`./mvnw`). |
-| **Webapplikasjon** | **Vaadin 25.2.8 (Flow)** | Komponentrikt, responsivt og universelt utformet webgrensesnitt med direkte støtte for tabeller, filtrering og Bane NORs fargeprofil; utvikler har solid forkunnskap. |
-| **Mobilapplikasjon** | **Egen selvstendig PWA (`/felt/`)** (HTML5, CSS3, ES-moduler, `manifest.webmanifest`, Service Worker) | Egen, berøringsvennlig brukerflyt skreddersydd for feltteknikere som kaller `/api/*` direkte over HTTP/JSON — demonstrerer reell flerlags REST-arkitektur uten emulator-friksjon. |
-| **Database** | **PostgreSQL 17** (Docker Compose + **Flyway**-migreringer) | Valgt bevisst fremfor SQLite på grunn av **ekte, strenge datatyper** (`BIGINT`, `VARCHAR`, `TIMESTAMPTZ`, `CHECK`, `FOREIGN KEY`), robust transaksjonshåndtering og realistisk produksjonslikhet. |
-| **Testing** | **JUnit 5 + Spring MockMvc + Testcontainers (PostgreSQL)** | Kjører automatiske enhets-, integrasjons-, RBAC- og databasetester mot en ekte, isolert PostgreSQL-instans. |
+| **Backend & REST API** | **Spring Boot 4.1.1** (Spring Web, Security, Validation, JDBC) | Produksjonsmoden arkitektur, innebygd BCrypt-hashing, sesjonsrotasjon og tydelig lagdeling. |
+| **Webapplikasjon** | **Vaadin 25.2.8 (Flow)** | Komponentrikt, responsivt og universelt utformet webgrensesnitt med Bane NORs fargeprofil, direkte filopplasting og inline SVG-grafer. |
+| **Mobilapplikasjon** | **Egen selvstendig PWA (`/felt/`)** (HTML5, CSS3, ES-moduler, `manifest.webmanifest`, Service Worker) | Skreddersydd oppdrags- og komponentflyt for felttekniker som kaller `/api/*` direkte over HTTP/JSON og multipart. |
+| **Database** | **PostgreSQL 17** (Docker Compose + **Flyway V1–V7**) | Ekte, strenge datatyper (`BIGINT`, `VARCHAR`, `BYTEA`, `DATE`, `TIMESTAMPTZ`, `CHECK`, `FOREIGN KEY`), uforanderlighetstrigger og portabel lagring. |
+| **Testing** | **JUnit 5 + Spring MockMvc + Testcontainers (PostgreSQL 17)** | Kjører automatiske integrasjons-, RBAC-, sikkerhets- og regresjonstester mot en ekte, isolert PostgreSQL-instans. |
 
 ---
 
-## 3. Normalisert ER-datamodell (3NF — 6 tabeller, `ADR-005`)
+## 3. Normalisert ER-datamodell (3NF — 9 tabeller, `ADR-005` & `ADR-007`)
 
-Datamodellen er normalisert til **3. normalform (3NF)** for å unngå dataduplisering og oppdateringsanomalier:
-- **`omrader`** lagrer de tre faste geografiske områdene (`Område 1`, `Område 2`, `Område 3`). Fremmednøkkelen `omrade_id` ligger på **`avvik`** (ikke låst på `brukere`), slik at fagpersonell arbeider fritt på tvers av områder.
-- **`kategorier`** lagrer faste fagkategorier (*Spor*, *Signal*, *Kontaktledning*, *Grunnforhold og ras*, *Sikkerhet og anlegg*).
+Datamodellen er utvidet kontrollert fra 6 til **9 normaliserte tabeller i 3NF** etter oppfølgingsmøte 2 (Flyway `V7`):
+- **`omrader`** lagrer de tre faste geografiske områdene (`Område 1`, `Område 2`, `Område 3`).
+- **`kategorier`** lagrer de fem kundebekreftede fagkategoriene (*Spor*, *Signal*, *Kontaktledning*, *Grunnforhold og ras*, *Sikkerhet og anlegg*).
 - **`brukere`** lagrer autentiseringsdata (`epost` unik, `passord_hash` med BCrypt) og `rolle` (`CHECK`-begrenset til de 6 rollene).
-- **`avvik`** lagrer selve avviket med fremmednøkler til `omrader`, `kategorier`, `innmelder_id` (NOT NULL) og `ansvarlig_id` (NULL til tildelt), samt `vedlegg_ref` klargjort for fremtidig bildeopplasting (v2).
-- **`faglige_vurderinger`** (1:N mot `avvik`) muliggjør at feltingeniør, geolog, kvalitetsingeniør og felttekniker dokumenterer tiltak, risikovurdering, kvalitetskontroll og utført arbeid på *samme* avvik.
-- **`avvik_historikk`** (1:N mot `avvik`) lagrer alle status-, alvorlighetsgrads- og tildelingsendringer uforanderlig uten at tidligere informasjon overskrives.
+- **`komponenter`** *(ny i v1.2, `END-02`)* beskriver jernbanesystemets komponenter (`kode` unik, `navn`, `omrade_id`, `kategori_id`, fast `sted`, `beskrivelse`). Hvert avvik peker til komponenten som inspiseres; lokasjon er dermed en egenskap på komponenten.
+- **`inspeksjonsoppdrag`** *(ny i v1.2, `END-03`)* lagrer beskrevne inspeksjonsoppdrag på en komponent tildelt en felttekniker (`beskrivelse` `NOT NULL`, `CHECK (length(trim(beskrivelse)) >= 5)`).
+- **`avvik`** lagrer selve avviket med fremmednøkler til `omrader`, `kategorier`, `komponenter` (`komponent_id`), valgfritt `inspeksjonsoppdrag` (`inspeksjonsoppdrag_id`), `innmelder_id`, `ansvarlig_id` samt `oppdragsbeskrivelse` *(påkrevd ved utbedringstildeling til felttekniker, `END-03`)*.
+- **`faglige_vurderinger`** (1:N mot `avvik`) for tverrfaglig samarbeid i samme avvik.
+- **`avvik_vedlegg`** *(ny i v1.2, `END-01`)* lagrer validerte bilder (JPG/PNG/WebP) og PDF-dokumenter (`BYTEA`, maks 5 MB) knyttet til avvik med opplaster og tidsstempel.
+- **`avvik_historikk`** (1:N mot `avvik`) lagrer alle endringer uforanderlig (beskyttet av PostgreSQL `BEFORE UPDATE OR DELETE`-trigger i `V3`).
 
 ```mermaid
 erDiagram
@@ -89,19 +91,44 @@ erDiagram
         timestamptz opprettet_tid
     }
 
+    KOMPONENTER {
+        bigint komponent_id PK
+        varchar kode UK
+        varchar navn
+        bigint omrade_id FK
+        bigint kategori_id FK
+        varchar sted
+        text beskrivelse
+        boolean aktiv
+    }
+
+    INSPEKSJONSOPPDRAG {
+        bigint oppdrag_id PK
+        bigint komponent_id FK
+        bigint tildelt_til_id FK
+        bigint opprettet_av_id FK
+        varchar tittel
+        text beskrivelse
+        varchar status
+        date planlagt_dato
+        timestamptz opprettet_tid
+    }
+
     AVVIK {
         bigint avvik_id PK
         bigint omrade_id FK
         bigint kategori_id FK
+        bigint komponent_id FK
+        bigint inspeksjonsoppdrag_id FK
         bigint innmelder_id FK
         bigint ansvarlig_id FK
         varchar tittel
         varchar sted
         text beskrivelse
+        text oppdragsbeskrivelse
         varchar alvorlighetsgrad
         varchar status
         boolean arkivert
-        varchar vedlegg_ref
         timestamptz opprettet_tid
         timestamptz oppdatert_tid
         timestamptz lukket_tid
@@ -116,6 +143,17 @@ erDiagram
         timestamptz opprettet_tid
     }
 
+    AVVIK_VEDLEGG {
+        bigint vedlegg_id PK
+        bigint avvik_id FK
+        bigint opplastet_av_id FK
+        varchar filnavn
+        varchar innholdstype
+        int storrelse_bytes
+        bytea data
+        timestamptz opprettet_tid
+    }
+
     AVVIK_HISTORIKK {
         bigint historikk_id PK
         bigint avvik_id FK
@@ -127,49 +165,69 @@ erDiagram
         timestamptz endret_tid
     }
 
+    OMRADER ||--o{ KOMPONENTER : "inneholder"
+    KATEGORIER ||--o{ KOMPONENTER : "klassifiserer"
+    KOMPONENTER ||--o{ INSPEKSJONSOPPDRAG : "inspiseres via"
+    BRUKERE ||--o{ INSPEKSJONSOPPDRAG : "tildeles / oppretter"
+    KOMPONENTER |o--o{ AVVIK : "har avvik"
+    INSPEKSJONSOPPDRAG |o--o{ AVVIK : "avdekker"
     OMRADER ||--o{ AVVIK : "inneholder"
     KATEGORIER ||--o{ AVVIK : "klassifiserer"
-    BRUKERE ||--o{ AVVIK : "melder inn"
-    BRUKERE |o--o{ AVVIK : "er ansvarlig for"
+    BRUKERE ||--o{ AVVIK : "melder / er ansvarlig for"
     AVVIK ||--o{ FAGLIGE_VURDERINGER : "har"
     BRUKERE ||--o{ FAGLIGE_VURDERINGER : "skriver"
+    AVVIK ||--o{ AVVIK_VEDLEGG : "har vedlegg"
+    BRUKERE ||--o{ AVVIK_VEDLEGG : "laster opp"
     AVVIK ||--o{ AVVIK_HISTORIKK : "sporer"
     BRUKERE ||--o{ AVVIK_HISTORIKK : "registrerer"
 ```
 
-*Merk om 3NF og prioritets-sortering:* Vi lagrer **ikke** en separat redigerbar `alvorlighet_rang`-kolonne (som ville gitt transitiv avhengighet fra `alvorlighetsgrad` og brutt 3NF). Sortering etter alvorlighetsgrad gjøres deterministisk med `CASE alvorlighetsgrad WHEN 'Kritisk' THEN 4 WHEN 'Høy' THEN 3 WHEN 'Middels' THEN 2 ELSE 1 END` (eller en generert kolonne) i PostgreSQL. `ON DELETE RESTRICT` på `avvik_historikk` og `faglige_vurderinger` sikrer at historikk aldri slettes; `DELETE /api/avvik/{id}` myk-arkiverer (`arkivert = TRUE`) og logger hendelsen i historikken.
+*Merk om 3NF, integritet og videreutvikling:*
+- Prioritetssortering skjer deterministisk med `CASE` i SQL (ingen transitivt avhengig rang-kolonne).
+- Alle sesong- og periodeaggregeringer benytter `COUNT(DISTINCT ...)` for å utelukke kartesisk duplisering ved `JOIN` mot dataserier (verifisert ved regresjonstest i `TC-13`).
+- `ON DELETE RESTRICT` + PostgreSQL-trigger på `avvik_historikk` garanterer uforanderlig sporbarhet.
+- `avvik_vedlegg` ligger bak `VedleggRepository`, slik at binærdata sømløst kan flyttes til objektlagring (S3/Azure Blob) i videreutviklingen etter uke 49 uten å endre API eller klienter.
 
 ---
 
 ## 4. Datastrukturer, algoritmer og effektivitet
 
-- **Filtrering, sortering og aggregering i SQL fremfor i minnet:** Ved store datamengder (f.eks. 1 million avvik) ville henting av alle rader til en liste i Java og lineær filtrering gitt $O(n)$ minne- og nettverksbruk. Vi skyver filtrering (`WHERE`), prioritets-sortering (`ORDER BY CASE ... DESC, opprettet_tid DESC`) og nøkkeltall (`GROUP BY`) ned til PostgreSQL støttet av B-tree-indekser på `(omrade_id, status, arkivert)` og `(opprettet_tid DESC)` ($O(\log n)$ indeksoppslag).
-- **Duplikatdeteksjon:** Enkel, deterministisk SQL-spørring blant aktive, åpne avvik (`status <> 'Lukket' AND arkivert = FALSE`) i samme `omrade_id` der `sted` har delvis treff (`ILIKE`) eller samme `kategori_id` er registrert siste 14 dager. Terskel og regel justeres eventuelt etter oppfølgingsmøtet onsdag.
-- **Tjenestelagets datastrukturer:** `Map<Rolle, Set<Handling>>` for $O(1)$ oppslag i rollebasert tilgangsmatrise, `Map<Status, Set<Status>>` for validering av lovlige statusoverganger, og uforanderlige Java `record`-DTO-er mellom lagene.
+- **Filtrering, sortering og aggregering i SQL:** Filtrering (`WHERE`), prioritets-sortering (`ORDER BY CASE ...`) og nøkkeltall (`GROUP BY`) utføres i PostgreSQL støttet av B-tree-indekser på `(omrade_id, status, arkivert)`, `(komponent_id)`, `(tildelt_til_id, status)` og `(avvik_id)` ($O(\log n)$).
+- **Komponentbasert duplikatdeteksjon (`END-02`):** Prioriterer eksakt treff på åpne avvik med samme `komponent_id` først, etterfulgt av relaterte åpne avvik på samme sted/kategori i samme område.
+- **Tjenestelagets datastrukturer:** `Map<Rolle, Set<Handling>>` for $O(1)$ RBAC-oppslag, `Map<AvvikStatus, Set<AvvikStatus>>` for lovlige statusoverganger, og uforanderlige Java `record`-DTO-er.
 
 ---
 
-## 5. Informasjonssikkerhet og rollebasert tilgangsstyring (RBAC)
+## 5. Informasjonssikkerhet, filopplasting og RBAC
 
-Sikkerhet er bygget inn på serversiden (aldri kun skjult i brukergrensesnittet):
-- **Passordlagring:** `BCryptPasswordEncoder` (salted hash, ingen klartekstpassord i DB eller logger).
+Sikkerhet håndheves på serversiden (aldri kun skjult i UI):
+- **Passordlagring & sesjoner:** `BCryptPasswordEncoder` + sesjons-ID-rotasjon (`HttpServletRequest.changeSessionId()`) ved innlogging.
 - **SQL-injection:** 100 % parameteriserte spørringer via Spring `JdbcClient`.
-- **Inputvalidering:** Jakarta Bean Validation (`@NotBlank`, `@Size`, eksplisitte enum-verdier) på alle API-payloads + `CHECK`-regler i PostgreSQL.
-- **Trygg feilhåndtering:** Sentral `@RestControllerAdvice` returnerer konsistente JSON-feil (`400`, `401`, `403`, `404`, `500`) uten stack traces.
-- **Dataminimering:** Kun nødvendige felt returneres (aldri `passord_hash`), og 100 % syntetiske testdata (`@railtrack.example`).
+- **Sikker filopplasting (`END-01`):**
+  - Kun hvitelistede MIME-typer (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`).
+  - Filsignaturkontroll (*magic bytes*) verifiserer at filinnholdet faktisk matcher oppgitt MIME-type (avviser f.eks. skript forkledd som `.png` eller `.pdf`).
+  - Maksimal filstørrelse 5 MB (håndhevet både i Spring Multipart, applikasjonslag og PostgreSQL `CHECK`).
+  - Filnavn saniteres (fjerner sti-separatorer og kontrolltegn).
+  - Nedlasting krever autentisert sesjon + RBAC-kontroll, og returnerer `X-Content-Type-Options: nosniff` og trygg `Content-Disposition`.
+- **Serverside dataminimering:** `FELTTEKNIKER` mottar kun egne aktive oppdrag og egne åpne avvik fra `GET /api/avvik` og `GET /api/inspeksjonsoppdrag`.
+- **Trygg feilhåndtering:** Sentral `@RestControllerAdvice` returnerer konsistente JSON-feil (`400`, `401`, `403`, `404`, `413`, `500`) uten stack traces.
 
-### Foreløpig RBAC-matrise (justeres eventuelt etter oppfølgingsmøtet onsdag)
+### RBAC-matrise (v1.2 — bekreftet etter oppfølgingsmøte 2)
 
 | Handling | Felttekniker | Feltingeniør | Geolog | Kvalitetsingeniør | Driftskoordinator | Ledelse |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Se samlet avviksliste, detaljer & historikk | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Registrere nytt avvik + duplikatsjekk | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| Se avviksliste, detaljer & historikk | Egne åpne/tildelte | ✓ | ✓ | ✓ | ✓ (full oversikt) | ✓ (lesemodus) |
+| Se inspeksjonsoppdrag | Egne | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Opprette inspeksjonsoppdrag (`END-03`) | – | ✓ | – | – | ✓ | – |
+| Registrere avvik på komponent + duplikatsjekk | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| Laste opp bilder og dokumenter (`END-01`) | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| Åpne/laste ned vedlegg på tilgjengelig avvik | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Legge inn faglig vurdering / utført arbeid | ✓ *(utført)* | ✓ *(teknisk)* | ✓ *(geologisk)* | ✓ *(kontroll)* | ✓ | – |
 | Endre status til *Under utbedring / Til kontroll* | ✓ | ✓ | ✓ | ✓ | ✓ | – |
-| Endre alvorlighetsgrad & tildele ansvarlig | – | – | – | – | ✓ | – |
-| Lukke avvik *(bekreftes onsdag)* | – | ✓ *(konfig.)* | – | – | ✓ | – |
-| Slette feilregistrering (`DELETE`) | – | – | – | – | ✓ | – |
-| Se ledelses-dashboard & nøkkeltall | – | – | – | ✓ | ✓ | ✓ |
+| Endre alvorlighet, oppdragsbeskrivelse & tildele | – | – | – | – | ✓ | – |
+| Lukke avvik | – | ✓ *(konfig.)* | – | – | ✓ | – |
+| Myk-arkivere feilregistrering (`DELETE`) | – | – | – | – | ✓ | – |
+| Se ledelses-dashboard & 12-mnd sesongstatistikk | – | – | – | ✓ | ✓ | ✓ |
 
 ---
 
@@ -181,7 +239,7 @@ Begge grensesnitt (Vaadin-web og mobil-PWA) deler eksakte CSS-tokens fra `BaneNO
 | :--- | :--- | :---: | :--- | :--- |
 | `--bn-navy` | Marineblå | `#142B49` | Navigasjon, toppfelt, overskrifter | 14,3 : 1 mot `#FFFFFF` (AAA) |
 | `--bn-blue` | Klar blå | `#005EB8` | Primærknapper, aktive faner, lenker | 6,4 : 1 mot `#FFFFFF` (AA+) |
-| `--bn-blue-light` | Lys blå | `#E8F2FC` | Informasjonsfelt, duplikatvarsel, aktiv rad | 12,8 : 1 mot `#142B49` (AAA) |
+| `--bn-blue-light` | Lys blå | `#E8F2FC` | Informasjonsfelt, oppdragsbeskrivelse, duplikatvarsel | 12,8 : 1 mot `#142B49` (AAA) |
 | `--bn-white` | Hvit | `#FFFFFF` | Kort og hovedbakgrunn | — |
 | `--bn-gray-bg` | Lys grå | `#F3F5F7` | Sekundær bakgrunn | 13,1 : 1 mot `#202B38` (AAA) |
 | `--bn-text` | Mørk tekst | `#202B38` | Brødtekst og etiketter | 14,5 : 1 mot `#FFFFFF` (AAA) |

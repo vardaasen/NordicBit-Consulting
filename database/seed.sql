@@ -52,6 +52,9 @@ INSERT INTO avvik_historikk (avvik_id, endret_av_id, felt, gammel_verdi, ny_verd
     (6, 1, 'opprettet', NULL, 'Registrert', 'Innmeldte avvik fra felt', NOW() - INTERVAL '5 days'),
     (6, 5, 'status',    'Til kontroll', 'Lukket', 'Lukket etter godkjent kvalitetskontroll', NOW() - INTERVAL '1 day');
 
--- Utvidede historiske demodata (26 ekstra fiktive avvik over siste 4 uker / to 14-dagersperioder)
--- ligger i Flyway-migreringen src/main/resources/db/migration/V4__utvidet_demodata_historikk.sql
--- for realistisk periode-sammenligning og normalnivå i ledelsesoversikten.
+-- Utvidede historiske demodata, sesongdata, komponentregister (15 komponenter),
+-- beskrevne inspeksjonsoppdrag og demovedlegg (PNG + PDF) ligger i Flyway-migreringene:
+--   src/main/resources/db/migration/V4__utvidet_demodata_historikk.sql
+--   src/main/resources/db/migration/V5__sesong_historikk_demodata.sql
+--   src/main/resources/db/migration/V6__historikk_og_realistisk_innmelder.sql
+--   src/main/resources/db/migration/V7__endringsbestillinger_komponenter_oppdrag_vedlegg.sql

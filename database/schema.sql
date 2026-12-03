@@ -1,4 +1,4 @@
--- Speil av Flyway-skjemaet (src/main/resources/db/migration/V1__init_schema.sql)
+-- Speil av komplett Flyway-skjema v1.2 (V1 + V3 + V7: 9 tabeller i 3NF, PostgreSQL 17)
 -- Kan kjøres direkte mot en ren PostgreSQL 17-database.
 
 CREATE TABLE omrader (
@@ -29,17 +29,43 @@ CREATE TABLE brukere (
     opprettet_tid TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE komponenter (
+    komponent_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    kode         VARCHAR(32)  NOT NULL UNIQUE,
+    navn         VARCHAR(120) NOT NULL,
+    omrade_id    BIGINT       NOT NULL REFERENCES omrader(omrade_id) ON DELETE RESTRICT,
+    kategori_id  BIGINT       NOT NULL REFERENCES kategorier(kategori_id) ON DELETE RESTRICT,
+    sted         VARCHAR(140) NOT NULL,
+    beskrivelse  TEXT         NOT NULL DEFAULT '',
+    aktiv        BOOLEAN      NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE inspeksjonsoppdrag (
+    oppdrag_id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    komponent_id    BIGINT       NOT NULL REFERENCES komponenter(komponent_id) ON DELETE RESTRICT,
+    tildelt_til_id  BIGINT       NOT NULL REFERENCES brukere(bruker_id) ON DELETE RESTRICT,
+    opprettet_av_id BIGINT       NOT NULL REFERENCES brukere(bruker_id) ON DELETE RESTRICT,
+    tittel          VARCHAR(140) NOT NULL CHECK (char_length(trim(tittel)) >= 3),
+    beskrivelse     TEXT         NOT NULL CHECK (char_length(trim(beskrivelse)) >= 5),
+    status          VARCHAR(24)  NOT NULL DEFAULT 'Planlagt' CHECK (status IN ('Planlagt', 'Pågår', 'Fullført')),
+    planlagt_dato   DATE         NOT NULL DEFAULT CURRENT_DATE,
+    opprettet_tid   TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE avvik (
-    avvik_id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    omrade_id         BIGINT       NOT NULL REFERENCES omrader(omrade_id) ON DELETE RESTRICT,
-    kategori_id       BIGINT       NOT NULL REFERENCES kategorier(kategori_id) ON DELETE RESTRICT,
-    innmelder_id      BIGINT       NOT NULL REFERENCES brukere(bruker_id) ON DELETE RESTRICT,
-    ansvarlig_id      BIGINT       NULL     REFERENCES brukere(bruker_id) ON DELETE RESTRICT,
-    tittel            VARCHAR(140) NOT NULL CHECK (char_length(trim(tittel)) >= 3),
-    sted              VARCHAR(140) NOT NULL CHECK (char_length(trim(sted)) >= 2),
-    beskrivelse       TEXT         NOT NULL CHECK (char_length(trim(beskrivelse)) >= 5),
-    alvorlighetsgrad  VARCHAR(20)  NOT NULL CHECK (alvorlighetsgrad IN ('Lav', 'Middels', 'Høy', 'Kritisk')),
-    status            VARCHAR(30)  NOT NULL DEFAULT 'Registrert' CHECK (status IN (
+    avvik_id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    omrade_id             BIGINT       NOT NULL REFERENCES omrader(omrade_id) ON DELETE RESTRICT,
+    kategori_id           BIGINT       NOT NULL REFERENCES kategorier(kategori_id) ON DELETE RESTRICT,
+    komponent_id          BIGINT       NULL     REFERENCES komponenter(komponent_id) ON DELETE RESTRICT,
+    inspeksjonsoppdrag_id BIGINT       NULL     REFERENCES inspeksjonsoppdrag(oppdrag_id) ON DELETE RESTRICT,
+    innmelder_id          BIGINT       NOT NULL REFERENCES brukere(bruker_id) ON DELETE RESTRICT,
+    ansvarlig_id          BIGINT       NULL     REFERENCES brukere(bruker_id) ON DELETE RESTRICT,
+    tittel                VARCHAR(140) NOT NULL CHECK (char_length(trim(tittel)) >= 3),
+    sted                  VARCHAR(140) NOT NULL CHECK (char_length(trim(sted)) >= 2),
+    beskrivelse           TEXT         NOT NULL CHECK (char_length(trim(beskrivelse)) >= 5),
+    oppdragsbeskrivelse   TEXT         NULL,
+    alvorlighetsgrad      VARCHAR(20)  NOT NULL CHECK (alvorlighetsgrad IN ('Lav', 'Middels', 'Høy', 'Kritisk')),
+    status                VARCHAR(30)  NOT NULL DEFAULT 'Registrert' CHECK (status IN (
         'Registrert',
         'Tildelt',
         'Under vurdering',
@@ -47,11 +73,11 @@ CREATE TABLE avvik (
         'Til kontroll',
         'Lukket'
     )),
-    arkivert          BOOLEAN      NOT NULL DEFAULT FALSE,
-    vedlegg_ref       VARCHAR(255) NULL,
-    opprettet_tid     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    oppdatert_tid     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    lukket_tid        TIMESTAMPTZ  NULL
+    arkivert              BOOLEAN      NOT NULL DEFAULT FALSE,
+    vedlegg_ref           VARCHAR(255) NULL,
+    opprettet_tid         TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    oppdatert_tid         TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    lukket_tid            TIMESTAMPTZ  NULL
 );
 
 CREATE TABLE faglige_vurderinger (
@@ -69,6 +95,22 @@ CREATE TABLE faglige_vurderinger (
     opprettet_tid   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE avvik_vedlegg (
+    vedlegg_id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    avvik_id        BIGINT       NOT NULL REFERENCES avvik(avvik_id) ON DELETE RESTRICT,
+    opplastet_av_id BIGINT       NOT NULL REFERENCES brukere(bruker_id) ON DELETE RESTRICT,
+    filnavn         VARCHAR(180) NOT NULL,
+    innholdstype    VARCHAR(80)  NOT NULL CHECK (innholdstype IN (
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'application/pdf'
+    )),
+    storrelse_bytes INT          NOT NULL CHECK (storrelse_bytes > 0 AND storrelse_bytes <= 5242880),
+    data            BYTEA        NOT NULL,
+    opprettet_tid   TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE avvik_historikk (
     historikk_id   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     avvik_id       BIGINT       NOT NULL REFERENCES avvik(avvik_id) ON DELETE RESTRICT,
@@ -78,6 +120,8 @@ CREATE TABLE avvik_historikk (
         'status',
         'alvorlighetsgrad',
         'ansvarlig',
+        'oppdragsbeskrivelse',
+        'vedlegg',
         'arkivert'
     )),
     gammel_verdi   VARCHAR(160) NULL,
@@ -86,10 +130,14 @@ CREATE TABLE avvik_historikk (
     endret_tid     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_avvik_omrade_status ON avvik (omrade_id, status, arkivert);
-CREATE INDEX idx_avvik_opprettet     ON avvik (opprettet_tid DESC);
-CREATE INDEX idx_vurderinger_avvik   ON faglige_vurderinger (avvik_id, opprettet_tid ASC);
-CREATE INDEX idx_historikk_avvik     ON avvik_historikk (avvik_id, endret_tid ASC);
+CREATE INDEX idx_komponenter_omrade         ON komponenter (omrade_id, kategori_id);
+CREATE INDEX idx_inspeksjonsoppdrag_tildelt ON inspeksjonsoppdrag (tildelt_til_id, status, planlagt_dato);
+CREATE INDEX idx_avvik_omrade_status        ON avvik (omrade_id, status, arkivert);
+CREATE INDEX idx_avvik_komponent            ON avvik (komponent_id, status, arkivert);
+CREATE INDEX idx_avvik_opprettet            ON avvik (opprettet_tid DESC);
+CREATE INDEX idx_vurderinger_avvik          ON faglige_vurderinger (avvik_id, opprettet_tid ASC);
+CREATE INDEX idx_avvik_vedlegg_avvik        ON avvik_vedlegg (avvik_id, opprettet_tid ASC);
+CREATE INDEX idx_historikk_avvik            ON avvik_historikk (avvik_id, endret_tid ASC);
 
 -- Uforanderlighet på avvik_historikk (speiler V3__historikk_immutability_trigger.sql)
 CREATE OR REPLACE FUNCTION blokker_endring_i_avvik_historikk()

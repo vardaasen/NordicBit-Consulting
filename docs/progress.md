@@ -29,8 +29,8 @@ flowchart BT
     Mobil["✓ Mobilapplikasjon (PWA for felt)"]
     Tester["✓ Automatiske API- og databasetester"]
 
-    Mote2["▶ Oppfølgingsmøte onsdag og endringshåndtering"]
-    Sluttest["Sluttesting, sikkerhet og testprotokoll"]
+    Mote2["✓ Oppfølgingsmøte onsdag og endringshåndtering (END-01–03)"]
+    Sluttest["▶ Sluttesting, sikkerhet og Checkpoint 4"]
     Pitch["Salgspitch, live demo og sluttleveranse"]
 
     Org --- Mote1
@@ -62,9 +62,9 @@ flowchart BT
     classDef front fill:#E8F2FC,stroke:#005EB8,color:#142B49,stroke-width:2px;
     classDef todo fill:#FFFFFF,stroke:#9AA0A6,color:#202B38;
 
-    class Org,Mote1,Krav,Design,DB,UX,Profil,API,Web,Mobil,Tester done;
-    class Mote2 front;
-    class Sluttest,Pitch todo;
+    class Org,Mote1,Krav,Design,DB,UX,Profil,API,Web,Mobil,Tester,Mote2 done;
+    class Sluttest front;
+    class Pitch todo;
 ```
 
 ---
@@ -74,15 +74,15 @@ flowchart BT
 | Leveranse (oppgave side 35) | Innhold | Plassering | Status |
 | :--- | :--- | :--- | :--- |
 | Prosjektdokumentasjon | Organisering, ansvarsfordeling, fremdrift, rutiner | `docs/00-prosjektorganisering.md`, `docs/progress.md` | Etablert |
-| Kundedokumentasjon | Spørsmålsguide + referat fra kundemøte 1 og 2 | `docs/01-kundemote.md`, `docs/05-oppfolgingsmote.md` | Møte 1 ferdig (`BR-1`–`BR-8`) |
-| Kravspesifikasjon | Prioriterte krav (MoSCoW) og akseptansekriterier | `docs/02-kravspesifikasjon.md` | Ferdig (v1.0) |
-| Systemdokumentasjon | Arkitektur, teknologivalg, ER-modell, sikkerhet og UU | `docs/03-systemdokumentasjon.md` | Ferdig (v1.0) |
-| Database | ER-diagram, SQL-skript og fiktive testdata | `database/`, `src/main/resources/db/migration/` | Ferdig (PostgreSQL 17, 3NF) |
-| API-dokumentasjon | Endepunkter, payloads og feilhåndtering | `docs/04-api-dokumentasjon.md` | Ferdig (v1.0) |
-| Kildekode | Backend/API, Vaadin Web og Mobil-PWA (`/felt/`) | `src/main/java/no/nordicbit/railtrack/`, `src/main/resources/static/felt/` | MVP v1.0 ferdig |
-| Testdokumentasjon | Testtilfeller (`TC-01`–`TC-13`), forventet/faktisk resultat | `docs/06-testdokumentasjon.md` | Verifisert (12/12 PASS) |
-| README | Installasjon, oppstart, arkitektur- og testguide | `README.md` | Oppdatert for MVP v1.0 |
-| Presentasjon | Salgspitch og live demonstrasjon (15 min) | `docs/07-salgspitch.*` | Planlagt (torsdag) |
+| Kundedokumentasjon | Spørsmålsguide + referat fra kundemøte 1 og 2 (`END-01`–`END-03`) | `docs/01-kundemote.md`, `docs/05-oppfolgingsmote.md` | Møte 1 & 2 ferdig |
+| Kravspesifikasjon | Prioriterte krav (MoSCoW) og akseptansekriterier | `docs/02-kravspesifikasjon.md` | Ferdig (v1.2) |
+| Systemdokumentasjon | Arkitektur, teknologivalg, 9-tabells 3NF ER-modell, sikkerhet og UU | `docs/03-systemdokumentasjon.md` | Ferdig (v1.2) |
+| Database | ER-diagram, SQL-skript og fiktive testdata (`V1`–`V7`) | `database/`, `src/main/resources/db/migration/` | Ferdig (PostgreSQL 17, 9 tabeller 3NF) |
+| API-dokumentasjon | Endepunkter, payloads, vedlegg, inspeksjonsoppdrag og feilhåndtering | `docs/04-api-dokumentasjon.md` | Ferdig (v1.2) |
+| Kildekode | Backend/API, Vaadin Web og Mobil-PWA (`/felt/`) inkl. `END-01`–`END-03` | `src/main/java/no/nordicbit/railtrack/`, `src/main/resources/static/felt/` | v1.2 implementert og testet |
+| Testdokumentasjon | Testtilfeller (`TC-01`–`TC-16`), forventet/faktisk resultat | `docs/06-testdokumentasjon.md` | Verifisert (15/15 PASS) |
+| README | Installasjon, oppstart, arkitektur- og testguide | `README.md` | Oppdateres for v1.2 |
+| Presentasjon | Salgspitch og live demonstrasjon (15 min) | `docs/07-salgspitch.*` | Neste (torsdag) |
 
 ## Statusoversikt mot vurderingsgrunnlag (oppgave side 38)
 
@@ -159,9 +159,16 @@ flowchart BT
   - **`/web/` (Arbeidsflate):** Skjulte 5 database-dropdowns bak sammenleggbar *Flere filtre og sortering*, fjernet teknisk ID-støy, la inn relative tider (*«6 t siden»*) og sammenleggbar historikk i detaljdialogen.
   - Rendret domene-use-case-diagrammet (`backlog/usecase-ledelse-orden.png`) og verifiserte 12/12 grønne tester (`./mvnw test`).
 
+- **14:48** — Gjennomførte **Oppfølgingsmøte 2** med kunde (bekreftet at løsningen traff blink, godkjente fagkategorier og ledelsesvisning, avklarte at hele systemet er beskrevet uten ad-hoc-lokasjon og at prosjektet fortsetter etter uke 49) og implementerte alle tre vedtatte endringsbestillinger (`END-01`–`END-03`) i henhold til **Regel 10** (ledende dokumenter og diagrammer oppdatert først):
+  - **Ledende dokumenter & diagrammer:** Oppdaterte `CONTEXT.md`, `docs/05-oppfolgingsmote.md`, `docs/02-kravspesifikasjon.md` (v1.2), `docs/02b-brukerreiser.md` (v1.2), `docs/03-systemdokumentasjon.md` (9 tabeller i 3NF), `docs/decisions.md` (`ADR-007`) og lukket `AVV-005` i `docs/deviations.md`.
+  - **Database (`V7` + `database/schema.sql`):** La til `komponenter` (15 komponenter på tvers av Område 1–3 × 5 kategorier), `inspeksjonsoppdrag` (4 beskrevne oppdrag) og `avvik_vedlegg` (3 syntetiske PNG/PDF-vedlegg), samt `komponent_id`, `inspeksjonsoppdrag_id` og `oppdragsbeskrivelse` på `avvik`.
+  - **Backend & sikkerhet:** Nye `InspeksjonsoppdragRepository` og `VedleggRepository`, MIME-hviteliste + magic-bytes-validering + sanitert filnavn + `X-Content-Type-Options: nosniff` (`END-01`), komponentbasert arv og eksakt duplikatkontroll (`END-02`), samt serverside valideringsvern som hindrer tildeling til `FELTTEKNIKER` uten `oppdragsbeskrivelse` (`END-03`).
+  - **Mobil-PWA (`/felt/`) & Vaadin Web (`/web/`):** `/felt/` starter nå i **«Mine oppdrag»** (beskrevne inspeksjons- og utbedringsoppdrag) + komponentregister og vedleggsopplasting/-visning (`sw.js` v4); `/web/` utvidet med inspeksjonsoppdrag-dialog, komponentvelger, påkrevd oppdragsbeskrivelse og Vaadin 25 `Upload`.
+  - **Verifisering:** 15/15 integrasjonstester grønne (`./mvnw test`, inkl. `TC-14`, `TC-15`, `TC-16`) med 0 kompilatoradvarsler. Oppdaterte `docs/04-api-dokumentasjon.md` og `docs/06-testdokumentasjon.md`.
+
 ---
 
 ## Neste steg
-1. Gjennomføre **Oppfølgingsmøte onsdag 2. desember** med live demo av både Vaadin Web (`/web/`) og Mobil-PWA (`/felt/`), avklare lukkerettighet/skjerming/duplikatterskel og logge endringsbestillinger (`END-*`) i `docs/05-oppfolgingsmote.md`.
-2. Implementere vedtatte endringer (`END-*`), utvide sluttesting og gjennomføre Checkpoint 4 (før sluttleveranse).
-3. Utarbeide salgspitch og demo-manus (`docs/07-salgspitch.*`) til torsdag/fredag.
+1. Visuell kontroll i nettleser av både Mobil-PWA (`/felt/`) og Vaadin Web (`/web/`) etter `V7` (og ta skjermbilder som reserve til torsdagens demo).
+2. Legge til prosjektets tilpassede Java/Vaadin/PostgreSQL-skill i `.agents/skills/` og oppdatere `README.md` + `docs/ki-logg.md`.
+3. Utarbeide salgspitch og 15-min demo-manus (`docs/07-salgspitch.md`) etter fagskolens 7-delte mal, og gjennomføre **Checkpoint 4** (uavhengig kryssmodell-revisjon med `claude` + `public-repo-security`).

@@ -2,7 +2,7 @@
 
 **Konsulentselskap:** NordicBit Consulting  
 **Oppdragsgiver:** Bane NOR *(fiktiv driftsavdeling)*  
-**Versjon:** v1.0 (MVP-verifisering før oppfølgingsmøte onsdag 2. desember 2026)  
+**Versjon:** v1.2 (verifisert etter implementasjon av endringsbestillingene `END-01`, `END-02`, `END-03`)  
 **Testsuite:** [`RailTrackIntegrationTest.java`](../src/test/java/no/nordicbit/railtrack/RailTrackIntegrationTest.java)  
 **Kjør alle automatiske tester:** `./mvnw test`
 
@@ -13,49 +13,41 @@
 I tråd med [`codebase-design`](../.agents/skills/codebase-design/SKILL.md) og [`tdd`](../.agents/skills/tdd/SKILL.md) testes RailTrack på **API- og databasesømmen** (dype integrasjonstester uten mocking av SQL eller sikkerhet):
 
 - **Database:** Ekte **PostgreSQL 17** (`postgres:17-alpine`) startet isolert per testkjøring med **Testcontainers 2.0.1** (`@ServiceConnection`).
-- **Migrering og testdata:** **Flyway** kjører `V1__init_schema.sql`, `V2__seed_data.sql` og `V3__historikk_immutability_trigger.sql` automatisk mot ren database i hver testkjøring.
-- **HTTP, validering og sikkerhet:** **Spring Boot 4.1.1 + MockMvc + Spring Security** kjører hele filterkjeden, BCrypt-autentisering, sesjonsrotasjon, RBAC-kontroll, forretningslogikk og parameterisert SQL.
-- **Live-verifisering:** Kjørende applikasjon (`./mvnw spring-boot:run`) mot lokal Docker Compose PostgreSQL 17 verifisert mot `/`, `/web/`, `/web/login`, `/web/ledelse`, `/felt/` og `/api/*`.
+- **Migrering og testdata:** **Flyway** kjører samtlige 7 migreringer (`V1`–`V7`: 9 tabeller i 3NF, uforanderlighetstrigger, sesongdata, 15 komponenter, 4 inspeksjonsoppdrag og 3 syntetiske vedlegg) automatisk mot ren database i hver testkjøring.
+- **HTTP, validering og sikkerhet:** **Spring Boot 4.1.1 + MockMvc + Spring Security** kjører hele filterkjeden, BCrypt-autentisering, sesjonsrotasjon, RBAC-kontroll, multipart-filvalidering (MIME + magic bytes), forretningslogikk og parameterisert SQL.
 
 ---
 
-## 2. Automatisert testprotokoll (`TC-01`–`TC-13`)
+## 2. Automatisert testprotokoll (`TC-01`–`TC-16`)
 
-Sist kjørt: **2026-12-02** med `./mvnw test` — **12 av 12 testmetoder bestått (0 feil, 0 hoppet over)**.
+Sist kjørt: **2026-12-02 kl. 14:48** med `./mvnw test` — **15 av 15 testmetoder bestått (0 feil, 0 hoppet over, 0 kompilatoradvarsler)**.
 
 | Test-ID | Kravsporing | Testmetode | Hva som testes | Forventet resultat | Faktisk resultat | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :---: |
-| **TC-01** | `NFR-1`, `NFR-2` | `tc01_uautentisertForesporselOgFeilPassordGir401Json` | Uautentisert `GET /api/avvik` og feil passord til `POST /api/login` | `401 Unauthorized` med ren JSON (`{"feil": ...}`), ingen HTML-redirect | `401` JSON returnert for begge kall | **PASS** |
-| **TC-02** | `BR-2`, `FR-1`, `NFR-1`, `NFR-4` | `tc02_metadataInneholderTreOmraderFemKategorierOgSeksBrukereUtenPassordHash` | `GET /api/metadata` etter innlogging som Felttekniker | 3 områder (`Område 1–3`), 5 kategorier, 6 brukere; ingen `passordHash` eller `$2a$` i JSON | 3/5/6 returnert, ingen passord-hash eksponert | **PASS** |
-| **TC-03** | `FR-1`, `FR-7`, `NFR-2` | `tc03_opprettAvvikValideringOgInitialHistorikk` | `POST /api/avvik` med ugyldige data (ukjent område, for korte felt) og med gyldige data | `400` uten stacktrace ved feil; `201` med status `REGISTRERT` og 1 `opprettet`-historikkrad ved gyldige data | `400` rent feilsvar; `201` med historikk bekreftet | **PASS** |
-| **TC-04** | `FR-2`, `NFR-2` | `tc04_filtreringPrioriteringOgSqlInjeksjonsVern` | Sortering (`alvorlighet`), områdefilter (`omradeId=2`) og SQL-injeksjonsstreng (`' OR '1'='1`) i `sok` | `KRITISK` først via SQL `CASE`; kun `Område 2`; 0 treff på injeksjonsstreng (parameterisert SQL) | Riktig rekkefølge, riktig filter, 0 treff på SQLi | **PASS** |
-| **TC-05** | `BR-3`, `FR-3` | `tc05_duplikatvarselFinnerEksisterendeAapentAvvikISammeOmradeOgSted` | `GET /api/avvik/duplikater` for `Område 2`, kategori `4`, sted `km 142` | Returnerer ≥ 1 eksisterende åpent avvik i `Område 2` | Treff returnert for åpent avvik i `Område 2` | **PASS** |
-| **TC-06** | `BR-4`, `FR-4`, `FR-8`, `NFR-1` | `tc06_rbacBlokkererUautoriserteHandlingerMed403` | Felttekniker forsøker å endre alvorlighet, lukke, arkivere og lese statistikk; Ledelse forsøker å opprette avvik, og leser statistikk | `403 Forbidden` på alle uautoriserte kall; `200 OK` for Ledelse på `/api/statistikk` | Alle 5 sperrer ga `403`; statistikk ga `200` | **PASS** |
-| **TC-07** | `BR-6`, `FR-4`, `FR-6`, `FR-7` | `tc07_og_tc08_lovligLivssyklusTverrfagligeVurderingerOgUlovligOvergang` | Ulovlig snarvei `Registrert → Lukket` + full livssyklus `Registrert → Tildelt → Under vurdering → Under utbedring → Til kontroll → Lukket` | `400` på snarvei; full livssyklus lykkes med `lukketTid` og ≥ 6 uforanderlige historikkrader | `400` på snarvei; full livssyklus + historikk verifisert | **PASS** |
-| **TC-08** | `BR-5`, `FR-5` | `tc07_og_tc08_lovligLivssyklusTverrfagligeVurderingerOgUlovligOvergang` | Geolog, Felttekniker og Kvalitetsingeniør legger inn vurderinger på samme avvik | Alle 3 lagres med `201` og riktig forfatterrolle på samme avvik | 3 vurderinger med korrekte roller bekreftet | **PASS** |
-| **TC-09** | `FR-10`, `FR-7`, `NFR-3` | `tc09_mykArkiveringSkjulerAvvikMenBevarerHistorikkIDatabasen` | `DELETE /api/avvik/{id}` som Driftskoordinator + oppslag etterpå + sletting av ukjent ID | `204` ved arkivering, `404` ved oppslag og ukjent ID, men ≥ 2 historikkrader bevart i PostgreSQL | `204`, `404` og bevarte rader i `avvik_historikk` bekreftet | **PASS** |
-| **TC-10** | `BR-7`, `FR-8` | `tc10_ledelsesstatistikkOppdateresDynamiskEtterNyttKritiskAvvik` | Leser `/api/statistikk`, oppretter nytt `Kritisk` avvik, leser `/api/statistikk` på nytt | `totaltKritiskeAapne` øker med nøyaktig `+1` | Dynamisk økning `+1` verifisert direkte mot PostgreSQL | **PASS** |
-| **TC-11** | `BR-8`, `FR-9`, `NFR-5` | `tc11_mobilPwaOgRotRedirectErTilgjengelige` | `GET /`, `GET /felt/index.html`, `GET /felt/manifest.webmanifest` | `302` til `/web/`, og `200 OK` på PWA-filer | Alle 3 sjekker bestått | **PASS** |
-| **TC-12** | `FR-7`, `NFR-1`, `NFR-2`, `NFR-3` | `tc12_sikkerhetOgDataintegritet_sesjonsrotasjonLengdevalideringOgHistorikkTrigger` | Sesjonsrotasjon ved innlogging, `vedleggRef` > 255 tegn, direkte `UPDATE`/`DELETE` mot `avvik_historikk`, samt Vaadin sikkerhetsannotasjoner | Ny sesjons-ID ved login; `400` for for lang tekst; PostgreSQL-trigger avviser `UPDATE`/`DELETE`; annotasjoner bekreftet | Alle 4 sjekker bestått | **PASS** |
-| **TC-13** | `FR-3`, `FR-4`, `FR-8`, `FR-9`, `NFR-1` | `tc13_rolletilpasning_feltteknikerDataminimeringStedsforslagOgLedelseTrend` | Serverside dataminimering for Felttekniker (ser ikke andres avvik før tildeling, ser umiddelbart etter tildeling), `stederPerOmrade` i `/api/metadata`, og `trendSiste7Dager` + triage-tellere i `/api/statistikk` | 0 treff før tildeling → 1 treff etter tildeling; stedsforslag-arrays for Område 1–2; 7 trendrader og tellere | Alle 3 sjekker bestått | **PASS** |
+| **TC-01** | `NFR-1`, `NFR-2` | `tc01_uautentisertForesporselOgFeilPassordGir401Json` | Uautentisert `GET /api/avvik` og feil passord til `POST /api/login` | `401 Unauthorized` med ren JSON (`{"feil": ...}`) | `401` JSON returnert for begge kall | **PASS** |
+| **TC-02** | `BR-2`, `FR-1`, `NFR-1`, `NFR-4` | `tc02_metadataInneholderTreOmraderFemKategorierOgSeksBrukereUtenPassordHash` | `GET /api/metadata` etter innlogging som Felttekniker | 3 områder, 5 kategorier, 6 brukere; ingen `passordHash`/`$2a$` | 3/5/6 returnert uten passord-hash | **PASS** |
+| **TC-03** | `FR-1`, `FR-7`, `NFR-2` | `tc03_opprettAvvikValideringOgInitialHistorikk` | `POST /api/avvik` med ugyldige data og med gyldige data | `400` uten stacktrace ved feil; `201` med `REGISTRERT` og initial historikk | `400` og `201` bekreftet | **PASS** |
+| **TC-04** | `FR-2`, `NFR-2` | `tc04_filtreringPrioriteringOgSqlInjeksjonsVern` | Sortering (`alvorlighet`), områdefilter og SQL-injeksjonsstreng (`' OR '1'='1`) | `KRITISK` først via SQL `CASE`; 0 treff på SQLi | Riktig rekkefølge og 0 treff på SQLi | **PASS** |
+| **TC-05** | `BR-3`, `FR-3` | `tc05_duplikatvarselFinnerEksisterendeAapentAvvikISammeOmradeOgSted` | `GET /api/avvik/duplikater` for `Område 2`, kategori `4`, sted `km 142` | Returnerer ≥ 1 åpent avvik i `Område 2` | Treff returnert | **PASS** |
+| **TC-06** | `BR-4`, `FR-4`, `FR-8`, `NFR-1` | `tc06_rbacBlokkererUautoriserteHandlingerMed403` | Uautoriserte kall for Felttekniker og Ledelse + autorisert statistikk for Ledelse | `403` på 5 uautoriserte kall; `200` på statistikk for Ledelse | Alle 5 sperrer ga `403`; statistikk `200` | **PASS** |
+| **TC-07** | `BR-6`, `FR-4`, `FR-6`, `FR-7` | `tc07_og_tc08_lovligLivssyklusTverrfagligeVurderingerOgUlovligOvergang` | Ulovlig hopp `Registrert → Lukket` + full livssyklus med påkrevd oppdragsbeskrivelse | `400` på snarvei; full livssyklus med `lukketTid` og ≥ 6 historikkrader | Verifisert ende-til-ende | **PASS** |
+| **TC-08** | `BR-5`, `FR-5` | `tc07_og_tc08_lovligLivssyklusTverrfagligeVurderingerOgUlovligOvergang` | Geolog, Felttekniker og Kvalitetsingeniør legger inn vurderinger på samme avvik | Alle 3 lagres med `201` og riktig rolle | 3 vurderinger bekreftet | **PASS** |
+| **TC-09** | `FR-10`, `FR-7`, `NFR-3` | `tc09_mykArkiveringSkjulerAvvikMenBevarerHistorikkIDatabasen` | `DELETE /api/avvik/{id}` som Driftskoordinator + oppslag etterpå | `204`, deretter `404`, men ≥ 2 rader bevart i `avvik_historikk` | Bekreftet mot PostgreSQL | **PASS** |
+| **TC-10** | `BR-7`, `FR-8` | `tc10_ledelsesstatistikkOppdateresDynamiskEtterNyttKritiskAvvik` | Leser `/api/statistikk`, oppretter kritisk avvik, leser på nytt | `totaltKritiskeAapne` øker med `+1` | Dynamisk `+1` bekreftet | **PASS** |
+| **TC-11** | `BR-8`, `FR-9`, `NFR-5` | `tc11_mobilPwaOgRotRedirectErTilgjengelige` | `GET /`, `GET /felt/index.html`, `GET /felt/manifest.webmanifest` | `302 /web/` og `200 OK` på PWA-filer | Alle 3 bestått | **PASS** |
+| **TC-12** | `FR-7`, `NFR-1`, `NFR-2`, `NFR-3` | `tc12_sikkerhetOgDataintegritet_sesjonsrotasjonLengdevalideringOgHistorikkTrigger` | Sesjonsrotasjon, >255 tegn-sperre, PostgreSQL immutability-trigger, Vaadin-annotasjoner og 0 avvik uten historikk | Alle 5 integritets- og sikkerhetssjekker består | Alle 5 bestått | **PASS** |
+| **TC-13** | `FR-3`, `FR-4`, `FR-8`, `FR-9`, `NFR-1` | `tc13_rolletilpasning_feltteknikerDataminimeringStedsforslagOgLedelseTrend` | Dataminimering for Felttekniker, 12-mnd sesongtrend & 60 rader `sesongPerKategori` uten kartesisk duplisering | 0 → 1 treff ved tildeling; 12 mnd / 60 sesongrader med realistiske tall | Alle sjekker bestått | **PASS** |
+| **TC-14** | `FR-11`, `END-01`, `NFR-1`, `NFR-2` | `tc14_end01_bilderOgDokumenterOpplastingNedlastingOgSikkerhet` | Demovedlegg på avvik #2 (`nosniff`), 401 uautentisert nedlasting, gyldig PNG/PDF-opplasting med sanitert filnavn, avvisning av HTML/XSS og forfalsket PNG (magic bytes), samt 403 for Ledelse | `200`/`401`/`201`/`400`/`403` som spesifisert | Alle 7 vedleggssjekker bestått | **PASS** |
+| **TC-15** | `FR-1`, `FR-3`, `END-02`, `NFR-3` | `tc15_end02_komponentregisterArverOmradeKategoriStedOgEksaktDuplikat` | 15 komponenter i metadata, 0 migrerte avvik uten `komponent_id`, opprettelse med kun `komponentId` arver område/kategori/sted, og eksakt duplikatkontroll på `komponentId` | `SPV-104` utleder Område 1 / Spor / Stasjon Øst og treffer øverst i duplikatsjekk | Alle 4 komponentsjekker bestått | **PASS** |
+| **TC-16** | `FR-4`, `FR-13`, `END-03`, `NFR-1` | `tc16_end03_beskrevneInspeksjonsoppdragOgPaakrevdOppdragsbeskrivelse` | Avviser ubeskrevet inspeksjonsoppdrag (`400`), blokkerer Felttekniker fra å opprette (`403`), oppretter beskrevet inspeksjon (`201`), melder avvik direkte fra oppdraget, avviser tildeling til Felttekniker uten `oppdragsbeskrivelse` (`400`), lykkes med beskrivelse (`200`), og fullfører inspeksjonen | Alle 7 forretnings- og RBAC-regler håndheves på serversiden | Alle 7 oppdragssjekker bestått | **PASS** |
 
 ---
 
-## 3. Manuell live-verifisering (2026-12-01)
+## 3. Manuell live- og UU-verifisering
 
-Verifisert mot kjørende applikasjon (`./mvnw spring-boot:run`) og lokal PostgreSQL 17 (`docker compose up -d`):
-
-| Sjekkpunkt | Kommando / Flate | Resultat |
+| Sjekkpunkt | Flate / Scope | Status |
 | :--- | :--- | :--- |
-| Flyway-migrering på lokal PostgreSQL | Oppstart av Spring Boot 4.1.1 | `V1`, `V2` og `V3` kjørt uten feil |
-| Rot-videresending og Vaadin-sikkerhet | `GET /`, `GET /web/`, `GET /web/ledelse`, `GET /web/login` | `/` → `302 /web/`; beskyttede ruter → `302 /web/login`; `/web/login` → `200 OK` |
-| Mobil-PWA | `GET /felt/` | `200 OK` (Bane NOR fargeprofil, manifest og service worker) |
-| Ende-til-ende REST API | `POST /api/login` → `GET /api/statistikk` | `200 OK` med live aggregerte tall for Område 1, 2 og 3 |
-
----
-
-## 4. Planlagte tester etter oppfølgingsmøtet (onsdag–torsdag)
-
-- Regresjonstester for endringsbestillinger (`END-*`) fra oppfølgingsmøtet onsdag 2. desember.
-- Manuell gjennomgang av brukergrensesnitt og tilgjengelighet (tastaturnavigasjon, kontrast, mobilvisning på `/felt/` og Vaadin-skjemaer på `/web/`).
-- Sluttverifisering av offentlig repository med [`public-repo-security`](../.agents/skills/public-repo-security/SKILL.md).
+| Flyway `V1`–`V7` mot lokal PostgreSQL 17 | `docker compose up -d` + `./mvnw spring-boot:run` | Verifiseres ved neste oppstart / visuell kontroll |
+| Mobil-PWA (`/felt/`) — *Mine oppdrag* (inspeksjon + utbedring), komponentvelger og bilde/PDF-forhåndsvisning | Chrome (mobil- og desktopvisning) | Klargjort for visuell sjekk i nettleser |
+| Vaadin Web (`/web/` & `/web/ledelse`) — *Inspeksjonsoppdrag*, komponentvelger, `oppdragsbeskrivelse`, Vaadin `Upload` og 12-mnd sesonggraf | Chrome (desktop) | Klargjort for visuell sjekk i nettleser |
+| Offentlig repo-sikkerhet + uavhengig kryssmodell-revisjon (**Checkpoint 4**) | Hele repoet (`claude` + `public-repo-security`) | Planlagt før sluttcommit / torsdag |

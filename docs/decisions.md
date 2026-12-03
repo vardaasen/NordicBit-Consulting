@@ -138,3 +138,33 @@ Vi forankrer grensesnittene direkte i de fire domene-use-casene for ledelse/koor
 - Kravspesifikasjonen er oppdatert kontrollert til **v1.1** med full sporbarhet til `ADR-006`, `AVV-005`, `UC-L1`–`UC-L4` og `TC-13`.
 - Ledelsen får umiddelbart svar på hva som brenner, hvor flaskehalsene sitter, hvilket område som har størst trykk og om etterslepet vokser — uten å navigere i filter-dropdowns.
 - Eventuelle justeringer og nye bestillinger fra kunden i oppfølgingsmøtet kl. 12:30 logges som formelle `END-*` (v1.2).
+
+---
+
+## ADR-007: Utvidelse til v1.2 etter oppfølgingsmøte — komponentregister, beskrevne oppdrag og sikker vedleggslagring (`END-01`–`END-03`)
+
+### Status
+Akseptert (2026-12-02)
+
+### Problem
+I oppfølgingsmøtet 2. desember bekreftet kunden retningen for RailTrack, men avklarte tre sentrale driftsregler som krevde utvidelse av datamodell, API og brukerflyt (og som samtidig lukker `AVV-005`):
+1. Felttekniker trenger **bilder og dokumenter** (PDF/foto) på avvik (`END-01`).
+2. **Hele systemet er beskrevet**, ingen avvik skjer ad-hoc, og hvert avvik viser alltid til en **komponent som inspiseres** — lokasjon er dermed en egenskap på komponenten, ikke fritekst (`END-02`).
+3. Felttekniker **sendes aldri på et oppdrag som ikke er beskrevet** (`END-03`), og det må være tydelig i brukerflyten hvordan et avvik oppstår (enten fra et beskrevet inspeksjonsoppdrag eller direkte fra en inspisert komponent i komponentregisteret). I tillegg skal prosjektet videreføres etter samlingsuke 49.
+
+### Alternativer
+- **Alternativ A — Lokal fillagring på disk (`./uploads/`) + fritekstfelt for komponentkode:** Raskt lokalt, men brekker i Docker/Testcontainers/sky-migrering, krever separat backup og gir svak referanseintegritet på komponenter.
+- **Alternativ B — Normalisert 9-tabellsmodell i 3NF (`komponenter`, `inspeksjonsoppdrag`, `avvik_vedlegg` med `BYTEA`) + serverside validering av `oppdragsbeskrivelse`:** Alt lagres atomisk og portabelt i PostgreSQL (Flyway `V7`), full referanseintegritet (`FOREIGN KEY`, `ON DELETE RESTRICT`, `CHECK`), enkel fremtidig migrering av binærdata til objektlagring (S3/Azure Blob) bak samme `VedleggRepository`-grensesnitt etter uke 49.
+
+### Valg
+Vi velger **Alternativ B**:
+1. **Komponentregister (`komponenter`):** Unik komponentkode, navn, `omrade_id`, `kategori_id`, fast `sted` og beskrivelse. Når et avvik knyttes til en `komponent_id`, arves område, kategori og sted deterministisk fra komponenten, og duplikatkontroll treffer eksakt på samme komponent.
+2. **Beskrevne oppdrag (`inspeksjonsoppdrag` + `avvik.oppdragsbeskrivelse`):**
+   - Egen tabell `inspeksjonsoppdrag` lar driftskoordinator/feltingeniør opprette beskrevne inspeksjonsoppdrag på en komponent og tildele dem til felttekniker; felttekniker kan melde avvik direkte fra inspeksjonsoppdraget (koblet via `avvik.inspeksjonsoppdrag_id`) eller direkte fra en komponent i komponentregisteret.
+   - Tildeling av et avvik (utbedringsoppdrag) til `FELTTEKNIKER` håndheves på serversiden (`AvvikService`) til å kreve ikke-tom `oppdragsbeskrivelse` (eller registrert `Teknisk tiltak`), ellers returneres `400 Bad Request`.
+3. **Sikker vedleggslagring (`avvik_vedlegg`):** Binære bilder (`image/jpeg`, `image/png`, `image/webp`) og PDF-dokumenter (`application/pdf`) inntil 5 MB lagres som `BYTEA` i PostgreSQL med MIME-hviteliste, filsignatursjekk (magic bytes), sanitert filnavn, autentisert nedlasting med RBAC-kontroll og `X-Content-Type-Options: nosniff`.
+
+### Konsekvens
+- Datamodellen utvides kontrollert fra 6 til **9 tabeller i 3NF** via fremoverkompatibel Flyway-migrering `V7` (uten å endre `V1`–`V6`).
+- Brukerflyten i `/felt/` starter nå i **«Mine oppdrag»** (beskrevne inspeksjons- og utbedringsoppdrag) kombinert med **«Komponenter & meld avvik»** — aldri i et tomt ad-hoc-skjema.
+- Løsningen gir en ren, portabel og testet grunnmur klar for videreutvikling etter samlingsuke 49 (f.eks. ekstern anleggsregister-synk eller skylagring bak samme repository-grensesnitt).

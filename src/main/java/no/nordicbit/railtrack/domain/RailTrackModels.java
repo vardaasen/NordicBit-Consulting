@@ -1,5 +1,6 @@
 package no.nordicbit.railtrack.domain;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -10,6 +11,22 @@ public final class RailTrackModels {
 
     public record Kategori(long id, String navn) {}
 
+    public record Komponent(
+            long id,
+            String kode,
+            String navn,
+            long omradeId,
+            String omradeNavn,
+            long kategoriId,
+            String kategoriNavn,
+            String sted,
+            String beskrivelse
+    ) {
+        public String visningsnavn() {
+            return kode + " — " + navn;
+        }
+    }
+
     public record BrukerInfo(long id, String navn, String epost, Rolle rolle) {}
 
     public record BrukerMedHash(long id, String navn, String epost, String passordHash, Rolle rolle, boolean aktiv) {
@@ -18,12 +35,55 @@ public final class RailTrackModels {
         }
     }
 
+    public record Inspeksjonsoppdrag(
+            long id,
+            long komponentId,
+            String komponentKode,
+            String komponentNavn,
+            long omradeId,
+            String omradeNavn,
+            long kategoriId,
+            String kategoriNavn,
+            String sted,
+            long tildeltTilId,
+            String tildeltTilNavn,
+            long opprettetAvId,
+            String opprettetAvNavn,
+            String tittel,
+            String beskrivelse,
+            InspeksjonStatus status,
+            LocalDate planlagtDato,
+            OffsetDateTime opprettetTid,
+            long antallAvvik
+    ) {}
+
+    public record VedleggInfo(
+            long id,
+            long avvikId,
+            long opplastetAvId,
+            String opplastetAvNavn,
+            String filnavn,
+            String innholdstype,
+            int storrelseBytes,
+            OffsetDateTime opprettetTid
+    ) {
+        public boolean erBilde() {
+            return innholdstype != null && innholdstype.startsWith("image/");
+        }
+    }
+
+    public record VedleggInnhold(VedleggInfo info, byte[] data) {}
+
     public record AvvikOversikt(
             long id,
             long omradeId,
             String omradeNavn,
             long kategoriId,
             String kategoriNavn,
+            Long komponentId,
+            String komponentKode,
+            String komponentNavn,
+            Long inspeksjonsoppdragId,
             long innmelderId,
             String innmelderNavn,
             Long ansvarligId,
@@ -31,10 +91,12 @@ public final class RailTrackModels {
             String tittel,
             String sted,
             String beskrivelse,
+            String oppdragsbeskrivelse,
             Alvorlighetsgrad alvorlighetsgrad,
             AvvikStatus status,
             boolean arkivert,
             String vedleggRef,
+            long antallVedlegg,
             OffsetDateTime opprettetTid,
             OffsetDateTime oppdatertTid,
             OffsetDateTime lukketTid
@@ -66,7 +128,8 @@ public final class RailTrackModels {
     public record AvvikDetalj(
             AvvikOversikt avvik,
             List<FagligVurdering> vurderinger,
-            List<HistorikkInnslag> historikk
+            List<HistorikkInnslag> historikk,
+            List<VedleggInfo> vedlegg
     ) {}
 
     public record DuplikatTreff(
@@ -77,6 +140,9 @@ public final class RailTrackModels {
             String omradeNavn,
             long kategoriId,
             String kategoriNavn,
+            Long komponentId,
+            String komponentKode,
+            String komponentNavn,
             AvvikStatus status,
             Alvorlighetsgrad alvorlighetsgrad,
             OffsetDateTime opprettetTid
@@ -118,24 +184,59 @@ public final class RailTrackModels {
     public record OpprettAvvikKommando(
             Long omradeId,
             Long kategoriId,
+            Long komponentId,
+            Long inspeksjonsoppdragId,
             String tittel,
             String sted,
             String beskrivelse,
             String alvorlighetsgrad,
             String vedleggRef
-    ) {}
+    ) {
+        public OpprettAvvikKommando(
+                Long omradeId,
+                Long kategoriId,
+                String tittel,
+                String sted,
+                String beskrivelse,
+                String alvorlighetsgrad,
+                String vedleggRef) {
+            this(omradeId, kategoriId, null, null, tittel, sted, beskrivelse, alvorlighetsgrad, vedleggRef);
+        }
+    }
 
     public record OppdaterAvvikKommando(
             String status,
             String alvorlighetsgrad,
             Long ansvarligId,
             Boolean fjernAnsvarlig,
+            String oppdragsbeskrivelse,
             String kommentar
-    ) {}
+    ) {
+        public OppdaterAvvikKommando(
+                String status,
+                String alvorlighetsgrad,
+                Long ansvarligId,
+                Boolean fjernAnsvarlig,
+                String kommentar) {
+            this(status, alvorlighetsgrad, ansvarligId, fjernAnsvarlig, null, kommentar);
+        }
+    }
 
     public record OpprettVurderingKommando(
             String vurderingstype,
             String innhold
+    ) {}
+
+    public record OpprettInspeksjonsoppdragKommando(
+            Long komponentId,
+            Long tildeltTilId,
+            String tittel,
+            String beskrivelse,
+            String planlagtDato
+    ) {}
+
+    public record OppdaterInspeksjonsoppdragKommando(
+            String status
     ) {}
 
     public record OmradeStatistikk(

@@ -3,6 +3,7 @@ package no.nordicbit.railtrack.web;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
@@ -11,6 +12,7 @@ import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
@@ -20,11 +22,13 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.server.streams.UploadHandler;
 import jakarta.annotation.security.PermitAll;
 import no.nordicbit.railtrack.domain.Alvorlighetsgrad;
 import no.nordicbit.railtrack.domain.AvvikStatus;
@@ -37,19 +41,26 @@ import no.nordicbit.railtrack.domain.RailTrackModels.BrukerInfo;
 import no.nordicbit.railtrack.domain.RailTrackModels.DuplikatTreff;
 import no.nordicbit.railtrack.domain.RailTrackModels.FagligVurdering;
 import no.nordicbit.railtrack.domain.RailTrackModels.HistorikkInnslag;
+import no.nordicbit.railtrack.domain.RailTrackModels.Inspeksjonsoppdrag;
 import no.nordicbit.railtrack.domain.RailTrackModels.Kategori;
+import no.nordicbit.railtrack.domain.RailTrackModels.Komponent;
 import no.nordicbit.railtrack.domain.RailTrackModels.Omrade;
 import no.nordicbit.railtrack.domain.RailTrackModels.OppdaterAvvikKommando;
 import no.nordicbit.railtrack.domain.RailTrackModels.OpprettAvvikKommando;
+import no.nordicbit.railtrack.domain.RailTrackModels.OpprettInspeksjonsoppdragKommando;
 import no.nordicbit.railtrack.domain.RailTrackModels.OpprettVurderingKommando;
 import no.nordicbit.railtrack.domain.RailTrackModels.StatistikkOversikt;
+import no.nordicbit.railtrack.domain.RailTrackModels.VedleggInfo;
 import no.nordicbit.railtrack.domain.Rolle;
 import no.nordicbit.railtrack.domain.Vurderingstype;
 import no.nordicbit.railtrack.service.AvvikService;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Route(value = "", layout = MainLayout.class)
 @PageTitle("Arbeidsflate | RailTrack")
@@ -61,6 +72,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
 
     private final List<Omrade> omrader;
     private final List<Kategori> kategorier;
+    private final List<Komponent> komponenter;
     private final List<BrukerInfo> brukere;
 
     private final TextField sokFelt = new TextField("Søk");
@@ -86,6 +98,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         this.security = security;
         this.omrader = service.hentOmrader();
         this.kategorier = service.hentKategorier();
+        this.komponenter = service.hentKomponenter();
         this.brukere = service.hentAktiveBrukere();
 
         setSizeFull();
@@ -108,7 +121,6 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        // UJ-06: Ledelse lander alltid direkte på styringsoversikten (med valgfri nedboring ?vis=alle&omrade=2)
         BrukerInfo bruker = security.krevBruker();
         var params = event.getLocation().getQueryParameters().getParameters();
         boolean berOmAlle = params.containsKey("vis");
@@ -151,7 +163,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
 
     private HorizontalLayout lagToppseksjon(BrukerInfo bruker) {
         String overskrift = switch (bruker.rolle()) {
-            case DRIFTSKOORDINATOR -> "Driftskoordinering — prioritering, oppdrag og lukking";
+            case DRIFTSKOORDINATOR -> "Driftskoordinering — full oversikt, oppdrag og lukking";
             case FELTINGENIOR -> "Teknisk fagkø — Feltingeniør";
             case GEOLOG -> "Geologisk fagkø — Grunnforhold og ras";
             case KVALITETSINGENIOR -> "Kontrollkø — Kvalitetsingeniør";
@@ -159,12 +171,12 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
             case LEDELSE -> "Enkeltavvik (skrivebeskyttet nedboring)";
         };
         String tekst = switch (bruker.rolle()) {
-            case DRIFTSKOORDINATOR -> "Triage på tvers av Område 1–3: fordel oppdrag, prioriter kritiske avvik og lukk verifiserte tiltak.";
-            case FELTINGENIOR -> "Fokusert oversikt over åpne tekniske avvik for faglig vurdering og tiltak — uten styringsstøy.";
+            case DRIFTSKOORDINATOR -> "Full oversikt på tvers av Område 1–3: opprett beskrevne inspeksjonsoppdrag, prioriter avvik og beskriv utbedringsoppdrag før tildeling.";
+            case FELTINGENIOR -> "Fokusert oversikt over åpne tekniske avvik på beskrevne komponenter — med dokumenter, tiltak og inspeksjonsbestilling.";
             case GEOLOG -> "Forhåndsfiltrert på Grunnforhold og ras på tvers av Område 1–3 for fokusert risikovurdering.";
-            case KVALITETSINGENIOR -> "Forhåndsfiltrert på avvik med status «Til kontroll» klare for dokumentasjonskontroll før lukking.";
-            case FELTTEKNIKER -> "Viser kun oppdrag tildelt deg og dine egne innmeldinger (dataminimering på serversiden).";
-            case LEDELSE -> "Skrivebeskyttet detaljvisning. Gå tilbake til styringsoversikten for nøkkeltall og trender.";
+            case KVALITETSINGENIOR -> "Forhåndsfiltrert på avvik med status «Til kontroll» klare for kontroll av dokumentasjon, bilder og historikk.";
+            case FELTTEKNIKER -> "Viser kun åpne oppdrag tildelt deg og dine egne innmeldinger (dataminimering på serversiden).";
+            case LEDELSE -> "Skrivebeskyttet detaljvisning. Gå tilbake til styringsoversikten for nøkkeltall og sesongtrender.";
         };
 
         H2 tittel = new H2(overskrift);
@@ -193,8 +205,14 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
             knapper.add(fokusToggleBtn);
         }
 
+        if (security.harTilgang(Handling.OPPRETT_INSPEKSJONSOPPDRAG)) {
+            Button inspBtn = new Button("Inspeksjonsoppdrag", e -> apneInspeksjonsoppdragDialog());
+            inspBtn.addThemeVariants(ButtonVariant.LUMO_CONTRAST);
+            knapper.add(inspBtn);
+        }
+
         if (security.harTilgang(Handling.REGISTRER_AVVIK)) {
-            Button nyttBtn = new Button("+ Registrer nytt avvik", e -> apneOpprettDialog());
+            Button nyttBtn = new Button("+ Registrer avvik på komponent", e -> apneOpprettDialog());
             nyttBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             knapper.add(nyttBtn);
         }
@@ -233,7 +251,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         rad.setWidthFull();
         rad.setJustifyContentMode(JustifyContentMode.BETWEEN);
         rad.setAlignItems(Alignment.CENTER);
-        Span info = new Span("Ute i felt? Mobil-PWA-en gir raskere registrering med stedsforslag, duplikatkontroll og egen «Mine oppdrag»-visning.");
+        Span info = new Span("Ute i felt? Mobil-PWA-en viser dine beskrevne inspeksjons- og utbedringsoppdrag med bilder, dokumenter og komponentregister.");
         Anchor lenke = new Anchor("/felt/", "Åpne Mobil-PWA (/felt/) →");
         lenke.getStyle().set("font-weight", "700").set("color", "#005EB8").set("white-space", "nowrap");
         rad.add(info, lenke);
@@ -315,7 +333,6 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         kort.addClassName("rt-card");
         kort.setWidthFull();
 
-        sokFelt.setPlaceholder("Tittel, sted eller beskrivelse...");
         sokFelt.setClearButtonVisible(true);
         sokFelt.setValueChangeMode(ValueChangeMode.LAZY);
         sokFelt.addValueChangeListener(e -> oppdaterListe());
@@ -370,10 +387,10 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         Details flereFiltre = new Details("Flere filtre og sortering", avansertFlex);
         flereFiltre.setOpened(false);
 
-        sokFelt.setWidth("min(420px, 100%)");
+        sokFelt.setWidth("min(440px, 100%)");
         sokFelt.setLabel(null);
         sokFelt.setAriaLabel("Søk i avvik");
-        sokFelt.setPlaceholder("Søk på sted, tittel eller beskrivelse...");
+        sokFelt.setPlaceholder("Søk på komponentkode (f.eks. SPV-104), tittel eller sted...");
 
         HorizontalLayout sokRad = new HorizontalLayout(sokFelt, nullstill);
         sokRad.setWidthFull();
@@ -407,13 +424,42 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
 
         grid.addComponentColumn(a -> {
             Div boks = new Div();
+            HorizontalLayout tittelRad = new HorizontalLayout();
+            tittelRad.setSpacing(true);
+            tittelRad.setPadding(false);
+            tittelRad.setAlignItems(Alignment.CENTER);
+            if (a.komponentKode() != null) {
+                Span kompBadge = new Span(a.komponentKode());
+                kompBadge.getStyle()
+                        .set("background", "#142B49")
+                        .set("color", "#FFFFFF")
+                        .set("font-size", "0.74rem")
+                        .set("font-weight", "700")
+                        .set("padding", "0.1rem 0.45rem")
+                        .set("border-radius", "999px");
+                tittelRad.add(kompBadge);
+            }
             Span t = new Span(a.tittel());
-            t.getStyle().set("font-weight", "600").set("display", "block").set("color", "#142B49");
-            Span s = new Span(a.sted() + " · " + a.omradeNavn() + " · " + a.kategoriNavn());
-            s.getStyle().set("font-size", "0.84rem").set("color", "#465466");
-            boks.add(t, s);
+            t.getStyle().set("font-weight", "600").set("color", "#142B49");
+            tittelRad.add(t);
+            if (a.antallVedlegg() > 0) {
+                Span ved = new Span(a.antallVedlegg() + " vedlegg");
+                ved.getStyle()
+                        .set("background", "#E8F2FC")
+                        .set("color", "#005EB8")
+                        .set("font-size", "0.74rem")
+                        .set("font-weight", "600")
+                        .set("padding", "0.1rem 0.45rem")
+                        .set("border-radius", "999px");
+                tittelRad.add(ved);
+            }
+
+            String kompInfo = a.komponentNavn() != null ? a.komponentNavn() + " · " : "";
+            Span s = new Span(kompInfo + a.sted() + " · " + a.omradeNavn() + " · " + a.kategoriNavn());
+            s.getStyle().set("font-size", "0.84rem").set("color", "#465466").set("display", "block");
+            boks.add(tittelRad, s);
             return boks;
-        }).setHeader("Avvik og lokasjon")
+        }).setHeader("Avvik og komponent")
                 .setComparator(java.util.Comparator.comparing(AvvikOversikt::tittel, String.CASE_INSENSITIVE_ORDER))
                 .setSortable(true)
                 .setFlexGrow(2);
@@ -434,6 +480,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
                         a -> a.ansvarligNavn() == null ? "" : a.ansvarligNavn(), String.CASE_INSENSITIVE_ORDER))
                 .setSortable(true)
                 .setAutoWidth(true);
+
         grid.addColumn(a -> SecurityHelper.formaterRelativTid(a.opprettetTid()))
                 .setHeader("Meldt")
                 .setComparator(java.util.Comparator.comparing(AvvikOversikt::opprettetTid))
@@ -480,20 +527,120 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         }
     }
 
+    // --- END-03: Dialog for beskrevne inspeksjonsoppdrag (Driftskoordinator & Feltingeniør) ---
+
+    private void apneInspeksjonsoppdragDialog() {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Beskrevne inspeksjonsoppdrag (Område 1–3)");
+        dialog.setWidth("min(860px, 96vw)");
+        dialog.setMaxHeight("90vh");
+
+        VerticalLayout rot = new VerticalLayout();
+        rot.setPadding(false);
+        rot.setSpacing(true);
+
+        Div listeContainer = new Div();
+        listeContainer.setWidthFull();
+
+        Runnable oppdaterOppdrag = () -> {
+            listeContainer.removeAll();
+            List<Inspeksjonsoppdrag> oppdrag = service.hentInspeksjonsoppdrag(security.krevBruker(), null);
+            if (oppdrag.isEmpty()) {
+                Paragraph tom = new Paragraph("Ingen inspeksjonsoppdrag opprettet ennå.");
+                listeContainer.add(tom);
+                return;
+            }
+            Grid<Inspeksjonsoppdrag> oppGrid = new Grid<>(Inspeksjonsoppdrag.class, false);
+            oppGrid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_WRAP_CELL_CONTENT);
+            oppGrid.setAllRowsVisible(true);
+            oppGrid.addColumn(o -> o.komponentKode() + " — " + o.komponentNavn())
+                    .setHeader("Komponent").setFlexGrow(2);
+            oppGrid.addColumn(Inspeksjonsoppdrag::tittel).setHeader("Oppdrag").setFlexGrow(2);
+            oppGrid.addColumn(Inspeksjonsoppdrag::tildeltTilNavn).setHeader("Tildelt").setAutoWidth(true);
+            oppGrid.addColumn(o -> o.planlagtDato().toString()).setHeader("Dato").setAutoWidth(true);
+            oppGrid.addColumn(o -> o.status().dbVerdi()).setHeader("Status").setAutoWidth(true);
+            oppGrid.addColumn(o -> String.valueOf(o.antallAvvik())).setHeader("Avvik").setAutoWidth(true);
+            oppGrid.setItems(oppdrag);
+            listeContainer.add(oppGrid);
+        };
+        oppdaterOppdrag.run();
+
+        // Skjema for nytt beskrevet inspeksjonsoppdrag
+        Div skjemaKort = new Div();
+        skjemaKort.addClassName("rt-card");
+        skjemaKort.setWidthFull();
+
+        H3 nyTittelH = new H3("Opprett nytt beskrevet inspeksjonsoppdrag");
+        nyTittelH.getStyle().set("margin", "0 0 0.5rem 0").set("font-size", "1rem");
+
+        ComboBox<Komponent> kompValg = new ComboBox<>("Komponent som skal inspiseres *");
+        kompValg.setItems(komponenter);
+        kompValg.setItemLabelGenerator(k -> k.kode() + " — " + k.navn() + " (" + k.omradeNavn() + ")");
+        kompValg.setWidthFull();
+
+        ComboBox<BrukerInfo> mottakerValg = new ComboBox<>("Tildel til (Felttekniker / fagperson) *");
+        mottakerValg.setItems(brukere);
+        mottakerValg.setItemLabelGenerator(b -> b.navn() + " (" + b.rolle().visningsnavn() + ")");
+        brukere.stream().filter(b -> b.rolle() == Rolle.FELTTEKNIKER).findFirst().ifPresent(mottakerValg::setValue);
+        mottakerValg.setWidthFull();
+
+        DatePicker datoFelt = new DatePicker("Planlagt dato *");
+        datoFelt.setValue(LocalDate.now());
+
+        TextField oppTittel = new TextField("Oppdragstittel *");
+        oppTittel.setPlaceholder("F.eks. Kontroll av vekselvarme før kuldeperiode");
+        oppTittel.setWidthFull();
+
+        TextArea oppBeskr = new TextArea("Oppdragsbeskrivelse (påkrevd — tekniker sendes aldri ut ubeskrevet) *");
+        oppBeskr.setPlaceholder("Beskriv eksakt hva som skal kontrolleres, måles og dokumenteres med foto...");
+        oppBeskr.setWidthFull();
+        oppBeskr.setMinHeight("90px");
+
+        Button opprettBtn = new Button("Send ut inspeksjonsoppdrag", e -> {
+            try {
+                service.opprettInspeksjonsoppdrag(security.krevBruker(), new OpprettInspeksjonsoppdragKommando(
+                        kompValg.getValue() == null ? null : kompValg.getValue().id(),
+                        mottakerValg.getValue() == null ? null : mottakerValg.getValue().id(),
+                        oppTittel.getValue(),
+                        oppBeskr.getValue(),
+                        datoFelt.getValue() == null ? null : datoFelt.getValue().toString()
+                ));
+                oppTittel.clear();
+                oppBeskr.clear();
+                oppdaterOppdrag.run();
+                visSuksess("Beskrevet inspeksjonsoppdrag er sendt ut til felttekniker.");
+            } catch (DomeneUnntak ex) {
+                visFeil(ex.getMessage());
+            }
+        });
+        opprettBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+
+        HorizontalLayout rad1 = new HorizontalLayout(kompValg, mottakerValg, datoFelt);
+        rad1.setWidthFull();
+        skjemaKort.add(nyTittelH, rad1, oppTittel, oppBeskr, opprettBtn);
+
+        rot.add(listeContainer, skjemaKort);
+        dialog.add(rot);
+        dialog.getFooter().add(new Button("Lukk", e -> dialog.close()));
+        dialog.open();
+    }
+
+    // --- END-02: Komponentbasert avviksregistrering ---
+
     private void apneOpprettDialog() {
         Dialog dialog = new Dialog();
-        dialog.setHeaderTitle("Registrer nytt teknisk avvik");
+        dialog.setHeaderTitle("Registrer avvik på beskrevet komponent");
         dialog.setWidth("min(680px, 95vw)");
 
-        ComboBox<Omrade> omradeFelt = new ComboBox<>("Område *");
-        omradeFelt.setItems(omrader);
-        omradeFelt.setItemLabelGenerator(Omrade::navn);
-        omradeFelt.setWidthFull();
+        ComboBox<Komponent> komponentFelt = new ComboBox<>("Komponent som inspiseres *");
+        komponentFelt.setItems(komponenter);
+        komponentFelt.setItemLabelGenerator(k -> k.kode() + " — " + k.navn() + " (" + k.omradeNavn() + " · " + k.kategoriNavn() + ")");
+        komponentFelt.setWidthFull();
 
-        ComboBox<Kategori> kategoriFelt = new ComboBox<>("Kategori *");
-        kategoriFelt.setItems(kategorier);
-        kategoriFelt.setItemLabelGenerator(Kategori::navn);
-        kategoriFelt.setWidthFull();
+        Div komponentInfo = new Div();
+        komponentInfo.addClassName("rt-info-banner");
+        komponentInfo.setWidthFull();
+        komponentInfo.setVisible(false);
 
         ComboBox<Alvorlighetsgrad> alvorlighetFelt = new ComboBox<>("Alvorlighetsgrad *");
         alvorlighetFelt.setItems(Alvorlighetsgrad.values());
@@ -505,13 +652,8 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         tittelFelt.setPlaceholder("F.eks. Ustabilt hovedsignal ved sporveksel 14");
         tittelFelt.setWidthFull();
 
-        TextField stedFelt = new TextField("Sted / strekning *");
-        stedFelt.setPlaceholder("F.eks. Skjæring km 142,8 eller Stasjon Øst");
-        stedFelt.setWidthFull();
-        stedFelt.setValueChangeMode(ValueChangeMode.LAZY);
-
-        TextArea beskrivelseFelt = new TextArea("Beskrivelse *");
-        beskrivelseFelt.setPlaceholder("Beskriv observasjon, omfang og eventuelle midlertidige tiltak...");
+        TextArea beskrivelseFelt = new TextArea("Beskrivelse av funn *");
+        beskrivelseFelt.setPlaceholder("Beskriv observasjon på komponenten, omfang og eventuelle strakstiltak...");
         beskrivelseFelt.setWidthFull();
         beskrivelseFelt.setMinHeight("110px");
 
@@ -520,37 +662,34 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         duplikatBanner.setWidthFull();
         duplikatBanner.setVisible(false);
 
-        Runnable kjorDuplikatSjekk = () -> {
-            if (omradeFelt.getValue() == null) {
+        komponentFelt.addValueChangeListener(e -> {
+            Komponent valgt = e.getValue();
+            if (valgt == null) {
+                komponentInfo.setVisible(false);
                 duplikatBanner.setVisible(false);
                 return;
             }
-            String stedVal = stedFelt.getValue() == null ? "" : stedFelt.getValue().trim();
-            if (stedVal.length() < 3 && kategoriFelt.getValue() == null) {
-                duplikatBanner.setVisible(false);
-                return;
-            }
-            Long valgtKatId = kategoriFelt.getValue() == null ? null : kategoriFelt.getValue().id();
+            komponentInfo.setText(valgt.omradeNavn() + " · " + valgt.kategoriNavn()
+                    + " · Fast lokasjon: " + valgt.sted() + " — " + valgt.beskrivelse());
+            komponentInfo.setVisible(true);
+
             List<DuplikatTreff> treff = service.sjekkDuplikater(
-                    security.krevBruker(),
-                    omradeFelt.getValue().id(),
-                    valgtKatId,
-                    stedVal);
+                    security.krevBruker(), valgt.omradeId(), valgt.kategoriId(), valgt.id(), valgt.sted());
             if (treff.isEmpty()) {
                 duplikatBanner.setVisible(false);
                 return;
             }
             duplikatBanner.removeAll();
-            Span overskrift = new Span("Eksisterende åpne avvik i " + omradeFelt.getValue().navn()
-                    + " (" + treff.size() + ") — sjekk for duplikat eller sammenheng:");
+            Span overskrift = new Span("Eksisterende åpne avvik for " + valgt.kode()
+                    + " / " + valgt.omradeNavn() + " (" + treff.size() + ") — sjekk for duplikat:");
             overskrift.getStyle().set("font-weight", "700").set("display", "block").set("margin-bottom", "0.4rem");
             duplikatBanner.add(overskrift);
             for (DuplikatTreff d : treff) {
                 HorizontalLayout rad = new HorizontalLayout();
                 rad.setAlignItems(Alignment.CENTER);
-                String relasjon = (valgtKatId != null && d.kategoriId() == valgtKatId)
-                        ? "[Mulig duplikat] " : "[Relatert sted] ";
-                Span info = new Span(relasjon + "#" + d.id() + " " + d.tittel() + " (" + d.sted() + " — " + d.status().dbVerdi() + ")");
+                String relasjon = Objects.equals(d.komponentId(), valgt.id())
+                        ? "[Eksakt komponenttreff] " : "[Relatert i området] ";
+                Span info = new Span(relasjon + "#" + d.id() + " " + d.tittel() + " (" + d.status().dbVerdi() + ")");
                 info.getStyle().set("font-size", "0.86rem");
                 Button apneEks = new Button("Åpne #" + d.id(), ev -> {
                     dialog.close();
@@ -561,17 +700,10 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
                 duplikatBanner.add(rad);
             }
             duplikatBanner.setVisible(true);
-        };
-
-        omradeFelt.addValueChangeListener(e -> kjorDuplikatSjekk.run());
-        kategoriFelt.addValueChangeListener(e -> kjorDuplikatSjekk.run());
-        stedFelt.addValueChangeListener(e -> kjorDuplikatSjekk.run());
-
-        HorizontalLayout toppRad = new HorizontalLayout(omradeFelt, kategoriFelt, alvorlighetFelt);
-        toppRad.setWidthFull();
+        });
 
         VerticalLayout innhold = new VerticalLayout(
-                toppRad, tittelFelt, stedFelt, duplikatBanner, beskrivelseFelt);
+                komponentFelt, komponentInfo, duplikatBanner, alvorlighetFelt, tittelFelt, beskrivelseFelt);
         innhold.setPadding(false);
         innhold.setSpacing(true);
         dialog.add(innhold);
@@ -579,11 +711,18 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         Button avbryt = new Button("Avbryt", e -> dialog.close());
         Button lagre = new Button("Lagre avvik", e -> {
             try {
+                Komponent valgt = komponentFelt.getValue();
+                if (valgt == null) {
+                    visFeil("Velg komponenten som inspiseres.");
+                    return;
+                }
                 OpprettAvvikKommando cmd = new OpprettAvvikKommando(
-                        omradeFelt.getValue() == null ? null : omradeFelt.getValue().id(),
-                        kategoriFelt.getValue() == null ? null : kategoriFelt.getValue().id(),
+                        valgt.omradeId(),
+                        valgt.kategoriId(),
+                        valgt.id(),
+                        null,
                         tittelFelt.getValue(),
-                        stedFelt.getValue(),
+                        valgt.sted(),
                         beskrivelseFelt.getValue(),
                         alvorlighetFelt.getValue() == null ? null : alvorlighetFelt.getValue().dbVerdi(),
                         null);
@@ -593,7 +732,8 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
                 if (security.krevBruker().rolle() == Rolle.DRIFTSKOORDINATOR) {
                     oppdaterKoordinatorStripe();
                 }
-                visSuksess("Avvik #" + opprettet.avvik().id() + " ble registrert.");
+                visSuksess("Avvik #" + opprettet.avvik().id() + " ble registrert på " + valgt.kode() + ".");
+                apneDetaljDialog(opprettet.avvik().id());
             } catch (DomeneUnntak ex) {
                 visFeil(ex.getMessage());
             }
@@ -605,7 +745,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
 
     private void apneDetaljDialog(long avvikId) {
         Dialog dialog = new Dialog();
-        dialog.setWidth("min(860px, 96vw)");
+        dialog.setWidth("min(900px, 96vw)");
         dialog.setMaxHeight("92vh");
 
         VerticalLayout rot = new VerticalLayout();
@@ -634,15 +774,26 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         AvvikOversikt a = detalj.avvik();
         dialog.setHeaderTitle("Avvik #" + a.id() + " — " + a.tittel());
 
+        HorizontalLayout badges = new HorizontalLayout();
+        badges.setSpacing(true);
+        if (a.komponentKode() != null) {
+            Span kp = new Span(a.komponentKode() + " — " + a.komponentNavn());
+            kp.getStyle()
+                    .set("background", "#142B49")
+                    .set("color", "#FFFFFF")
+                    .set("padding", "0.2rem 0.65rem")
+                    .set("border-radius", "999px")
+                    .set("font-size", "0.8rem")
+                    .set("font-weight", "700");
+            badges.add(kp);
+        }
         Span sevBadge = new Span(a.alvorlighetsgrad().etikettMedSymbol());
         sevBadge.setClassName(SecurityHelper.alvorlighetCssKlasse(a.alvorlighetsgrad()));
         Span statusBadge = new Span("Status: " + a.status().dbVerdi());
         statusBadge.setClassName("rt-badge rt-status-pill");
         Span omradeBadge = new Span(a.omradeNavn() + " • " + a.kategoriNavn());
         omradeBadge.setClassName("rt-badge rt-status-pill");
-
-        HorizontalLayout badges = new HorizontalLayout(sevBadge, statusBadge, omradeBadge);
-        badges.setSpacing(true);
+        badges.add(sevBadge, statusBadge, omradeBadge);
 
         Div faktaBoks = new Div();
         faktaBoks.addClassName("rt-info-banner");
@@ -654,14 +805,31 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
                         + " | Sist oppdatert: " + SecurityHelper.formaterTid(a.oppdatertTid())
                         + (a.lukketTid() != null ? " | Lukket: " + SecurityHelper.formaterTid(a.lukketTid()) : "")))
         );
-        if (a.vedleggRef() != null && !a.vedleggRef().isBlank()) {
-            faktaBoks.add(new Div(new Span("Vedleggsreferanse: " + a.vedleggRef())));
+
+        rot.add(badges, faktaBoks);
+
+        if (a.oppdragsbeskrivelse() != null && !a.oppdragsbeskrivelse().isBlank()) {
+            Div oppdragsBoks = new Div();
+            oppdragsBoks.setWidthFull();
+            oppdragsBoks.getStyle()
+                    .set("background", "#EDF5FF")
+                    .set("border", "1px solid #B7D4F4")
+                    .set("border-left", "4px solid #142B49")
+                    .set("border-radius", "8px")
+                    .set("padding", "0.75rem 0.9rem")
+                    .set("color", "#142B49");
+            Span label = new Span("Beskrevet utbedringsoppdrag: ");
+            label.getStyle().set("font-weight", "700");
+            oppdragsBoks.add(label, new Span(a.oppdragsbeskrivelse()));
+            rot.add(oppdragsBoks);
         }
 
         Paragraph beskr = new Paragraph(a.beskrivelse());
         beskr.getStyle().set("margin", "0.25rem 0").set("white-space", "pre-wrap");
+        rot.add(beskr);
 
-        rot.add(badges, faktaBoks, beskr);
+        // Bilder og dokumenter (END-01)
+        rot.add(lagVedleggSeksjon(dialog, rot, detalj));
 
         boolean kanPrioritere = security.harTilgang(Handling.ENDRE_PRIORITET_OG_TILDEL);
         boolean kanOppdatereStatus = security.harTilgang(Handling.OPPDATER_ARBEIDSSTATUS);
@@ -680,6 +848,114 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         rot.add(lagHistorikkSeksjon(detalj.historikk()));
     }
 
+    private Div lagVedleggSeksjon(Dialog dialog, VerticalLayout rot, AvvikDetalj detalj) {
+        Div kort = new Div();
+        kort.addClassName("rt-card");
+        kort.setWidthFull();
+
+        H3 overskrift = new H3("Bilder og dokumenter (" + detalj.vedlegg().size() + ")");
+        overskrift.getStyle().set("margin", "0 0 0.6rem 0").set("font-size", "1rem");
+        kort.add(overskrift);
+
+        if (detalj.vedlegg().isEmpty()) {
+            Paragraph ingen = new Paragraph("Ingen bilder eller PDF-dokumenter knyttet til dette avviket ennå.");
+            ingen.getStyle().set("color", "#465466").set("font-size", "0.9rem").set("margin", "0 0 0.5rem 0");
+            kort.add(ingen);
+        } else {
+            FlexLayout gridVedlegg = new FlexLayout();
+            gridVedlegg.setFlexWrap(FlexLayout.FlexWrap.WRAP);
+            gridVedlegg.getStyle().set("gap", "0.75rem").set("margin-bottom", "0.75rem");
+
+            for (VedleggInfo v : detalj.vedlegg()) {
+                String url = "/api/avvik/" + detalj.avvik().id() + "/vedlegg/" + v.id();
+                Anchor kortLenke = new Anchor(url, "");
+                kortLenke.setTarget("_blank");
+                kortLenke.getElement().setAttribute("rel", "noopener noreferrer");
+                kortLenke.getStyle()
+                        .set("display", "flex")
+                        .set("flex-direction", "column")
+                        .set("width", "175px")
+                        .set("padding", "0.5rem")
+                        .set("border", "1px solid #D5DCE4")
+                        .set("border-radius", "8px")
+                        .set("background", "#F8FAFC")
+                        .set("text-decoration", "none")
+                        .set("color", "#142B49");
+
+                if (v.erBilde()) {
+                    Image img = new Image(url, v.filnavn());
+                    img.getStyle()
+                            .set("width", "100%")
+                            .set("height", "90px")
+                            .set("object-fit", "cover")
+                            .set("border-radius", "6px")
+                            .set("border", "1px solid #D5DCE4");
+                    kortLenke.add(img);
+                } else {
+                    Div docBox = new Div(new Span("PDF-dokument"));
+                    docBox.getStyle()
+                            .set("height", "90px")
+                            .set("border-radius", "6px")
+                            .set("background", "#142B49")
+                            .set("color", "#FFFFFF")
+                            .set("display", "flex")
+                            .set("align-items", "center")
+                            .set("justify-content", "center")
+                            .set("font-weight", "700")
+                            .set("font-size", "0.9rem");
+                    kortLenke.add(docBox);
+                }
+
+                Span navn = new Span(v.filnavn());
+                navn.getStyle()
+                        .set("font-size", "0.82rem")
+                        .set("font-weight", "600")
+                        .set("margin-top", "0.35rem")
+                        .set("word-break", "break-word");
+                Span meta = new Span(formaterBytes(v.storrelseBytes()) + " · " + v.opplastetAvNavn());
+                meta.getStyle().set("font-size", "0.75rem").set("color", "#465466");
+                kortLenke.add(navn, meta);
+                gridVedlegg.add(kortLenke);
+            }
+            kort.add(gridVedlegg);
+        }
+
+        if (security.harTilgang(Handling.LAST_OPP_VEDLEGG)) {
+            BrukerInfo aktor = security.krevBruker();
+            long avvikId = detalj.avvik().id();
+            AtomicReference<String> sisteFeil = new AtomicReference<>();
+
+            Upload upload = new Upload(UploadHandler.inMemory((metadata, bytes) -> {
+                try {
+                    service.lastOppVedlegg(aktor, avvikId, metadata.fileName(), metadata.contentType(), bytes);
+                    sisteFeil.set(null);
+                } catch (DomeneUnntak ex) {
+                    sisteFeil.set(ex.getMessage());
+                }
+            }));
+            upload.setAcceptedMimeTypes("image/jpeg", "image/png", "image/webp", "application/pdf");
+            upload.setAcceptedFileExtensions(".jpg", ".jpeg", ".png", ".webp", ".pdf");
+            upload.setMaxFileSize(AvvikService.MAKS_VEDLEGG_BYTES);
+            upload.setMaxFiles(1);
+            upload.setUploadButton(new Button("Last opp bilde eller PDF (maks 5 MB)"));
+            upload.setDropLabel(new Span("Slipp JPG, PNG, WebP eller PDF her"));
+            upload.addFileRejectedListener(ev -> visFeil("Fil avvist: " + ev.getErrorMessage()));
+            upload.addAllFinishedListener(ev -> {
+                String feil = sisteFeil.getAndSet(null);
+                if (feil != null) {
+                    visFeil(feil);
+                } else {
+                    oppdaterListe();
+                    byggDetaljInnhold(dialog, rot, avvikId);
+                    visSuksess("Vedlegg ble lastet opp.");
+                }
+            });
+            kort.add(upload);
+        }
+
+        return kort;
+    }
+
     private Div lagOppdateringsSeksjon(
             Dialog dialog,
             VerticalLayout rot,
@@ -692,7 +968,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         kort.addClassName("rt-card");
         kort.setWidthFull();
 
-        H3 overskrift = new H3("Oppfølging, oppdrag og statusendring");
+        H3 overskrift = new H3("Oppfølging, oppdragsbeskrivelse og statusendring");
         overskrift.getStyle().set("margin", "0 0 0.6rem 0").set("font-size", "1rem");
 
         ComboBox<AvvikStatus> statusValg = new ComboBox<>("Neste lovlige status");
@@ -724,6 +1000,14 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         }
         ansvarligValg.setVisible(kanPrioritere);
 
+        TextArea oppdragsbeskrivelseFelt = new TextArea("Oppdragsbeskrivelse (påkrevd ved tildeling til Felttekniker)");
+        oppdragsbeskrivelseFelt.setWidthFull();
+        oppdragsbeskrivelseFelt.setPlaceholder("Beskriv tydelig hva felttekniker skal utføre, måle og dokumentere på komponenten...");
+        if (a.oppdragsbeskrivelse() != null) {
+            oppdragsbeskrivelseFelt.setValue(a.oppdragsbeskrivelse());
+        }
+        oppdragsbeskrivelseFelt.setVisible(kanPrioritere);
+
         TextField kommentarFelt = new TextField("Kommentar til endringslogg (valgfritt)");
         kommentarFelt.setWidthFull();
         kommentarFelt.setPlaceholder("F.eks. Tildelt etter befaring eller verifisert i felt");
@@ -744,8 +1028,16 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
                         fjernAnsv = Boolean.TRUE;
                     }
                 }
+                String nyOppdrag = null;
+                if (kanPrioritere) {
+                    String gammel = a.oppdragsbeskrivelse() == null ? "" : a.oppdragsbeskrivelse().trim();
+                    String inn = oppdragsbeskrivelseFelt.getValue() == null ? "" : oppdragsbeskrivelseFelt.getValue().trim();
+                    if (!gammel.equals(inn)) {
+                        nyOppdrag = inn;
+                    }
+                }
                 service.oppdaterAvvik(security.krevBruker(), a.id(),
-                        new OppdaterAvvikKommando(nyStatus, nyAlvor, nyAnsvId, fjernAnsv, kommentarFelt.getValue()));
+                        new OppdaterAvvikKommando(nyStatus, nyAlvor, nyAnsvId, fjernAnsv, nyOppdrag, kommentarFelt.getValue()));
                 oppdaterListe();
                 if (security.krevBruker().rolle() == Rolle.DRIFTSKOORDINATOR) {
                     oppdaterKoordinatorStripe();
@@ -768,7 +1060,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
             knapper.add(arkiverBtn);
         }
 
-        kort.add(overskrift, feltRad, kommentarFelt, knapper);
+        kort.add(overskrift, feltRad, oppdragsbeskrivelseFelt, kommentarFelt, knapper);
         return kort;
     }
 
@@ -893,6 +1185,16 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         detaljer.setWidthFull();
         kort.add(detaljer);
         return kort;
+    }
+
+    private static String formaterBytes(int bytes) {
+        if (bytes < 1024) {
+            return bytes + " B";
+        }
+        if (bytes < 1024 * 1024) {
+            return String.format(java.util.Locale.forLanguageTag("nb-NO"), "%.1f KB", bytes / 1024.0);
+        }
+        return String.format(java.util.Locale.forLanguageTag("nb-NO"), "%.1f MB", bytes / (1024.0 * 1024.0));
     }
 
     private static Vurderingstype standardVurderingForRolle(Rolle rolle) {

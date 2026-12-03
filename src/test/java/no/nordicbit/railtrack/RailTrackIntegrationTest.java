@@ -9,12 +9,15 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -26,6 +29,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -253,11 +257,18 @@ class RailTrackIntegrationTest {
                         .content("{\"status\":\"Lukket\"}"))
                 .andExpect(status().isBadRequest());
 
-        // 2. Koordinator prioriterer til Høy og tildeler Felttekniker (auto Registrert -> Tildelt)
+        // 2. Koordinator prioriterer til Høy og tildeler Felttekniker med påkrevd oppdragsbeskrivelse (FR-4, END-03)
         mvc.perform(patch("/api/avvik/" + id)
                         .session(koordinator)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"alvorlighetsgrad\":\"Høy\",\"ansvarligId\":1,\"kommentar\":\"Prioritert etter regn\"}"))
+                        .content("""
+                                {
+                                  "alvorlighetsgrad":"Høy",
+                                  "ansvarligId":1,
+                                  "oppdragsbeskrivelse":"Spyl og rens tett stikkrenne ved km 301 og dokumenter med foto.",
+                                  "kommentar":"Prioritert etter regn"
+                                }
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.avvik.status").value("TILDELT"))
                 .andExpect(jsonPath("$.avvik.alvorlighetsgrad").value("HOY"));
@@ -486,11 +497,17 @@ class RailTrackIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
 
-        // Så snart koordinator tildeler oppdraget til Henrik (bruker_id = 1), vises det i Henriks «Mine oppdrag»
+        // Så snart koordinator tildeler oppdraget (med oppdragsbeskrivelse, END-03) til Henrik (bruker_id = 1), vises det i «Mine oppdrag»
         mvc.perform(patch("/api/avvik/" + id)
                         .session(koordinator)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"ansvarligId\":1,\"kommentar\":\"Tildelt felttekniker\"}"))
+                        .content("""
+                                {
+                                  "ansvarligId":1,
+                                  "oppdragsbeskrivelse":"Kontroller signalskap ved Kontorstasjon km 12 og dokumenter måling.",
+                                  "kommentar":"Tildelt felttekniker"
+                                }
+                                """))
                 .andExpect(status().isOk());
 
         mvc.perform(get("/api/avvik").param("sok", "Kontorstasjon km 12").session(tekniker))
@@ -516,5 +533,206 @@ class RailTrackIntegrationTest {
                 .andExpect(jsonPath("$.periodeSammenligning.innmeldteFjor30d").isNumber())
                 .andExpect(jsonPath("$.ikkeTildelteAapne").isNumber())
                 .andExpect(jsonPath("$.tilKontroll").isNumber());
+    }
+
+    @Test
+    void tc14_end01_bilderOgDokumenterOpplastingNedlastingOgSikkerhet() throws Exception {
+        MockHttpSession tekniker = loggInnSom("felttekniker@railtrack.example");
+        MockHttpSession ledelse = loggInnSom("ledelse@railtrack.example");
+
+        // 1. Demovedlegg (PNG + PDF) finnes på avvik #2 og kan lastes ned med trygge sikkerhetsheadere
+        mvc.perform(get("/api/avvik/2").session(tekniker))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vedlegg", hasSize(greaterThanOrEqualTo(2))));
+
+        mvc.perform(get("/api/avvik/2/vedlegg/1").session(tekniker))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(content().contentType("image/png"));
+
+        // 2. Uautentisert nedlasting av vedlegg må avvises med 401
+        mvc.perform(get("/api/avvik/2/vedlegg/1"))
+                .andExpect(status().isUnauthorized());
+
+        // 3. Gyldig PNG-opplasting fra felttekniker -> 201 Created + logget i historikk
+        byte[] gyldigPng = Base64.getDecoder().decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAHgAAABICAIAAACyfKYoAAAArklEQVR4nO3QQQ2DUBQAwSeiLlBSE+isJM6ce8DFp10mWQGbmdf21oLm9oOHBBp0K9CgW4EG3Qo06FagQbcCDboVaNCt5ji/WhBo0K1Ag24FGnQr0KBbgf4H6Nk/Tws06FagQbcCDboVaNCtQINuBRp0K9CgW4EG3Qo06FagQbe6B1qgfy7QoFuBBt0KNOhWoEG3Ag26FWjQrUCDbgUadCvQoFuBBt0KNOhWoBd1AfNF0J+AT6kZAAAAAElFTkSuQmCC");
+        MockMultipartFile pngFil = new MockMultipartFile("fil", "../feltfoto-spv14.png", "image/png", gyldigPng);
+        mvc.perform(multipart("/api/avvik/2/vedlegg").file(pngFil).session(tekniker))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.filnavn").value("feltfoto-spv14.png"))
+                .andExpect(jsonPath("$.innholdstype").value("image/png"));
+
+        // 4. Gyldig PDF-dokument -> 201 Created
+        byte[] gyldigPdf = "%PDF-1.4\n1 0 obj <<>> endobj\n%%EOF\n".getBytes(StandardCharsets.UTF_8);
+        MockMultipartFile pdfFil = new MockMultipartFile("fil", "maaleskjema.pdf", "application/pdf", gyldigPdf);
+        mvc.perform(multipart("/api/avvik/2/vedlegg").file(pdfFil).session(tekniker))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.innholdstype").value("application/pdf"));
+
+        // 5. Ulovlig MIME-type (HTML/XSS) -> 400 Bad Request
+        MockMultipartFile htmlFil = new MockMultipartFile("fil", "ond.html", "text/html",
+                "<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/api/avvik/2/vedlegg").file(htmlFil).session(tekniker))
+                .andExpect(status().isBadRequest());
+
+        // 6. Forfalsket PNG (feil magic bytes) -> 400 Bad Request
+        MockMultipartFile falskPng = new MockMultipartFile("fil", "falsk.png", "image/png",
+                "ikke-en-ekte-png".getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/api/avvik/2/vedlegg").file(falskPng).session(tekniker))
+                .andExpect(status().isBadRequest());
+
+        // 7. Skrivebeskyttet ledelse får 403 ved forsøk på opplasting
+        mvc.perform(multipart("/api/avvik/2/vedlegg").file(pngFil).session(ledelse))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void tc15_end02_komponentregisterArverOmradeKategoriStedOgEksaktDuplikat() throws Exception {
+        MockHttpSession tekniker = loggInnSom("felttekniker@railtrack.example");
+
+        // 1. Metadata inneholder 15 beskrevne komponenter på tvers av Område 1-3
+        mvc.perform(get("/api/metadata").session(tekniker))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.komponenter", hasSize(15)));
+
+        // 2. Alle eksisterende migrerte/seedede avvik fra V1-V7 er koblet til en beskrevet komponent
+        long utenKomponent = jdbc.sql("SELECT COUNT(*) FROM avvik WHERE avvik_id <= 58 AND komponent_id IS NULL")
+                .query(Long.class).single();
+        assertThat(utenKomponent).isZero();
+
+        // 3. Opprettelse med KUN komponentId (uten område/kategori/sted i payload) arver disse fra komponenten
+        long spv104Id = jdbc.sql("SELECT komponent_id FROM komponenter WHERE kode = 'SPV-104'")
+                .query(Long.class).single();
+
+        mvc.perform(post("/api/avvik")
+                        .session(tekniker)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "komponentId": %d,
+                                  "tittel": "Slark i tungespiss på SPV-104",
+                                  "beskrivelse": "Avdekket 2 mm slark ved visuell inspeksjon av sporveksel 14.",
+                                  "alvorlighetsgrad": "Høy"
+                                }
+                                """.formatted(spv104Id)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.avvik.komponentKode").value("SPV-104"))
+                .andExpect(jsonPath("$.avvik.omradeNavn").value("Område 1"))
+                .andExpect(jsonPath("$.avvik.kategoriNavn").value("Spor"))
+                .andExpect(jsonPath("$.avvik.sted").value("Stasjon Øst — sporveksel 14"));
+
+        // 4. Duplikatsjekk på eksakt komponentId returnerer treff på SPV-104 øverst
+        mvc.perform(get("/api/avvik/duplikater")
+                        .param("komponentId", String.valueOf(spv104Id))
+                        .session(tekniker))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].komponentKode").value("SPV-104"));
+    }
+
+    @Test
+    void tc16_end03_beskrevneInspeksjonsoppdragOgPaakrevdOppdragsbeskrivelse() throws Exception {
+        MockHttpSession koordinator = loggInnSom("koordinator@railtrack.example");
+        MockHttpSession tekniker = loggInnSom("felttekniker@railtrack.example");
+
+        long kl309Id = jdbc.sql("SELECT komponent_id FROM komponenter WHERE kode = 'KL-309'")
+                .query(Long.class).single();
+
+        // 1. Koordinator kan IKKE opprette ubeskrevet inspeksjonsoppdrag -> 400
+        mvc.perform(post("/api/inspeksjonsoppdrag")
+                        .session(koordinator)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "komponentId": %d,
+                                  "tildeltTilId": 1,
+                                  "tittel": "Ubeskrevet oppdrag",
+                                  "beskrivelse": "  "
+                                }
+                                """.formatted(kl309Id)))
+                .andExpect(status().isBadRequest());
+
+        // 2. Felttekniker kan IKKE opprette inspeksjonsoppdrag -> 403
+        mvc.perform(post("/api/inspeksjonsoppdrag")
+                        .session(tekniker)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "komponentId": %d,
+                                  "tildeltTilId": 1,
+                                  "tittel": "Ikke tillatt",
+                                  "beskrivelse": "Felttekniker kan ikke opprette egne inspeksjonsoppdrag."
+                                }
+                                """.formatted(kl309Id)))
+                .andExpect(status().isForbidden());
+
+        // 3. Koordinator oppretter beskrevet inspeksjonsoppdrag -> 201 Created
+        String oppdragJson = mvc.perform(post("/api/inspeksjonsoppdrag")
+                        .session(koordinator)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "komponentId": %d,
+                                  "tildeltTilId": 1,
+                                  "tittel": "Kontroll av isolatorer på KL-309",
+                                  "beskrivelse": "Inspiser samtlige isolatorer og strammefester på KL-309 og meld avvik ved sprekkdannelse.",
+                                  "planlagtDato": "2026-12-03"
+                                }
+                                """.formatted(kl309Id)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.komponentKode").value("KL-309"))
+                .andExpect(jsonPath("$.status").value("PLANLAGT"))
+                .andReturn().getResponse().getContentAsString();
+        Matcher mOpp = Pattern.compile("\"id\"\\s*:\\s*(\\d+)").matcher(oppdragJson);
+        assertThat(mOpp.find()).isTrue();
+        long oppdragId = Long.parseLong(mOpp.group(1));
+
+        // 4. Felttekniker melder avvik direkte fra inspeksjonsoppdraget (arver komponent automatisk)
+        String avvikFraInsp = mvc.perform(post("/api/avvik")
+                        .session(tekniker)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "inspeksjonsoppdragId": %d,
+                                  "tittel": "Sprekk i porselensisolator på KL-309",
+                                  "beskrivelse": "Observert synlig sprekk på øvre isolator under planlagt inspeksjon.",
+                                  "alvorlighetsgrad": "Høy"
+                                }
+                                """.formatted(oppdragId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.avvik.komponentKode").value("KL-309"))
+                .andExpect(jsonPath("$.avvik.inspeksjonsoppdragId").value(oppdragId))
+                .andReturn().getResponse().getContentAsString();
+        long avvikId = ekstraherAvvikId(avvikFraInsp);
+
+        // 5. Koordinator kan IKKE tildele dette avviket til Felttekniker uten oppdragsbeskrivelse -> 400
+        mvc.perform(patch("/api/avvik/" + avvikId)
+                        .session(koordinator)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ansvarligId\":1}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.feil", containsString("oppdragsbeskrivelse")));
+
+        // 6. Med tydelig oppdragsbeskrivelse lykkes tildeling -> 200 OK + logget i historikk
+        mvc.perform(patch("/api/avvik/" + avvikId)
+                        .session(koordinator)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "ansvarligId": 1,
+                                  "oppdragsbeskrivelse": "Skift øvre porselensisolator på KL-309 etter spenningsutkobling og dokumenter med bilde."
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avvik.status").value("TILDELT"))
+                .andExpect(jsonPath("$.avvik.oppdragsbeskrivelse", containsString("porselensisolator")));
+
+        // 7. Felttekniker kan fullføre inspeksjonsoppdraget
+        mvc.perform(patch("/api/inspeksjonsoppdrag/" + oppdragId)
+                        .session(tekniker)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"Fullført\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FULLFORT"));
     }
 }

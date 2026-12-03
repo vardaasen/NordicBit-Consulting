@@ -1,4 +1,4 @@
-const CACHE_NAME = 'railtrack-felt-v3';
+const CACHE_NAME = 'railtrack-felt-v4';
 const SHELL_ASSETS = [
   '/felt/',
   '/felt/index.html',
@@ -26,7 +26,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  // Aldri mellomlagre API-kall eller muterende forespørsler
+  // Aldri mellomlagre API-kall, vedlegg eller muterende forespørsler
   if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
     return;
   }

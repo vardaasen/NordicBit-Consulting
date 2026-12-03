@@ -15,7 +15,7 @@
       <img src="/felt/icon.svg" alt="" class="brand-icon" width="28" height="28">
       <div>
         <div class="brand-title">RailTrack Felt</div>
-        <div class="brand-sub">Bane NOR • Område 1–3 (fiktiv drift)</div>
+        <div class="brand-sub">Bane NOR • Beskrevne oppdrag &amp; komponenter</div>
       </div>
     </div>
     <div id="userControls" class="topbar-user hidden">
@@ -30,7 +30,7 @@
     <!-- Innlogging -->
     <section id="loginSection" class="card">
       <h1>Logg inn i RailTrack Felt</h1>
-      <p class="muted">Mobil arbeidsflate koblet til samme REST API og database som webflaten.</p>
+      <p class="muted">Mobil arbeidsflate koblet til samme REST API og relasjonsdatabase som webflaten.</p>
 
       <form id="loginForm" class="stack">
         <label class="field">
@@ -63,28 +63,50 @@
     <!-- Innlogget app -->
     <section id="appSection" class="hidden">
       <nav class="tabbar" aria-label="Hovednavigasjon">
-        <button id="tabNy" type="button" class="tab-btn active">+ Registrer avvik</button>
-        <button id="tabListe" type="button" class="tab-btn">Mine oppdrag</button>
-        <a href="/web/" class="tab-link">Web (/web/)</a>
+        <button id="tabOppdrag" type="button" class="tab-btn active">Mine oppdrag</button>
+        <button id="tabKomponent" type="button" class="tab-btn">Komponenter &amp; meld</button>
+        <a href="/web/" class="tab-link">Web</a>
       </nav>
 
-      <!-- Fane 1: Registrer nytt avvik -->
-      <section id="nySection" class="card">
-        <h2>Registrer teknisk avvik</h2>
+      <!-- Fane 1 (Standard): Mine beskrevne oppdrag (Inspeksjonsoppdrag + Utbedringsoppdrag) -->
+      <section id="oppdragSection" class="stack">
+        <div class="card stack-sm">
+          <div class="row-between">
+            <h2 id="listeOverskrift">Mine beskrevne oppdrag</h2>
+            <button id="refreshBtn" type="button" class="btn-secondary">Oppdater</button>
+          </div>
+          <p id="listeUndertekst" class="muted" style="margin:0;"></p>
+          <div id="filterOmrader" class="chip-group"></div>
+          <input id="sokInput" type="search" placeholder="Søk på komponentkode, sted eller tittel...">
+        </div>
+
+        <div id="inspeksjonListe" class="stack-sm"></div>
+        <div id="avvikListe" class="stack-sm"></div>
+      </section>
+
+      <!-- Fane 2: Komponentregister & meld avvik på inspisert komponent -->
+      <section id="komponentSection" class="card hidden stack">
+        <h2>Meld avvik på beskrevet komponent</h2>
         <p id="kanIkkeRegistrere" class="alert-info hidden">
-          Rollen din har lesetilgang. Bruk fanen «Åpne avvik» eller ledelsesoversikten på web.
+          Rollen din har lesetilgang. Bruk fanen «Aktive avvik» eller ledelsesoversikten på web.
         </p>
+
+        <div id="oppdragKontekstBanner" class="oppdrag-callout hidden"></div>
 
         <form id="opprettForm" class="stack">
           <div class="field">
-            <span>Velg område *</span>
-            <div id="omradeKnapper" class="chip-group" role="radiogroup" aria-label="Område"></div>
+            <span>Filtrer komponenter etter område</span>
+            <div id="kompOmradeKnapper" class="chip-group" role="radiogroup" aria-label="Filtrer område"></div>
           </div>
 
           <label class="field">
-            <span>Kategori *</span>
-            <select id="nyKategori" required></select>
+            <span>Komponent som inspiseres *</span>
+            <select id="nyKomponent" required></select>
           </label>
+
+          <div id="komponentInfoBoks" class="info-banner hidden"></div>
+
+          <div id="duplikatBoks" class="dup-warning hidden" role="alert"></div>
 
           <div class="field">
             <span>Alvorlighetsgrad *</span>
@@ -92,52 +114,44 @@
           </div>
 
           <label class="field">
-            <span>Kort tittel *</span>
+            <span>Kort tittel på avviket *</span>
             <input id="nyTittel" type="text" minlength="3" maxlength="140" required
-                   placeholder="F.eks. Løse masser i grøft ved km 142">
+                   placeholder="F.eks. Slitasje på tungespiss oppdaget ved kontroll">
           </label>
 
           <label class="field">
-            <span>Sted / strekning *</span>
-            <input id="nySted" type="text" list="kjenteSteder" minlength="2" maxlength="140" required
-                   placeholder="Velg kjent sted i området eller skriv nytt (f.eks. km 142,8)">
-            <datalist id="kjenteSteder"></datalist>
-            <small class="muted" style="margin:0;font-weight:400;">
-              Forslag hentes fra tidligere registreringer i valgt område for å fange opp duplikater og sammenhenger.
-            </small>
-          </label>
-
-          <div id="duplikatBoks" class="dup-warning hidden" role="alert"></div>
-
-          <label class="field">
-            <span>Beskrivelse *</span>
+            <span>Observasjon og funn *</span>
             <textarea id="nyBeskrivelse" rows="4" minlength="5" maxlength="4000" required
-                      placeholder="Beskriv feilen, observasjoner og eventuelle midlertidige tiltak..."></textarea>
+                      placeholder="Beskriv funnet på komponenten, målinger og eventuelle strakstiltak..."></textarea>
+          </label>
+
+          <label class="field">
+            <span>Bilde eller dokument (valgfritt — JPG, PNG, WebP eller PDF, maks 5 MB)</span>
+            <input id="nyVedleggFil" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
           </label>
 
           <div id="opprettError" class="alert-error hidden" role="alert"></div>
-          <button id="opprettSubmit" type="submit" class="btn-primary btn-block">Send inn avvik</button>
+          <button id="opprettSubmit" type="submit" class="btn-primary btn-block">Send inn avvik på komponenten</button>
         </form>
-      </section>
-
-      <!-- Fane 2: Mine oppdrag / avvik -->
-      <section id="listeSection" class="hidden stack">
-        <div class="card stack-sm">
-          <div class="row-between">
-            <h2 id="listeOverskrift">Mine oppdrag og innmeldinger</h2>
-            <button id="refreshBtn" type="button" class="btn-secondary">Oppdater</button>
-          </div>
-          <p id="listeUndertekst" class="muted" style="margin:0;"></p>
-          <div id="filterOmrader" class="chip-group"></div>
-          <input id="sokInput" type="search" placeholder="Søk på tittel, sted eller beskrivelse...">
-        </div>
-        <div id="avvikListe" class="stack-sm"></div>
       </section>
 
       <!-- Detaljvisning for ett avvik -->
       <section id="detaljSection" class="hidden stack">
-        <button id="tilbakeBtn" type="button" class="btn-secondary">← Tilbake til listen</button>
+        <button id="tilbakeBtn" type="button" class="btn-secondary">← Tilbake til oppdrag</button>
         <div id="detaljKort" class="card stack-sm"></div>
+
+        <!-- Bilder og dokumenter (END-01) -->
+        <div id="vedleggKort" class="card stack-sm">
+          <h3>Bilder og dokumenter</h3>
+          <div id="vedleggListe" class="vedlegg-grid"></div>
+          <form id="vedleggForm" class="stack-sm hidden">
+            <label class="field">
+              <span>Last opp nytt bilde eller PDF-dokument (maks 5 MB)</span>
+              <input id="detaljVedleggFil" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+            </label>
+            <button type="submit" class="btn-secondary">Last opp vedlegg</button>
+          </form>
+        </div>
 
         <div id="statusKort" class="card stack-sm hidden">
           <h3>Oppdater status</h3>
@@ -148,7 +162,7 @@
             </label>
             <label class="field">
               <span>Kommentar (valgfritt)</span>
-              <input id="statusKommentar" type="text" placeholder="F.eks. Tiltak utført og klar for kontroll">
+              <input id="statusKommentar" type="text" placeholder="F.eks. Tiltak utført og dokumentert med foto">
             </label>
             <button type="submit" class="btn-primary">Lagre statusendring</button>
           </form>
@@ -176,8 +190,10 @@
         </div>
 
         <div class="card stack-sm">
-          <h3>Sporbar historikk</h3>
-          <div id="historikkListe" class="stack-xs"></div>
+          <details>
+            <summary class="summary-title">Sporbar endringshistorikk</summary>
+            <div id="historikkListe" class="stack-xs mt-sm"></div>
+          </details>
         </div>
       </section>
     </section>

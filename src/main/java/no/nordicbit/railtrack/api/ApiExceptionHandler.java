@@ -9,6 +9,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.Map;
 
@@ -27,6 +28,12 @@ public class ApiExceptionHandler {
     public ResponseEntity<Map<String, String>> handleUgyldigForesporsel() {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("feil", "Ugyldig eller mangelfull forespørsel."));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, String>> handleForStorFil() {
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+                .body(Map.of("feil", "Filen er for stor. Maksimal tillatt filstørrelse er 5 MB."));
     }
 
     @ExceptionHandler(TilgangNektetException.class)

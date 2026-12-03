@@ -2,8 +2,8 @@
 
 **Konsulentselskap:** NordicBit Consulting  
 **Oppdragsgiver:** Bane NOR *(fiktiv driftsavdeling)*  
-**Versjon:** v1.0 (MVP klar for oppfølgingsmøte onsdag 2. desember 2026)  
-**Grunnlag:** [`docs/02-kravspesifikasjon.md`](./02-kravspesifikasjon.md), [`docs/03-systemdokumentasjon.md`](./03-systemdokumentasjon.md) og `ADR-004` / `ADR-005`
+**Versjon:** v1.2 (oppdatert etter oppfølgingsmøte 2 med endringsbestillingene `END-01`, `END-02`, `END-03`)  
+**Grunnlag:** [`docs/02-kravspesifikasjon.md`](./02-kravspesifikasjon.md) (v1.2), [`docs/03-systemdokumentasjon.md`](./03-systemdokumentasjon.md) (v1.2), [`docs/05-oppfolgingsmote.md`](./05-oppfolgingsmote.md), `ADR-004`–`ADR-007`
 
 ---
 
@@ -12,189 +12,93 @@
 Webapplikasjonen (`/web/*`, Vaadin 25) og den frittstående mobilapplikasjonen (`/felt/`, PWA) bruker samme backend og **felles Spring Security-sesjon** (`JSESSIONID`, `HttpOnly`, `SameSite=Lax`) mot PostgreSQL 17.
 
 - **Base-URL (lokalt):** `http://localhost:8080/api`
-- **Format:** `application/json; charset=UTF-8`
-- **Autentisering (`NFR-1`):** Alle endepunkter under `/api/**` unntatt `POST /api/login` og `POST /api/logout` krever gyldig innlogget sesjon. Ved innlogging via `POST /api/login` roteres sesjons-ID (`changeSessionId()`) for å hindre session fixation. Uautentiserte kall får alltid `401 Unauthorized` med JSON-svar (aldri HTML-videresending).
+- **Format:** `application/json; charset=UTF-8` *(samt `multipart/form-data` for filopplasting og binær strøm for vedleggsnedlasting)*
+- **Autentisering (`NFR-1`):** Alle endepunkter under `/api/**` unntatt `POST /api/login` og `POST /api/logout` krever gyldig innlogget sesjon. Ved innlogging roteres sesjons-ID (`changeSessionId()`). Uautentiserte kall gir alltid `401 Unauthorized` med JSON-svar.
 - **Tilgangsstyring (RBAC, `NFR-1`):** Håndheves sentralt på tjeneren i [`TilgangsKontroll.java`](../src/main/java/no/nordicbit/railtrack/security/TilgangsKontroll.java) og [`AvvikService.java`](../src/main/java/no/nordicbit/railtrack/service/AvvikService.java). Uautoriserte kall får alltid `403 Forbidden`.
-- **CSRF-vurdering:** Vaadin-kjeden (`/web/**`) beholder full innebygd CSRF-beskyttelse. For `/api/**` er Spring Security CSRF-filteret deaktivert i MVP v1.0 for å støtte direkte JSON-kall fra både Mobil-PWA og API-verktøy (`curl`), mens risikoen dempes av `SameSite=Lax` på sesjons-cookie og krav til JSON-body (`Content-Type: application/json`). For produksjonssetting over internett anbefales `CookieCsrfTokenRepository` med `X-XSRF-TOKEN` eller bearer-tokens.
-- **Feilformat (`NFR-2`):** All validerings-, tilgangs- og ressursfeil returnerer rent JSON-objekt `{"feil": "<tydelig norsk forklaring>"}` uten stacktrace eller interne unntaksnavn.
-- **Kodeverksformat i JSON:** Forespørsler (`POST`/`PATCH`/spørringsparametre) aksepterer både visningsverdier (`"Kritisk"`, `"Under utbedring"`) og enum-nøkler (`"KRITISK"`, `"UNDER_UTBEDRING"`). JSON-svar for avvik og vurderinger serialiserer stabile enum-nøkler (`"KRITISK"`, `"REGISTRERT"`, `"FELTTEKNIKER"`, `"GEOLOGISK_RISIKO"`), mens `/api/metadata` også leverer norske visningsetiketter.
+- **CSRF-vurdering:** Vaadin-kjeden (`/web/**`) beholder full innebygd CSRF-beskyttelse. For `/api/**` dempes risikoen av `SameSite=Lax`-cookie i v1.2; for internettproduksjon anbefales `CookieCsrfTokenRepository` eller bearer-tokens (videreutvikling etter uke 49).
+- **Feilformat (`NFR-2`):** Alle validerings-, tilgangs- og ressursfeil returnerer rent JSON-objekt `{"feil": "<tydelig norsk forklaring>"}` uten stacktrace.
 
 ---
 
-## 2. Oversikt over endepunkter
+## 2. Oversikt over endepunkter (v1.2)
 
 | Metode | Endepunkt | Kravsporing | Roller med tilgang | Beskrivelse |
 | :--- | :--- | :--- | :--- | :--- |
 | `POST` | `/api/login` | `NFR-1` | Offentlig | Autentiserer bruker (BCrypt), roterer sesjons-ID og setter `HttpOnly`-cookie |
 | `POST` | `/api/logout` | `NFR-1` | Alle | Invaliderer aktiv sesjon (`204 No Content`) |
 | `GET` | `/api/me` | `NFR-1` | Alle innloggede | Returnerer innlogget brukerinfo (uten passord-hash) |
-| `GET` | `/api/metadata` | `FR-1`, `FR-2` | Alle innloggede | Henter Område 1–3, kategorier, aktive brukere og gyldige kodeverk |
-| `GET` | `/api/avvik` | `FR-2` | Alle innloggede | Henter aktive avvik med filtrering, søk og sortering (`alvorlighet`/`nyeste`/`eldste`) |
-| `GET` | `/api/avvik/duplikater` | `FR-3` | Alle innloggede | Sjekker om det allerede finnes åpne avvik i samme område/kategori/sted |
-| `GET` | `/api/avvik/{id}` | `FR-2`, `FR-5`, `FR-7` | Alle innloggede | Henter fullstendig avviksdetalj inkludert faglige vurderinger og historikk |
-| `POST` | `/api/avvik` | `FR-1`, `FR-7`, `FR-9` | Alle unntatt `LEDELSE` | Oppretter nytt avvik med status `Registrert` og logger initial historikk |
-| `PATCH` | `/api/avvik/{id}` | `FR-4`, `FR-6`, `FR-7` | Rolleavhengig (se seksjon 3) | Oppdaterer status, alvorlighetsgrad og/eller ansvarlig med historikklogging |
-| `DELETE` | `/api/avvik/{id}` | `FR-10`, `FR-7` | `DRIFTSKOORDINATOR` | Myk arkivering (`arkivert = TRUE`); skjuler avviket men bevarer uforanderlig historikk (`204`) |
-| `POST` | `/api/avvik/{id}/vurderinger` | `FR-5` | Alle unntatt `LEDELSE` | Legger til tverrfaglig vurdering eller utført tiltak på eksisterende avvik (`201`) |
-| `GET` | `/api/avvik/{id}/historikk` | `FR-7` | Alle innloggede | Henter kronologisk, uforanderlig endringshistorikk for avviket |
-| `GET` | `/api/statistikk` | `FR-8` | `LEDELSE`, `DRIFTSKOORDINATOR`, `KVALITETSINGENIOR` | Aggregerte nøkkeltall per område, status og kategori (SQL `GROUP BY`/`FILTER`) |
+| `GET` | `/api/metadata` | `FR-1`, `END-02` | Alle innloggede | Henter Område 1–3, kategorier, **15 beskrevne komponenter**, brukere og kodeverk |
+| `GET` | `/api/avvik` | `FR-2`, `FR-9` | Alle innloggede | Henter aktive avvik med søk (inkl. komponentkode), filter og sortering; dataminimert for `FELTTEKNIKER` |
+| `GET` | `/api/avvik/duplikater` | `FR-3`, `END-02` | Alle innloggede | Eksakt duplikatkontroll på `komponentId` samt relaterte åpne avvik i samme område/sted |
+| `GET` | `/api/avvik/{id}` | `FR-2`, `FR-5`, `FR-7`, `FR-11` | Alle innloggede | Henter komplett avviksdetalj inkl. komponentinfo, oppdragsbeskrivelse, **vedlegg**, vurderinger og historikk |
+| `POST` | `/api/avvik` | `FR-1`, `END-02`, `END-03` | Alle unntatt `LEDELSE` | Oppretter avvik på en komponent (og valgfritt `inspeksjonsoppdragId`); arver område/kategori/sted fra komponenten |
+| `PATCH` | `/api/avvik/{id}` | `FR-4`, `FR-6`, `END-03` | Rolleavhengig | Oppdaterer status, alvorlighet, ansvarlig og `oppdragsbeskrivelse` (påkrevd ved tildeling til `FELTTEKNIKER`) |
+| `DELETE` | `/api/avvik/{id}` | `FR-10`, `FR-7` | `DRIFTSKOORDINATOR` | Myk arkivering (`arkivert = TRUE`); bevarer uforanderlig historikk (`204`) |
+| `POST` | `/api/avvik/{id}/vurderinger` | `FR-5` | Alle unntatt `LEDELSE` | Legger til tverrfaglig vurdering eller utført arbeid på samme avvik (`201`) |
+| `POST` | `/api/avvik/{id}/vedlegg` | `FR-11`, `END-01` | Alle unntatt `LEDELSE` | Laster opp bilde (`image/jpeg`, `image/png`, `image/webp`) eller PDF (`application/pdf`, maks 5 MB) som `multipart/form-data` (`201`) |
+| `GET` | `/api/avvik/{id}/vedlegg/{vedleggId}` | `FR-11`, `END-01`, `NFR-1` | Alle innloggede | Autentisert visning/nedlasting av vedlegg med `X-Content-Type-Options: nosniff` |
+| `GET` | `/api/avvik/{id}/historikk` | `FR-7` | Alle innloggede | Henter kronologisk, uforanderlig endringshistorikk |
+| `GET` | `/api/inspeksjonsoppdrag` | `FR-13`, `END-03` | Alle innloggede | Henter beskrevne inspeksjonsoppdrag (kun egne for `FELTTEKNIKER`; alle for øvrige) |
+| `POST` | `/api/inspeksjonsoppdrag` | `FR-13`, `END-03` | `DRIFTSKOORDINATOR`, `FELTINGENIOR` | Oppretter nytt beskrevet inspeksjonsoppdrag på en komponent (`201`) |
+| `PATCH` | `/api/inspeksjonsoppdrag/{id}` | `FR-13`, `END-03` | Alle unntatt `LEDELSE` | Oppdaterer status (`Planlagt` / `Pågår` / `Fullført`) på inspeksjonsoppdrag |
+| `GET` | `/api/statistikk` | `FR-8` | `LEDELSE`, `DRIFTSKOORDINATOR`, `KVALITETSINGENIOR` | Aggregerte nøkkeltall, 12-mnd sesong × kategori (`60` rader) og periode-sammenligning |
 
 ---
 
-## 3. Detaljerte kontrakter og eksempler
+## 3. Nye og utvidede kontrakter i v1.2 (`END-01`–`END-03`)
 
-### 3.1 Autentisering (`POST /api/login`, `GET /api/me`, `POST /api/logout`)
+### 3.1 Komponentbasert registrering (`POST /api/avvik`, `END-02` & `END-03`)
 
-**Forespørsel (`POST /api/login`):**
+**Forespørsel fra inspeksjonsoppdrag eller komponentregister:**
 ```json
 {
-  "epost": "felttekniker@railtrack.example",
-  "passord": "railtrack2026"
+  "komponentId": 1,
+  "inspeksjonsoppdragId": 1,
+  "tittel": "Slark i tungespiss på SPV-104",
+  "beskrivelse": "Avdekket 2 mm slark ved kvartalskontroll av sporveksel 14.",
+  "alvorlighetsgrad": "Høy"
 }
 ```
+- Når `komponentId` eller `inspeksjonsoppdragId` oppgis, utleder `AvvikService` automatisk `omradeId`, `kategoriId` og `sted` fra `komponenter`-tabellen.
+- Dersom avviket meldes fra et inspeksjonsoppdrag med status `Planlagt`, flyttes oppdraget automatisk til `Pågår`.
 
-**Svar (`200 OK`):**
-```json
-{
-  "id": 1,
-  "navn": "Henrik Solberg",
-  "epost": "felttekniker@railtrack.example",
-  "rolle": "FELTTEKNIKER"
-}
-```
-
-**Ved feil passord eller deaktivert konto (`401 Unauthorized`):**
-```json
-{
-  "feil": "Ugyldig e-post eller passord."
-}
-```
-
----
-
-### 3.2 List og filtrer avvik (`GET /api/avvik`)
-
-**Valgfrie spørringsparametre:**
-- `omradeId` (`Long`): `1`, `2` eller `3`
-- `kategoriId` (`Long`): `1`–`5`
-- `status` (`String`): `Registrert`, `Tildelt`, `Under vurdering`, `Under utbedring`, `Til kontroll`, `Lukket`
-- `alvorlighetsgrad` (`String`): `Lav`, `Middels`, `Høy`, `Kritisk`
-- `sok` (`String`): parameterisert fritekstsøk (`ILIKE`) mot tittel, sted og beskrivelse
-- `sortering` (`String`): `alvorlighet` *(standard — `Kritisk` øverst via SQL `CASE`)*, `nyeste`, `eldste`
-- `kunAapne` (`Boolean`): filtrerer bort lukkede avvik (`status <> 'Lukket'`)
-- `kunUtildelte` (`Boolean`): returnerer kun åpne avvik uten tildelt ansvarlig
-- **Serverside dataminimering (`UJ-01`):** For rollen `FELTTEKNIKER` begrenser tjeneren automatisk `GET /api/avvik` til avvik der innlogget bruker er innmelder eller tildelt ansvarlig.
-
----
-
-### 3.3 Duplikatvarsel (`GET /api/avvik/duplikater`)
-
-**Parametre:** `omradeId` *(påkrevd)*, `kategoriId` *(valgfri)*, `sted` *(valgfri)*.
-
-Returnerer inntil 5 åpne, ikke-arkiverte avvik i samme område (med treff på sted og/eller kategori siste 14 dager), slik at både Web og Mobil-PWA kan vise varsel før ny registrering lagres (`FR-3`).
-
----
-
-### 3.4 Registrer nytt avvik (`POST /api/avvik`)
+### 3.2 Påkrevd oppdragsbeskrivelse ved felt-tildeling (`PATCH /api/avvik/{id}`, `END-03`)
 
 **Forespørsel:**
 ```json
 {
-  "omradeId": 2,
-  "kategoriId": 4,
-  "tittel": "Vannsig i stikkrenne km 145",
-  "sted": "Fjellskjæring km 145,2",
-  "beskrivelse": "Observert kraftig vannsig og utvasking ved ballast.",
   "alvorlighetsgrad": "Høy",
-  "vedleggRef": "foto-km145.jpg"
+  "ansvarligId": 1,
+  "oppdragsbeskrivelse": "Bytt relékort i signalskap 14B, mål isolasjonsmotstand og dokumenter med foto.",
+  "kommentar": "Tildelt felttekniker"
 }
 ```
+- Dersom `ansvarligId` peker til en `FELTTEKNIKER` uten at `oppdragsbeskrivelse` er utfylt (eller et `Teknisk tiltak` allerede er registrert), returnerer API-et **`400 Bad Request`** med tydelig forklaring.
 
-**Valideringsregler (`400 Bad Request` ved brudd):**
-- `omradeId` og `kategoriId` må peke på eksisterende rader i databasen
-- `tittel`: 3–140 tegn
-- `sted`: 2–140 tegn
-- `beskrivelse`: 5–4000 tegn
-- `alvorlighetsgrad`: en av `Lav`, `Middels`, `Høy`, `Kritisk` (eller tilsvarende enum-nøkkel)
-- `vedleggRef`: valgfri, maks 255 tegn
+### 3.3 Bilder og dokumenter (`POST /api/avvik/{id}/vedlegg` & `GET /api/avvik/{id}/vedlegg/{vedleggId}`, `END-01`)
 
-**Svar (`201 Created`):** Returnerer komplett `AvvikDetalj` med `avvik` (`status: "REGISTRERT"`, `alvorlighetsgrad: "HOY"`), `vurderinger` (`[]`) og `historikk` (initialt `opprettet`-innslag).
+- **Opplasting:** `multipart/form-data` med feltnavn `fil`.
+- **Sikkerhetskontroller (`NFR-2`):**
+  1. Hviteliste av MIME-typer: `image/jpeg`, `image/png`, `image/webp`, `application/pdf`.
+  2. Filsignaturkontroll (*magic bytes*) mot faktisk innhold — forfalskede filer avvises med `400`.
+  3. Maksimal filstørrelse: `5 MB` (`5 242 880` bytes); større filer gir `400`/`413`.
+  4. Filnavn saniteres (sti-separatorer fjernes), og opplasting logges i `avvik_historikk` (`felt = 'vedlegg'`).
+- **Nedlasting:** Krever autentisert sesjon (`401` ellers) og returnerer `Content-Type`, `Content-Disposition: inline; filename="..."` og `X-Content-Type-Options: nosniff`.
 
----
+### 3.4 Beskrevne inspeksjonsoppdrag (`GET/POST/PATCH /api/inspeksjonsoppdrag`, `END-03`)
 
-### 3.5 Oppdater status, prioritet eller tildeling (`PATCH /api/avvik/{id}`)
-
-**Forespørsel (alle felt er valgfrie, minst ett må oppgis):**
+**Forespørsel (`POST /api/inspeksjonsoppdrag`):**
 ```json
 {
-  "status": "Tildelt",
-  "alvorlighetsgrad": "Kritisk",
-  "ansvarligId": 2,
-  "fjernAnsvarlig": false,
-  "kommentar": "Prioritert opp etter geologisk befaring"
+  "komponentId": 13,
+  "tildeltTilId": 1,
+  "tittel": "Kontroll av isolatorer på KL-309",
+  "beskrivelse": "Inspiser samtlige isolatorer og strammefester på KL-309 før frostperiode.",
+  "planlagtDato": "2026-12-03"
 }
 ```
-
-**Regler:**
-- `alvorlighetsgrad`, `ansvarligId` og `fjernAnsvarlig` krever rollen `DRIFTSKOORDINATOR` (`403` for andre).
-- `kommentar`: valgfri, maks 255 tegn (`400` ved brudd).
-- Ved første tildeling på et avvik med status `Registrert` flyttes status automatisk til `Tildelt` hvis status ikke er angitt eksplisitt (`FR-4`).
-- Statusoverganger håndheves mot tillatt overgangsmatrise i [`AvvikStatus.java`](../src/main/java/no/nordicbit/railtrack/domain/AvvikStatus.java); ulovlige snarveier (f.eks. `Registrert → Lukket`) avvises med `400 Bad Request` (`FR-6`).
-- Overgang til `Lukket` krever `DRIFTSKOORDINATOR` eller `FELTINGENIOR` (justeres ved behov etter oppfølgingsmøtet onsdag).
-- Hver faktisk feltendring logges transaksjonelt i `avvik_historikk` (`FR-7`), som beskyttes mot både `UPDATE` og `DELETE` via PostgreSQL-trigger.
-
----
-
-### 3.6 Faglig vurdering (`POST /api/avvik/{id}/vurderinger`)
-
-**Forespørsel:**
-```json
-{
-  "vurderingstype": "Geologisk risiko",
-  "innhold": "Befart skjæring: anbefaler rensing av stikkrenne og bolting."
-}
-```
-
-Gyldige verdier for `vurderingstype`: `Teknisk tiltak`, `Geologisk risiko`, `Kvalitetskontroll`, `Utført arbeid`, `Koordinering`.  
-**Svar (`201 Created`):** Returnerer lagret `FagligVurdering` med forfatternavn, rolle (`"GEOLOG"`) og tidsstempel (`FR-5`).
-
----
-
-### 3.7 Myk arkivering (`DELETE /api/avvik/{id}`)
-
-- Krever rollen `DRIFTSKOORDINATOR` (`403` for andre roller).
-- Valgfri spørringsparameter: `kommentar` (maks 255 tegn).
-- Setter `arkivert = TRUE` og legger til innslag i `avvik_historikk` (`felt = 'arkivert'`), slik at historikken forblir uforanderlig (`FR-10`, `FR-7`, `ON DELETE RESTRICT` + trigger).
-- **Svar:** `204 No Content` (`404 Not Found` hvis avviket ikke finnes eller allerede er arkivert).
-
----
-
-### 3.8 Ledelsesstatistikk (`GET /api/statistikk`)
-
-Tilgjengelig for `LEDELSE`, `DRIFTSKOORDINATOR` og `KVALITETSINGENIOR` (`403` for øvrige, `FR-8`).
-
-**Svar (`200 OK`):**
-```json
-{
-  "totaltAapne": 5,
-  "totaltKritiskeAapne": 1,
-  "totaltLukkede": 1,
-  "ikkeTildelteAapne": 1,
-  "tilKontroll": 1,
-  "perOmrade": [
-    { "omradeId": 1, "omradeNavn": "Område 1", "totaltAktive": 2, "aapne": 2, "kritiskeAapne": 0, "lukkede": 0 }
-  ],
-  "perStatus": [
-    { "navn": "Registrert", "antall": 1 }
-  ],
-  "perKategori": [
-    { "navn": "Signal", "antall": 2 }
-  ],
-  "trendSiste7Dager": [
-    { "dato": "02.12", "innmeldte": 1, "lukkede": 0 }
-  ]
-}
-```
+- Tom eller for kort `beskrivelse` (< 5 tegn) avvises med `400 Bad Request`.
+- `FELTTEKNIKER` mottar kun egne oppdrag fra `GET /api/inspeksjonsoppdrag` og får `403 Forbidden` ved forsøk på `POST`.
 
 ---
 
@@ -202,10 +106,11 @@ Tilgjengelig for `LEDELSE`, `DRIFTSKOORDINATOR` og `KVALITETSINGENIOR` (`403` fo
 
 | Kode | Betydning i RailTrack |
 | :--- | :--- |
-| `200 OK` | Vellykket lesing, innlogging eller oppdatering |
-| `201 Created` | Nytt avvik eller ny faglig vurdering opprettet |
+| `200 OK` | Vellykket lesing, innlogging, nedlasting eller oppdatering |
+| `201 Created` | Nytt avvik, inspeksjonsoppdrag, vurdering eller vedlegg opprettet |
 | `204 No Content` | Vellykket utlogging eller myk arkivering |
-| `400 Bad Request` | Valideringsfeil, manglende felt, for lang tekst, ugyldig kodeverk eller ulovlig statusovergang |
-| `401 Unauthorized` | Ikke innlogget, feil e-post/passord eller deaktivert brukerkonto |
+| `400 Bad Request` | Valideringsfeil, manglende oppdragsbeskrivelse (`END-03`), ugyldig filtype/filsignatur (`END-01`) eller ulovlig statusovergang |
+| `401 Unauthorized` | Ikke innlogget, feil e-post/passord eller uautentisert vedleggsnedlasting |
 | `403 Forbidden` | Innlogget rolle mangler rettighet til handlingen |
-| `404 Not Found` | Avviket finnes ikke (eller er arkivert) |
+| `404 Not Found` | Avviket, vedlegget eller oppdraget finnes ikke |
+| `413 Content Too Large` | Opplastet fil overstiger Spring multipart-grensen |

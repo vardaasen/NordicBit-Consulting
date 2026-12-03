@@ -35,14 +35,18 @@ public class AvvikRepository {
             SELECT a.avvik_id,
                    a.omrade_id, o.navn AS omrade_navn,
                    a.kategori_id, k.navn AS kategori_navn,
+                   a.komponent_id, komp.kode AS komponent_kode, komp.navn AS komponent_navn,
+                   a.inspeksjonsoppdrag_id,
                    a.innmelder_id, inn.navn AS innmelder_navn,
                    a.ansvarlig_id, ans.navn AS ansvarlig_navn,
-                   a.tittel, a.sted, a.beskrivelse,
+                   a.tittel, a.sted, a.beskrivelse, a.oppdragsbeskrivelse,
                    a.alvorlighetsgrad, a.status, a.arkivert, a.vedlegg_ref,
+                   (SELECT COUNT(*) FROM avvik_vedlegg av WHERE av.avvik_id = a.avvik_id) AS antall_vedlegg,
                    a.opprettet_tid, a.oppdatert_tid, a.lukket_tid
             FROM avvik a
             INNER JOIN omrader o ON o.omrade_id = a.omrade_id
             INNER JOIN kategorier k ON k.kategori_id = a.kategori_id
+            LEFT JOIN komponenter komp ON komp.komponent_id = a.komponent_id
             INNER JOIN brukere inn ON inn.bruker_id = a.innmelder_id
             LEFT JOIN brukere ans ON ans.bruker_id = a.ansvarlig_id
             """;
@@ -85,7 +89,8 @@ public class AvvikRepository {
         }
         if (filter.sok() != null && !filter.sok().isBlank()) {
             sql.append("""
-                     AND (a.tittel ILIKE :sok OR a.sted ILIKE :sok OR a.beskrivelse ILIKE :sok)
+                     AND (a.tittel ILIKE :sok OR a.sted ILIKE :sok OR a.beskrivelse ILIKE :sok
+                          OR komp.kode ILIKE :sok OR komp.navn ILIKE :sok)
                     """);
             params.put("sok", "%" + filter.sok().trim() + "%");
         }
@@ -125,6 +130,8 @@ public class AvvikRepository {
     public long opprett(
             long omradeId,
             long kategoriId,
+            Long komponentId,
+            Long inspeksjonsoppdragId,
             long innmelderId,
             String tittel,
             String sted,
@@ -132,12 +139,16 @@ public class AvvikRepository {
             Alvorlighetsgrad alvorlighetsgrad,
             String vedleggRef) {
         return jdbc.sql("""
-                INSERT INTO avvik (omrade_id, kategori_id, innmelder_id, tittel, sted, beskrivelse, alvorlighetsgrad, status, vedlegg_ref)
-                VALUES (:omradeId, :kategoriId, :innmelderId, :tittel, :sted, :beskrivelse, :alvorlighet, 'Registrert', :vedleggRef)
+                INSERT INTO avvik (omrade_id, kategori_id, komponent_id, inspeksjonsoppdrag_id, innmelder_id,
+                                   tittel, sted, beskrivelse, alvorlighetsgrad, status, vedlegg_ref)
+                VALUES (:omradeId, :kategoriId, :komponentId, :inspeksjonsoppdragId, :innmelderId,
+                        :tittel, :sted, :beskrivelse, :alvorlighet, 'Registrert', :vedleggRef)
                 RETURNING avvik_id
                 """)
                 .param("omradeId", omradeId)
                 .param("kategoriId", kategoriId)
+                .param("komponentId", komponentId)
+                .param("inspeksjonsoppdragId", inspeksjonsoppdragId)
                 .param("innmelderId", innmelderId)
                 .param("tittel", tittel)
                 .param("sted", sted)
@@ -148,12 +159,19 @@ public class AvvikRepository {
                 .single();
     }
 
-    public void oppdater(long avvikId, AvvikStatus status, Alvorlighetsgrad alvorlighetsgrad, Long ansvarligId, boolean lukkesNa) {
+    public void oppdater(
+            long avvikId,
+            AvvikStatus status,
+            Alvorlighetsgrad alvorlighetsgrad,
+            Long ansvarligId,
+            String oppdragsbeskrivelse,
+            boolean lukkesNa) {
         jdbc.sql("""
                 UPDATE avvik
                 SET status = :status,
                     alvorlighetsgrad = :alvorlighet,
                     ansvarlig_id = :ansvarligId,
+                    oppdragsbeskrivelse = :oppdragsbeskrivelse,
                     oppdatert_tid = NOW(),
                     lukket_tid = CASE WHEN :lukkesNa THEN NOW() ELSE lukket_tid END
                 WHERE avvik_id = :id
@@ -161,6 +179,7 @@ public class AvvikRepository {
                 .param("status", status.dbVerdi())
                 .param("alvorlighet", alvorlighetsgrad.dbVerdi())
                 .param("ansvarligId", ansvarligId)
+                .param("oppdragsbeskrivelse", oppdragsbeskrivelse)
                 .param("lukkesNa", lukkesNa)
                 .param("id", avvikId)
                 .update();
@@ -247,40 +266,73 @@ public class AvvikRepository {
                 .list();
     }
 
-    public List<DuplikatTreff> finnMuligeDuplikater(long omradeId, Long kategoriId, String sted) {
+    public List<DuplikatTreff> finnMuligeDuplikater(Long omradeId, Long kategoriId, Long komponentId, String sted) {
         String stedSok = (sted == null || sted.trim().length() < 3) ? null : "%" + sted.trim() + "%";
-        return jdbc.sql("""
+        var sql = new StringBuilder("""
                 SELECT a.avvik_id, a.tittel, a.sted, a.beskrivelse,
                        o.navn AS omrade_navn, a.kategori_id, k.navn AS kategori_navn,
+                       a.komponent_id, komp.kode AS komponent_kode, komp.navn AS komponent_navn,
                        a.status, a.alvorlighetsgrad, a.opprettet_tid
                 FROM avvik a
                 INNER JOIN omrader o ON o.omrade_id = a.omrade_id
                 INNER JOIN kategorier k ON k.kategori_id = a.kategori_id
+                LEFT JOIN komponenter komp ON komp.komponent_id = a.komponent_id
                 WHERE a.arkivert = FALSE
                   AND a.status <> 'Lukket'
-                  AND a.omrade_id = :omradeId
-                  AND (
-                        (:stedSok IS NOT NULL AND a.sted ILIKE :stedSok)
-                     OR (:kategoriId IS NOT NULL AND a.kategori_id = :kategoriId AND a.opprettet_tid >= NOW() - INTERVAL '14 days')
-                  )
-                ORDER BY a.opprettet_tid DESC
-                LIMIT 5
-                """)
-                .param("omradeId", omradeId)
-                .param("kategoriId", kategoriId)
-                .param("stedSok", stedSok)
-                .query((rs, rowNum) -> new DuplikatTreff(
-                        rs.getLong("avvik_id"),
-                        rs.getString("tittel"),
-                        rs.getString("sted"),
-                        rs.getString("beskrivelse"),
-                        rs.getString("omrade_navn"),
-                        rs.getLong("kategori_id"),
-                        rs.getString("kategori_navn"),
-                        AvvikStatus.fraTekst(rs.getString("status")),
-                        Alvorlighetsgrad.fraTekst(rs.getString("alvorlighetsgrad")),
-                        rs.getObject("opprettet_tid", OffsetDateTime.class)))
-                .list();
+                """);
+        Map<String, Object> params = new LinkedHashMap<>();
+
+        if (omradeId != null) {
+            sql.append(" AND a.omrade_id = :omradeId ");
+            params.put("omradeId", omradeId);
+        }
+
+        var orParts = new java.util.ArrayList<String>();
+        if (komponentId != null) {
+            orParts.add("a.komponent_id = :komponentId");
+            params.put("komponentId", komponentId);
+        }
+        if (stedSok != null) {
+            orParts.add("a.sted ILIKE :stedSok");
+            params.put("stedSok", stedSok);
+        }
+        if (kategoriId != null) {
+            orParts.add("(a.kategori_id = :kategoriId AND a.opprettet_tid >= NOW() - INTERVAL '14 days')");
+            params.put("kategoriId", kategoriId);
+        }
+        if (orParts.isEmpty()) {
+            return List.of();
+        }
+        sql.append(" AND (").append(String.join(" OR ", orParts)).append(") ");
+
+        if (komponentId != null) {
+            sql.append(" ORDER BY CASE WHEN a.komponent_id = :komponentId THEN 0 ELSE 1 END ASC, a.opprettet_tid DESC LIMIT 5 ");
+        } else {
+            sql.append(" ORDER BY a.opprettet_tid DESC LIMIT 5 ");
+        }
+
+        JdbcClient.StatementSpec stmt = jdbc.sql(sql.toString());
+        for (var entry : params.entrySet()) {
+            stmt = stmt.param(entry.getKey(), entry.getValue());
+        }
+        return stmt.query((rs, rowNum) -> {
+            long kompIdRaw = rs.getLong("komponent_id");
+            Long kompId = rs.wasNull() ? null : kompIdRaw;
+            return new DuplikatTreff(
+                    rs.getLong("avvik_id"),
+                    rs.getString("tittel"),
+                    rs.getString("sted"),
+                    rs.getString("beskrivelse"),
+                    rs.getString("omrade_navn"),
+                    rs.getLong("kategori_id"),
+                    rs.getString("kategori_navn"),
+                    kompId,
+                    rs.getString("komponent_kode"),
+                    rs.getString("komponent_navn"),
+                    AvvikStatus.fraTekst(rs.getString("status")),
+                    Alvorlighetsgrad.fraTekst(rs.getString("alvorlighetsgrad")),
+                    rs.getObject("opprettet_tid", OffsetDateTime.class));
+        }).list();
     }
 
     public List<StedForslag> hentKjenteSteder() {
@@ -522,12 +574,20 @@ public class AvvikRepository {
     private AvvikOversikt mapAvvik(ResultSet rs, int rowNum) throws SQLException {
         long ansIdRaw = rs.getLong("ansvarlig_id");
         Long ansvarligId = rs.wasNull() ? null : ansIdRaw;
+        long kompIdRaw = rs.getLong("komponent_id");
+        Long komponentId = rs.wasNull() ? null : kompIdRaw;
+        long inspIdRaw = rs.getLong("inspeksjonsoppdrag_id");
+        Long inspeksjonsoppdragId = rs.wasNull() ? null : inspIdRaw;
         return new AvvikOversikt(
                 rs.getLong("avvik_id"),
                 rs.getLong("omrade_id"),
                 rs.getString("omrade_navn"),
                 rs.getLong("kategori_id"),
                 rs.getString("kategori_navn"),
+                komponentId,
+                rs.getString("komponent_kode"),
+                rs.getString("komponent_navn"),
+                inspeksjonsoppdragId,
                 rs.getLong("innmelder_id"),
                 rs.getString("innmelder_navn"),
                 ansvarligId,
@@ -535,10 +595,12 @@ public class AvvikRepository {
                 rs.getString("tittel"),
                 rs.getString("sted"),
                 rs.getString("beskrivelse"),
+                rs.getString("oppdragsbeskrivelse"),
                 Alvorlighetsgrad.fraTekst(rs.getString("alvorlighetsgrad")),
                 AvvikStatus.fraTekst(rs.getString("status")),
                 rs.getBoolean("arkivert"),
                 rs.getString("vedlegg_ref"),
+                rs.getLong("antall_vedlegg"),
                 rs.getObject("opprettet_tid", OffsetDateTime.class),
                 rs.getObject("oppdatert_tid", OffsetDateTime.class),
                 rs.getObject("lukket_tid", OffsetDateTime.class)

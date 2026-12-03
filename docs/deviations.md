@@ -4,11 +4,11 @@ Logger prosessavvik, begrensninger og tekniske eller fremdriftsmessige risikopun
 
 | ID | Dato | Kategori | Status | Kort beskrivelse |
 | :--- | :--- | :--- | :--- | :--- |
-| AVV-001 | 2026-11-30 | Risiko / Omfang | Aktiv / overvåkes | Stram tidsramme (3,5 utviklingsdager inkl. varslet endringsbestilling onsdag); krever tydelig MoSCoW-prioritering og tidlig MVP. |
+| AVV-001 | 2026-11-30 | Risiko / Omfang | Aktiv / overvåkes | Stram tidsramme i samlingsuke 49 (3,5 utviklingsdager inkl. endringsbestilling onsdag); prosjektet videreføres etter uke 49, så uke 49 leverer en ren, utvidbar v1.2-grunnmur. |
 | AVV-002 | 2026-11-30 | Sikkerhet / Data | Aktiv / håndtert | Bane NOR er samfunnskritisk infrastruktur; alle data i løsning, database og skjermbilder må være 100 % fiktive. |
 | AVV-003 | 2026-11-30 | Organisering | Aktiv / håndtert | Prosjektet gjennomføres individuelt (solo) i stedet for gruppe på 2–4 personer; krever stram MoSCoW-prioritering og enkel, fokusert arkitektur. |
 | AVV-004 | 2026-11-30 | Fremdrift | Aktiv / håndtert | Kundemøte 1 flyttet fra mandag 30.11 til tirsdag 01.12; utviklingsvinduet mot oppfølgingsmøte onsdag blir kortere. |
-| AVV-005 | 2026-12-02 | Domene / Innsikt | Aktiv / håndtert | Kundemøte 1 ble holdt med ledelse uten felttekniker til stede; detaljert lokasjonsstruktur i felt er en dokumentert antakelse inntil brukertest med feltpersonell. |
+| AVV-005 | 2026-12-02 | Domene / Innsikt | Lukket (02.12) | Avklart i oppfølgingsmøtet 02.12: hele jernbanesystemet er beskrevet, ingen avvik skjer ad-hoc, og hvert avvik viser alltid til en komponent som inspiseres (`END-02`). Lokasjonsusikkerhet er dermed eliminert. |
 
 ---
 
@@ -41,10 +41,8 @@ Logger prosessavvik, begrensninger og tekniske eller fremdriftsmessige risikopun
   3. Gå rett fra kundemøte tirsdag til spiss MoSCoW-kravspesifikasjon, ER-modell og vertikal MVP for demo onsdag.
 - **Konsekvens:** Kravspesifikasjon, design og MVP-bygging må gjennomføres tett sammen tirsdag; god forberedelse mandag reduserer oppsettstid til nær null.
 
-## AVV-005: Manglende feltinnsikt — kundemøte 1 kun gjennomført med ledelse
-- **Kontekst:** I kundemøte 1 deltok representanter fra ledelsen, som selv påpekte begrenset detaljinnsikt i den daglige feltpraksisen ved sporet (hvordan lokasjoner, strekninger og anleggsobjekter faktisk navngis under rapportering).
-- **Tiltak:**
-  1. Unngå å gjette et strengt, låst anleggsregister i v1 som kan blokkere feltteknikere i praksis.
-  2. Bruke «myk struktur» i v1: faste valg for `Område 1–3` og `Kategori`, kombinert med `Sted`-felt som foreslår kjente steder i valgt område (`stederPerOmrade`), men tillater fri tekst ved nye lokasjoner — pluss live visning av både mulige duplikater og relaterte åpne avvik på samme sted.
-  3. Løfte konkret avklaringsspørsmål i oppfølgingsmøtet onsdag om eksisterende lokasjonskodeverk / anleggsregister og behov for brukertest med felttekniker i v2.
-- **Konsekvens:** Lav risiko for å bygge feil domeneantakelser inn i datamodellen, samtidig som datakvalitet og duplikatsjekk styrkes umiddelbart.
+## AVV-005: Manglende feltinnsikt — avklart og lukket i oppfølgingsmøte 2 (02.12.2026)
+- **Opprinnelig kontekst:** I kundemøte 1 deltok representanter fra ledelsen, og det var uklart hvordan lokasjoner og anleggsobjekter ble navngitt under rapportering i felt (mulig ad-hoc-rapportering i fritekst).
+- **Midlertidig tiltak i v1.1:** «Myk struktur» med faste områder/kategorier + forslag på kjente steder (`stederPerOmrade`) i stedet for å gjette et stivt lokasjonsregister.
+- **Avklaring i oppfølgingsmøte 2 (02.12.2026):** Kunden bekreftet at **hele systemet er beskrevet**, at **ingen avvik skjer ad-hoc**, at **hvert avvik alltid viser til en konkret komponent som inspiseres**, og at **felttekniker aldri sendes på ubeskrevne oppdrag**. Lokasjon er dermed ikke en usikker fritekstutfordring, men en fast egenskap på komponenten.
+- **Konsekvens / lukking:** Lukket gjennom endringsbestillingene `END-02` (normalisert `komponenter`-tabell) og `END-03` (beskrevne inspeksjons- og utbedringsoppdrag) i [`docs/05-oppfolgingsmote.md`](./05-oppfolgingsmote.md) og `ADR-007`.
