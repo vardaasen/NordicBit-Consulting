@@ -389,6 +389,101 @@ body {
     margin-bottom: 0.75rem;
 }
 
+/* Arbeidsflyt-veikart (Ledelsesoversikt) */
+.rt-veikart-diagnose {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 0.85rem;
+}
+
+.rt-veikart-pill {
+    flex: 1 1 210px;
+    background: #F8FAFC;
+    border: 1px solid var(--bn-border);
+    border-radius: 8px;
+    padding: 0.5rem 0.7rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+}
+
+.rt-veikart-spor {
+    display: flex;
+    align-items: stretch;
+    gap: 0.35rem;
+    overflow-x: auto;
+    padding: 0.25rem 0 0.35rem 0;
+}
+
+.rt-veikart-stasjon {
+    flex: 1 1 150px;
+    min-width: 146px;
+    background: #FFFFFF;
+    border: 1.5px solid #D5DFE9;
+    border-top: 4px solid #005EB8;
+    border-radius: 10px;
+    padding: 0.7rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.35rem;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    box-sizing: border-box;
+}
+
+.rt-veikart-stasjon:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(20, 43, 73, 0.09);
+    border-color: #005EB8;
+}
+
+.rt-veikart-stasjon-flaskehals {
+    background: #FFFDF5;
+    border-color: #F59E0B;
+    border-top-color: #D97706;
+}
+
+.rt-veikart-stasjon-valgt {
+    background: #F0F7FF;
+    border-color: #005EB8;
+    box-shadow: 0 0 0 3px rgba(0, 94, 184, 0.16);
+}
+
+.rt-veikart-stasjon-lukket {
+    background: #F3FAF5;
+    border-color: #A8DAB5;
+    border-top-color: #137333;
+    cursor: default;
+}
+
+.rt-veikart-stasjon-lukket:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: #A8DAB5;
+}
+
+.rt-veikart-pil {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #8A9BAE;
+    font-weight: 800;
+    font-size: 1.05rem;
+    flex: 0 0 18px;
+    user-select: none;
+}
+
+.rt-veikart-detalj {
+    margin-top: 0.85rem;
+    background: #F4F8FD;
+    border: 1px solid #B7D4F4;
+    border-left: 4px solid #005EB8;
+    border-radius: 10px;
+    padding: 0.75rem 0.95rem;
+}
+
 @media (max-width: 860px) {
     .rt-login-shell {
         grid-template-columns: 1fr;

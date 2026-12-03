@@ -119,6 +119,45 @@
           <div class="field">
             <span>Alvorlighetsgrad *</span>
             <div id="alvorKnapper" class="chip-group" role="radiogroup" aria-label="Alvorlighetsgrad"></div>
+            <details style="margin-top:0.4rem;background:#F8FAFC;border:1px solid #D5DFE9;border-radius:8px;padding:0.45rem 0.6rem;font-size:0.78rem;">
+              <summary style="cursor:pointer;font-weight:700;color:#142B49;">Vis risikomatrise (Konsekvens × Sannsynlighet)</summary>
+              <table style="width:100%;border-collapse:collapse;margin-top:0.45rem;font-size:0.73rem;text-align:center;">
+                <thead>
+                  <tr style="background:#142B49;color:#fff;">
+                    <th style="padding:4px;text-align:left;">Konsekvens \ Sannsynl.</th>
+                    <th style="padding:4px;">Lav</th>
+                    <th style="padding:4px;">Middels</th>
+                    <th style="padding:4px;">Høy</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style="padding:4px;text-align:left;font-weight:700;background:#F1F5F9;">Alvorlig (sikkerhet/stans)</td>
+                    <td style="padding:4px;background:#FEF3E0;color:#9A4D00;font-weight:700;">▲ Høy</td>
+                    <td style="padding:4px;background:#FCE8E6;color:#A50E0E;font-weight:700;">■ Kritisk</td>
+                    <td style="padding:4px;background:#FCE8E6;color:#A50E0E;font-weight:700;">■ Kritisk</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:4px;text-align:left;font-weight:700;background:#F1F5F9;">Moderat (margin/forsink.)</td>
+                    <td style="padding:4px;background:#E8F2FC;color:#00468B;font-weight:700;">◆ Middels</td>
+                    <td style="padding:4px;background:#FEF3E0;color:#9A4D00;font-weight:700;">▲ Høy</td>
+                    <td style="padding:4px;background:#FCE8E6;color:#A50E0E;font-weight:700;">■ Kritisk</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:4px;text-align:left;font-weight:700;background:#F1F5F9;">Begrenset (lokal slitasje)</td>
+                    <td style="padding:4px;background:#E6F4EA;color:#0D652D;font-weight:700;">● Lav</td>
+                    <td style="padding:4px;background:#E8F2FC;color:#00468B;font-weight:700;">◆ Middels</td>
+                    <td style="padding:4px;background:#FEF3E0;color:#9A4D00;font-weight:700;">▲ Høy</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div style="margin-top:0.4rem;color:#334155;line-height:1.35;">
+                <strong>■ Kritisk:</strong> Strakstiltak / akutt sikkerhetsfare eller trafikkstans.<br>
+                <strong>▲ Høy:</strong> Prioritert innen 24–48 t (redusert sikkerhetsmargin).<br>
+                <strong>◆ Middels:</strong> Planlagt utbedring i ordinær driftsplan.<br>
+                <strong>● Lav:</strong> Forebyggende ved neste rutinevedlikehold.
+              </div>
+            </details>
           </div>
 
           <label class="field">

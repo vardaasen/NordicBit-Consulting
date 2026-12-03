@@ -14,6 +14,7 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
+import no.nordicbit.railtrack.avvik.Alvorlighetsgrad;
 import no.nordicbit.railtrack.avvik.AvvikModeller.AvvikFilter;
 import no.nordicbit.railtrack.avvik.AvvikModeller.AvvikOversikt;
 import no.nordicbit.railtrack.avvik.AvvikStatus;
@@ -31,8 +32,13 @@ import no.nordicbit.railtrack.statistikk.StatistikkModeller.PeriodeSammenligning
 import no.nordicbit.railtrack.statistikk.StatistikkModeller.StatistikkOversikt;
 import no.nordicbit.railtrack.statistikk.StatistikkTjeneste;
 import no.nordicbit.railtrack.web.komponenter.BanekartKomponent;
+import no.nordicbit.railtrack.web.komponenter.RisikomatriseKomponent;
 import no.nordicbit.railtrack.web.komponenter.SesongGrafKomponent;
 
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -58,10 +64,12 @@ public class LedelseDashboardView extends VerticalLayout {
 
     private final BanekartKomponent banekart;
     private final Div valgtKontekstBoks = new Div();
+    private final Div veikartHolder = new Div();
     private final Div nedreRadHolder = new Div();
 
     private Long valgtOmradeId = null;
     private Long valgtKomponentId = null;
+    private AvvikStatus valgtVeikartStatus = null;
 
     public LedelseDashboardView(
             StatistikkTjeneste statistikkTjeneste,
@@ -85,12 +93,14 @@ public class LedelseDashboardView extends VerticalLayout {
         this.banekart = new BanekartKomponent(omrader, this::velgKomponent, this::velgOmrade);
 
         Div kartKort = lagKartSeksjon();
+        veikartHolder.setWidthFull();
         nedreRadHolder.setWidthFull();
 
         add(
                 lagToppseksjon(bruker.rolle(), stats),
                 lagKpiRad(stats),
                 kartKort,
+                veikartHolder,
                 nedreRadHolder,
                 new SesongGrafKomponent(stats)
         );
@@ -119,6 +129,7 @@ public class LedelseDashboardView extends VerticalLayout {
     private void velgOmrade(Long omradeId) {
         this.valgtOmradeId = omradeId;
         this.valgtKomponentId = null;
+        this.valgtVeikartStatus = null;
         oppdaterKobletVisning();
     }
 
@@ -129,6 +140,15 @@ public class LedelseDashboardView extends VerticalLayout {
         oppdaterKobletVisning();
     }
 
+    private void velgVeikartStatus(AvvikStatus status) {
+        this.valgtVeikartStatus = (this.valgtVeikartStatus == status) ? null : status;
+        List<AvvikOversikt> filtrerteAapne = valgtOmradeId == null
+                ? aapneAvvik
+                : aapneAvvik.stream().filter(a -> a.omradeId() == valgtOmradeId).toList();
+        veikartHolder.removeAll();
+        veikartHolder.add(lagArbeidsflytVeikartKort(stats, filtrerteAapne));
+    }
+
     private void oppdaterKobletVisning() {
         List<AvvikOversikt> filtrerteAapne = valgtOmradeId == null
                 ? aapneAvvik
@@ -136,6 +156,9 @@ public class LedelseDashboardView extends VerticalLayout {
 
         banekart.oppdater(komponenter, aapneAvvik, oppdrag, valgtKomponentId, valgtOmradeId);
         oppdaterValgtKontekst(filtrerteAapne);
+
+        veikartHolder.removeAll();
+        veikartHolder.add(lagArbeidsflytVeikartKort(stats, filtrerteAapne));
 
         nedreRadHolder.removeAll();
         nedreRadHolder.add(lagNedreRad(stats, filtrerteAapne));
@@ -292,12 +315,19 @@ public class LedelseDashboardView extends VerticalLayout {
 
     private FlexLayout lagNedreRad(StatistikkOversikt stats, List<AvvikOversikt> filtrerteAapne) {
         Div omradeKort = lagOmradeStabletGrafKort(stats.perOmrade(), stats.totaltAapne());
-        omradeKort.getStyle().set("flex", "1 1 480px");
+        omradeKort.getStyle().set("flex", "1 1 460px");
 
-        Div prosessKort = lagAapenProsessFlytKort(stats, filtrerteAapne);
-        prosessKort.getStyle().set("flex", "1 1 380px");
+        Map<Alvorlighetsgrad, Long> antallPerGrad = new EnumMap<>(Alvorlighetsgrad.class);
+        for (Alvorlighetsgrad g : Alvorlighetsgrad.values()) {
+            antallPerGrad.put(g, 0L);
+        }
+        for (AvvikOversikt a : filtrerteAapne) {
+            antallPerGrad.computeIfPresent(a.alvorlighetsgrad(), (k, v) -> v + 1L);
+        }
+        RisikomatriseKomponent matriseKort = new RisikomatriseKomponent(antallPerGrad, false);
+        matriseKort.getStyle().set("flex", "1 1 480px");
 
-        FlexLayout rad = new FlexLayout(omradeKort, prosessKort);
+        FlexLayout rad = new FlexLayout(omradeKort, matriseKort);
         rad.setWidthFull();
         rad.setFlexWrap(FlexLayout.FlexWrap.WRAP);
         rad.getStyle().set("gap", "1rem");
@@ -406,8 +436,7 @@ public class LedelseDashboardView extends VerticalLayout {
         beholder.add(seg);
     }
 
-    private Div lagAapenProsessFlytKort(StatistikkOversikt stats, List<AvvikOversikt> filtrerteAapne) {
-        Map<AvvikStatus, Long> antallPerStatus = new LinkedHashMap<>();
+    private Div lagArbeidsflytVeikartKort(StatistikkOversikt stats, List<AvvikOversikt> filtrerteAapne) {
         AvvikStatus[] aapneSteg = {
                 AvvikStatus.REGISTRERT,
                 AvvikStatus.TILDELT,
@@ -415,73 +444,343 @@ public class LedelseDashboardView extends VerticalLayout {
                 AvvikStatus.UNDER_UTBEDRING,
                 AvvikStatus.TIL_KONTROLL
         };
+        Map<AvvikStatus, String> rolleHint = Map.of(
+                AvvikStatus.REGISTRERT, "Venter koordinator",
+                AvvikStatus.TILDELT, "Venter oppstart",
+                AvvikStatus.UNDER_VURDERING, "Fag / geolog",
+                AvvikStatus.UNDER_UTBEDRING, "Aktivt i felt",
+                AvvikStatus.TIL_KONTROLL, "Kvalitet & lukking"
+        );
+        Map<AvvikStatus, Double> stegVekt = Map.of(
+                AvvikStatus.REGISTRERT, 10.0,
+                AvvikStatus.TILDELT, 30.0,
+                AvvikStatus.UNDER_VURDERING, 50.0,
+                AvvikStatus.UNDER_UTBEDRING, 70.0,
+                AvvikStatus.TIL_KONTROLL, 90.0
+        );
+
+        Map<AvvikStatus, List<AvvikOversikt>> avvikPerStatus = new LinkedHashMap<>();
         for (AvvikStatus s : aapneSteg) {
-            antallPerStatus.put(s, 0L);
+            avvikPerStatus.put(s, new ArrayList<>());
         }
         for (AvvikOversikt a : filtrerteAapne) {
-            antallPerStatus.computeIfPresent(a.status(), (k, v) -> v + 1L);
+            List<AvvikOversikt> liste = avvikPerStatus.get(a.status());
+            if (liste != null) {
+                liste.add(a);
+            }
         }
+
+        OffsetDateTime naa = OffsetDateTime.now();
+        long total = filtrerteAapne.size();
+        long nevner = Math.max(1L, total);
+
+        // Finn flaskehals (steget med flest åpne avvik)
+        AvvikStatus flaskehals = null;
+        long maksAntall = 0L;
+        for (AvvikStatus s : aapneSteg) {
+            long c = avvikPerStatus.get(s).size();
+            if (c > maksAntall) {
+                maksAntall = c;
+                flaskehals = s;
+            }
+        }
+
+        // Beregn samlet progresjon og gjennomsnittlig liggetid
+        double vektetProgresjon = filtrerteAapne.stream()
+                .mapToDouble(a -> stegVekt.getOrDefault(a.status(), 50.0))
+                .average()
+                .orElse(0.0);
+        double snittAlderTimer = filtrerteAapne.stream()
+                .filter(a -> a.opprettetTid() != null)
+                .mapToDouble(a -> Math.max(0.0, Duration.between(a.opprettetTid(), naa).toMinutes() / 60.0))
+                .average()
+                .orElse(0.0);
+        double histBehandlingTimer = stats.periodeSammenligning().snittBehandlingTimerNaa();
+
+        long faseInntak = avvikPerStatus.get(AvvikStatus.REGISTRERT).size()
+                + avvikPerStatus.get(AvvikStatus.TILDELT).size();
+        long faseAktiv = avvikPerStatus.get(AvvikStatus.UNDER_VURDERING).size()
+                + avvikPerStatus.get(AvvikStatus.UNDER_UTBEDRING).size();
+        long faseKontroll = avvikPerStatus.get(AvvikStatus.TIL_KONTROLL).size();
 
         Div kort = new Div();
         kort.addClassName("rt-card");
+        kort.setWidthFull();
 
         String scopeTekst = valgtOmradeId == null
                 ? "alle tre områder"
                 : omrader.stream().filter(o -> o.id() == valgtOmradeId).map(Omrade::navn).findFirst().orElse("valgt område");
 
-        H3 h = new H3("Hvor i arbeidsflyten står de åpne avvikene? (" + scopeTekst + ")");
-        h.getStyle().set("margin", "0 0 0.2rem 0").set("font-size", "1.05rem");
+        H3 h = new H3("Arbeidsflyt-veikart — hvor står driften nå? (" + scopeTekst + ")");
+        h.getStyle().set("margin", "0 0 0.2rem 0").set("font-size", "1.06rem").set("color", "#142B49");
 
-        Paragraph p = new Paragraph("Fordeling av " + filtrerteAapne.size()
-                + " åpne avvik i " + scopeTekst + " (" + stats.totaltLukkede() + " lukkede totalt i historikken).");
-        p.getStyle().set("margin", "0 0 0.85rem 0").set("font-size", "0.85rem").set("color", "#465466");
+        Paragraph p = new Paragraph("Prosessløpet for " + total + " åpne avvik fra innmelding til lukking, med gjennomsnittlig liggetid per steg og sammenligning mot historisk behandlingstid. Klikk en stasjon for å se avvikene som står der.");
+        p.getStyle().set("margin", "0 0 0.7rem 0").set("font-size", "0.84rem").set("color", "#465466");
 
-        VerticalLayout stegListe = new VerticalLayout();
-        stegListe.setPadding(false);
-        stegListe.setSpacing(false);
-        stegListe.getStyle().set("gap", "0.45rem");
+        // 1. Samlet 3-fase driftsdiagnose (hvor ligger tyngdepunktet?)
+        Div diagnose = new Div();
+        diagnose.addClassName("rt-veikart-diagnose");
 
-        long nevner = Math.max(1L, filtrerteAapne.size());
+        diagnose.add(
+                lagVeikartPill(
+                        "Samlet progresjon i løpet",
+                        total == 0 ? "100 % (alt lukket)" : Math.round(vektetProgresjon) + " % gjennom arbeidsflyten",
+                        faseInntak + " i inntak · " + faseAktiv + " i aktiv behandling · " + faseKontroll + " til kontroll",
+                        "#005EB8"
+                ),
+                lagVeikartPill(
+                        "Gj.sn. alder (åpne) vs. lukketid",
+                        total == 0 ? "—" : formaterTimer(snittAlderTimer) + " (snitt lukking: " + formaterTimer(histBehandlingTimer) + ")",
+                        (total > 0 && histBehandlingTimer > 0 && snittAlderTimer > histBehandlingTimer)
+                                ? "Åpne avvik har ligget lenger enn gjennomsnittlig total behandlingstid"
+                                : "Innenfor normal gjennomsnittlig behandlingstid for driften",
+                        (total > 0 && histBehandlingTimer > 0 && snittAlderTimer > histBehandlingTimer) ? "#9A4D00" : "#0D652D"
+                ),
+                lagVeikartPill(
+                        "Største opphopning nå",
+                        flaskehals == null
+                                ? "Ingen åpne avvik ✓"
+                                : flaskehals.dbVerdi() + " (" + maksAntall + " · " + Math.round((maksAntall * 100.0) / nevner) + " %)",
+                        flaskehals == null
+                                ? "Alle avvik i valgt område er ferdigbehandlet"
+                                : "Tyngdepunktet i driften ligger her — klikk stasjonen under for detaljer",
+                        flaskehals == AvvikStatus.REGISTRERT ? "#A50E0E" : "#142B49"
+                )
+        );
 
-        for (AvvikStatus s : aapneSteg) {
-            long antall = antallPerStatus.getOrDefault(s, 0L);
-            long pct = Math.round((antall * 100.0) / nevner);
-
-            Div rad = new Div();
-            rad.setWidthFull();
-
-            HorizontalLayout topp = new HorizontalLayout();
-            topp.setWidthFull();
-            topp.setPadding(false);
-            topp.setJustifyContentMode(JustifyContentMode.BETWEEN);
-
-            Span lbl = new Span(s.dbVerdi());
-            lbl.getStyle().set("font-size", "0.86rem").set("font-weight", "600").set("color", "#142B49");
-            Span tall = new Span(antall + " (" + pct + " %)");
-            tall.getStyle().set("font-size", "0.84rem").set("color", "#465466");
-            topp.add(lbl, tall);
-
-            Div spor = new Div();
-            spor.getStyle()
-                    .set("height", "8px")
+        // 2. Proporsjonal 3-fase fremdriftslinje (100 % bar)
+        Div faseBarWrap = new Div();
+        faseBarWrap.getStyle().set("margin-bottom", "0.9rem");
+        if (total > 0) {
+            Div bar = new Div();
+            bar.getStyle()
+                    .set("height", "22px")
                     .set("width", "100%")
                     .set("background", "#EEF2F6")
-                    .set("border-radius", "999px")
-                    .set("margin-top", "0.2rem");
-            Div fyll = new Div();
-            fyll.getStyle()
-                    .set("height", "100%")
-                    .set("width", pct + "%")
-                    .set("background", "#005EB8")
-                    .set("border-radius", "999px");
-            spor.add(fyll);
+                    .set("border-radius", "8px")
+                    .set("overflow", "hidden")
+                    .set("display", "flex");
+            leggTilSegment(bar, faseInntak, total, "#D97706", "Inntak & fordeling (Registrert + Tildelt)");
+            leggTilSegment(bar, faseAktiv, total, "#005EB8", "Aktiv behandling (Under vurdering + Under utbedring)");
+            leggTilSegment(bar, faseKontroll, total, "#137333", "Kontroll & lukking (Til kontroll)");
 
-            rad.add(topp, spor);
-            stegListe.add(rad);
+            HorizontalLayout faseLegend = new HorizontalLayout(
+                    lagLegendPunkt("#D97706", "Inntak & fordeling: " + Math.round((faseInntak * 100.0) / nevner) + " %"),
+                    lagLegendPunkt("#005EB8", "Aktiv behandling: " + Math.round((faseAktiv * 100.0) / nevner) + " %"),
+                    lagLegendPunkt("#137333", "Kontroll & lukking: " + Math.round((faseKontroll * 100.0) / nevner) + " %")
+            );
+            faseLegend.setSpacing(true);
+            faseLegend.getStyle().set("flex-wrap", "wrap").set("margin-top", "0.35rem");
+            faseBarWrap.add(bar, faseLegend);
         }
 
-        kort.add(h, p, stegListe);
+        // 3. Horisontalt veikart (5 stasjoner + endestasjon ✓ Lukket)
+        Div spor = new Div();
+        spor.addClassName("rt-veikart-spor");
+
+        for (int i = 0; i < aapneSteg.length; i++) {
+            AvvikStatus s = aapneSteg[i];
+            List<AvvikOversikt> stegAvvik = avvikPerStatus.get(s);
+            long antall = stegAvvik.size();
+            long pct = Math.round((antall * 100.0) / nevner);
+            boolean erFlaskehals = (s == flaskehals && maksAntall > 0);
+            boolean erValgt = (s == valgtVeikartStatus);
+
+            double snittIStegTimer = stegAvvik.stream()
+                    .map(a -> a.oppdatertTid() != null ? a.oppdatertTid() : a.opprettetTid())
+                    .filter(Objects::nonNull)
+                    .mapToDouble(t -> Math.max(0.0, Duration.between(t, naa).toMinutes() / 60.0))
+                    .average()
+                    .orElse(0.0);
+
+            long kritiskeISteg = stegAvvik.stream()
+                    .filter(a -> a.alvorlighetsgrad() == Alvorlighetsgrad.KRITISK).count();
+            long godkjentKvalitet = stegAvvik.stream()
+                    .filter(AvvikOversikt::godkjentAvKvalitet).count();
+
+            Div stasjon = new Div();
+            stasjon.addClassName("rt-veikart-stasjon");
+            if (erFlaskehals) {
+                stasjon.addClassName("rt-veikart-stasjon-flaskehals");
+            }
+            if (erValgt) {
+                stasjon.addClassName("rt-veikart-stasjon-valgt");
+            }
+            stasjon.setTitle("Klikk for å se avvik i status «" + s.dbVerdi() + "»");
+            stasjon.addClickListener(e -> velgVeikartStatus(s));
+
+            Div topp = new Div();
+            Span nrOgNavn = new Span((i + 1) + ". " + s.dbVerdi());
+            nrOgNavn.getStyle().set("font-weight", "800").set("font-size", "0.84rem").set("color", "#142B49").set("display", "block");
+            Span rolleTxt = new Span(rolleHint.getOrDefault(s, ""));
+            rolleTxt.getStyle().set("font-size", "0.72rem").set("color", "#5F6B7A");
+            topp.add(nrOgNavn, rolleTxt);
+
+            Div tallRad = new Div();
+            tallRad.getStyle().set("display", "flex").set("align-items", "baseline").set("gap", "0.35rem").set("margin", "0.2rem 0");
+            Span stortTall = new Span(String.valueOf(antall));
+            stortTall.getStyle()
+                    .set("font-size", "1.65rem")
+                    .set("font-weight", "800")
+                    .set("line-height", "1.1")
+                    .set("color", erFlaskehals ? "#B45309" : (antall == 0 ? "#94A3B8" : "#005EB8"));
+            Span pctSpan = new Span("(" + pct + " %)");
+            pctSpan.getStyle().set("font-size", "0.82rem").set("font-weight", "600").set("color", "#465466");
+            tallRad.add(stortTall, pctSpan);
+
+            Div bunn = new Div();
+            bunn.getStyle().set("display", "flex").set("flex-direction", "column").set("gap", "0.25rem");
+
+            Span tidTxt = new Span(antall == 0 ? "Ingen i kø" : "Snitt " + formaterTimer(snittIStegTimer) + " i steg");
+            tidTxt.getStyle().set("font-size", "0.74rem").set("color", "#334155").set("font-weight", "600");
+            bunn.add(tidTxt);
+
+            Div merker = new Div();
+            merker.getStyle().set("display", "flex").set("flex-wrap", "wrap").set("gap", "0.25rem");
+            if (erFlaskehals) {
+                merker.add(lagLitenChip("Flaskehals", "#9A4D00", "#FEF3E0"));
+            }
+            if (kritiskeISteg > 0) {
+                merker.add(lagLitenChip("■ " + kritiskeISteg + " kritisk", "#A50E0E", "#FCE8E6"));
+            }
+            if (s == AvvikStatus.TIL_KONTROLL && godkjentKvalitet > 0) {
+                merker.add(lagLitenChip("✓ " + godkjentKvalitet + " klar for lukking", "#0D652D", "#E6F4EA"));
+            }
+            if (merker.getComponentCount() > 0) {
+                bunn.add(merker);
+            }
+
+            // Proporsjonal mini-linje nederst på stasjonen
+            Div miniSpor = new Div();
+            miniSpor.getStyle().set("height", "5px").set("background", "#E6EBF1").set("border-radius", "999px").set("overflow", "hidden").set("margin-top", "0.25rem");
+            Div miniFyll = new Div();
+            miniFyll.getStyle()
+                    .set("height", "100%")
+                    .set("width", pct + "%")
+                    .set("background", erFlaskehals ? "#D97706" : "#005EB8");
+            miniSpor.add(miniFyll);
+            bunn.add(miniSpor);
+
+            stasjon.add(topp, tallRad, bunn);
+            spor.add(stasjon);
+
+            Div pil = new Div(new Span("→"));
+            pil.addClassName("rt-veikart-pil");
+            spor.add(pil);
+        }
+
+        // Endestasjon: ✓ Lukket (forankrer historisk gjennomsnittlig behandlingstid!)
+        Div lukketStasjon = new Div();
+        lukketStasjon.addClassName("rt-veikart-stasjon");
+        lukketStasjon.addClassName("rt-veikart-stasjon-lukket");
+
+        Div lukketTopp = new Div();
+        Span lukketNavn = new Span("✓ 6. Lukket");
+        lukketNavn.getStyle().set("font-weight", "800").set("font-size", "0.84rem").set("color", "#0D652D").set("display", "block");
+        Span lukketHint = new Span("Fullført historikk");
+        lukketHint.getStyle().set("font-size", "0.72rem").set("color", "#2E6F40");
+        lukketTopp.add(lukketNavn, lukketHint);
+
+        Span lukketTall = new Span(String.valueOf(stats.totaltLukkede()));
+        lukketTall.getStyle().set("font-size", "1.65rem").set("font-weight", "800").set("color", "#0D652D").set("line-height", "1.1");
+
+        Div lukketBunn = new Div();
+        Span snittTotal = new Span("Snitt totalt: " + formaterTimer(histBehandlingTimer));
+        snittTotal.getStyle().set("font-size", "0.75rem").set("font-weight", "700").set("color", "#0D652D").set("display", "block");
+        Span snittAar = new Span("12-mnd snitt: " + formaterTimer(stats.periodeSammenligning().snittBehandlingTimerAar()));
+        snittAar.getStyle().set("font-size", "0.72rem").set("color", "#2E6F40");
+        lukketBunn.add(snittTotal, snittAar);
+
+        lukketStasjon.add(lukketTopp, lukketTall, lukketBunn);
+        spor.add(lukketStasjon);
+
+        kort.add(h, p, diagnose, faseBarWrap, spor);
+
+        // 4. Klikkbar detaljstripe når leder velger en stasjon i veikartet
+        if (valgtVeikartStatus != null) {
+            List<AvvikOversikt> valgte = avvikPerStatus.getOrDefault(valgtVeikartStatus, List.of());
+            Div detalj = new Div();
+            detalj.addClassName("rt-veikart-detalj");
+
+            HorizontalLayout hode = new HorizontalLayout();
+            hode.setWidthFull();
+            hode.setJustifyContentMode(JustifyContentMode.BETWEEN);
+            hode.setAlignItems(Alignment.CENTER);
+            hode.getStyle().set("flex-wrap", "wrap");
+
+            Span t = new Span("Avvik i «" + valgtVeikartStatus.dbVerdi() + "» (" + valgte.size() + " i " + scopeTekst + ")");
+            t.getStyle().set("font-weight", "700").set("color", "#142B49").set("font-size", "0.88rem");
+
+            HorizontalLayout knapper = new HorizontalLayout();
+            Button lukk = new Button("Skjul", e -> velgVeikartStatus(null));
+            lukk.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
+            Button tilListe = new Button("Åpne i avviksliste →", e ->
+                    getUI().ifPresent(ui -> ui.navigate(
+                            AvvikOversiktView.class,
+                            QueryParameters.simple(valgtOmradeId == null
+                                    ? Map.of("vis", "alle")
+                                    : Map.of("vis", "alle", "omrade", String.valueOf(valgtOmradeId))))));
+            tilListe.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_PRIMARY);
+            knapper.add(lukk, tilListe);
+            hode.add(t, knapper);
+            detalj.add(hode);
+
+            if (valgte.isEmpty()) {
+                Paragraph tom = new Paragraph("Ingen åpne avvik står i dette steget akkurat nå.");
+                tom.getStyle().set("margin", "0.4rem 0 0 0").set("font-size", "0.83rem").set("color", "#465466");
+                detalj.add(tom);
+            } else {
+                Div liste = new Div();
+                liste.getStyle().set("display", "flex").set("flex-wrap", "wrap").set("gap", "0.45rem").set("margin-top", "0.55rem");
+                for (AvvikOversikt a : valgte) {
+                    OffsetDateTime refTid = a.oppdatertTid() != null ? a.oppdatertTid() : a.opprettetTid();
+                    double timer = refTid == null ? 0.0 : Math.max(0.0, Duration.between(refTid, naa).toMinutes() / 60.0);
+                    String kode = a.komponentKode() != null ? a.komponentKode() + " · " : "";
+                    Span chip = new Span(kode + a.tittel() + " (" + a.alvorlighetsgrad().dbVerdi() + " · " + formaterTimer(timer) + ")");
+                    chip.getStyle()
+                            .set("background", "#FFFFFF")
+                            .set("border", "1px solid #C6D8EC")
+                            .set("border-radius", "6px")
+                            .set("padding", "0.3rem 0.55rem")
+                            .set("font-size", "0.79rem")
+                            .set("color", "#142B49");
+                    liste.add(chip);
+                }
+                detalj.add(liste);
+            }
+            kort.add(detalj);
+        }
+
         return kort;
+    }
+
+    private static Div lagVeikartPill(String tittel, String verdi, String under, String farge) {
+        Div boks = new Div();
+        boks.addClassName("rt-veikart-pill");
+        boks.getStyle().set("border-left", "4px solid " + farge);
+
+        Span lbl = new Span(tittel);
+        lbl.getStyle().set("font-size", "0.74rem").set("font-weight", "700").set("color", "#5F6B7A");
+        Span val = new Span(verdi);
+        val.getStyle().set("font-size", "0.94rem").set("font-weight", "800").set("color", farge);
+        Span sub = new Span(under);
+        sub.getStyle().set("font-size", "0.75rem").set("color", "#334155");
+
+        boks.add(lbl, val, sub);
+        return boks;
+    }
+
+    private static Span lagLitenChip(String tekst, String farge, String bakgrunn) {
+        Span s = new Span(tekst);
+        s.getStyle()
+                .set("font-size", "0.69rem")
+                .set("font-weight", "700")
+                .set("color", farge)
+                .set("background", bakgrunn)
+                .set("padding", "0.1rem 0.4rem")
+                .set("border-radius", "999px")
+                .set("white-space", "nowrap");
+        return s;
     }
 
     private static String formaterTimer(double timer) {

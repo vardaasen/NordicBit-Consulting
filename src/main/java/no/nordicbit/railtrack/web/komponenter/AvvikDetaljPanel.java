@@ -422,7 +422,13 @@ public class AvvikDetaljPanel extends Div {
             knapper.add(ark);
         }
 
-        kort.add(h, statusValg, alvorValg, ansvarligValg, oppdragFelt, kommentarFelt, knapper);
+        Details matriseHjelp = new Details("Risikomatrise: kriterier for Kritisk / Høy / Middels / Lav",
+                new RisikomatriseKomponent(null, true));
+        matriseHjelp.setOpened(false);
+        matriseHjelp.setWidthFull();
+        matriseHjelp.setVisible(kanTildele);
+
+        kort.add(h, statusValg, alvorValg, matriseHjelp, ansvarligValg, oppdragFelt, kommentarFelt, knapper);
         return kort;
     }
 

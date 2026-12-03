@@ -42,7 +42,7 @@
 | **Driftskoordinator** | **Web — Banekart (`/web/`)** | Interaktivt **Banekart** (Kartverket Topografisk / Gråtone, NLOD) med alle 15 beskrevne anleggskomponenter langs Område 1–3, fargekodet etter verste åpne avvik og `!`-merke for utildelte, med **Hurtigtildeling + 3-stegs instruksjonsveileder**, 1-klikks inspeksjonsutsendelse, live driftsmodell-velger og veksling til **Flyttavle** og **Tabell**. |
 | **Feltingeniør & Geolog** | **Web — Fagkø (`/web/`)** | Går rett til åpne fagavvik (f.eks. *Grunnforhold og ras* for geolog), skriver faglige vurderinger og teknisk oppdragsbeskrivelse på samme avvik — null duplikate skjemaer. |
 | **Kvalitetsingeniør** | **Web — Kontrollkø (`/web/`)** | Ser avvik som venter på godkjenning, sjekker før-/etter-bilder og målinger, godkjenner med tydelig merke (*«✓ Godkjent av kvalitet»*) eller returnerer til felt. |
-| **Ledelse** | **Web — Situasjonsbilde (`/web/ledelse`)** | **Koblet Banekart og Områdefordeling (Område 1–3)** som filtrerer synkront med 5-stegs statusflyt, samt interaktiv 12-måneders sesonggraf fordelt på fagområde — aggregert uten individmåling. |
+| **Ledelse** | **Web — Situasjonsbilde (`/web/ledelse`)** | **Koblet Banekart**, **horisontalt arbeidsflyt-veikart** (progresjon, flaskehals og gjennomsnittlig liggetid mot behandlingstid), **Områdefordeling (Område 1–3)**, **3×3 risikomatrise** (Konsekvens × Sannsynlighet) og interaktiv 12-måneders sesonggraf — aggregert uten individmåling. |
 
 **Direkte svar på tilbakemeldingene fra onsdagens oppfølgingsmøte:**
 - **Bilder og PDF-dokumenter:** Trygg opplasting og visning på både mobil og web.
@@ -134,4 +134,5 @@
   - *«Hva hvis feltingeniøren hos oss også skal kunne tildele oppdrag direkte?»* → Vis at det er bygget inn som konfigurerbar strategi (`RAILTRACK_DRIFTSMODELL=FELTINGENIOR_UTVIDET`) og testet i begge varianter.
   - *«Hva skjer hvis en felttekniker står ved et sperret spor og må ta neste oppdrag?»* → *WIP = 1* er en visningsregel som fjerner støy, ikke en tvangstrøye — teknikeren åpner bare *Neste i køen* og bytter aktivt kort med ett trykk.
   - *«Hvordan sikrer dere at bilder ikke blir en sikkerhetsrisiko?»* → Autentisert nedlasting, MIME-hviteliste, filsignaturkontroll (*magic bytes*), 5 MB-grense, sanitert filnavn og `X-Content-Type-Options: nosniff`.
+  - *«Hvordan skiller dere objektivt mellom Kritisk, Høy, Middels og Lav?»* → Alle alvorlighetsgrader er forankret i en felles **3×3 risikomatrise** (*Konsekvens for sikkerhet/togdrift × Sannsynlighet*) som ligger inne både ved innmelding på mobil/web, ved tildeling/prioritering og live i ledelsesoversikten.
   - *«Hvorfor bygget dere både prototype og ren v2?»* → Prototypen (`prototype-v1.2`) lot oss validere krav og endringer raskt med kunden; v2 bygget inn lærdommen med ren arkitektur, konfigurerbar driftsmodell og enklere arbeidsflater — samtidig som prototypen lå trygt som sikkerhetsnett.

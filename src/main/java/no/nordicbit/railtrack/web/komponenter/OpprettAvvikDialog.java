@@ -3,6 +3,7 @@ package no.nordicbit.railtrack.web.komponenter;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
@@ -106,7 +107,12 @@ public class OpprettAvvikDialog extends Dialog {
             dupBanner.setVisible(true);
         });
 
-        VerticalLayout layout = new VerticalLayout(kompFelt, kompInfo, dupBanner, alvorFelt, tittelFelt, beskrFelt);
+        Details matriseHjelp = new Details("Vis risikomatrise (Konsekvens × Sannsynlighet)",
+                new RisikomatriseKomponent(null, true));
+        matriseHjelp.setOpened(false);
+        matriseHjelp.setWidthFull();
+
+        VerticalLayout layout = new VerticalLayout(kompFelt, kompInfo, dupBanner, alvorFelt, matriseHjelp, tittelFelt, beskrFelt);
         layout.setPadding(false);
         layout.setSpacing(true);
         add(layout);
