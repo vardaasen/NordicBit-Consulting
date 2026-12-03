@@ -130,6 +130,7 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         setSpacing(true);
 
         BrukerInfo bruker = security.krevBruker();
+        populerFilterValg();
         initRolleStandard(bruker.rolle());
 
         this.detaljPanel = new AvvikDetaljPanel(
@@ -313,6 +314,32 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         return b;
     }
 
+    private void populerFilterValg() {
+        omradeFilter.setItems(omrader);
+        omradeFilter.setItemLabelGenerator(Omrade::navn);
+        omradeFilter.setClearButtonVisible(true);
+
+        kategoriFilter.setItems(kategorier);
+        kategoriFilter.setItemLabelGenerator(Kategori::navn);
+        kategoriFilter.setClearButtonVisible(true);
+
+        statusFilter.setItems(AvvikStatus.values());
+        statusFilter.setItemLabelGenerator(AvvikStatus::dbVerdi);
+        statusFilter.setClearButtonVisible(true);
+
+        alvorFilter.setItems(Alvorlighetsgrad.values());
+        alvorFilter.setItemLabelGenerator(Alvorlighetsgrad::etikettMedSymbol);
+        alvorFilter.setClearButtonVisible(true);
+
+        sorteringFilter.setItems("alvorlighet", "nyeste", "eldste");
+        sorteringFilter.setItemLabelGenerator(s -> switch (s) {
+            case "nyeste" -> "Nyeste først";
+            case "eldste" -> "Eldste først";
+            default -> "Alvorlighetsgrad";
+        });
+        sorteringFilter.setValue("alvorlighet");
+    }
+
     private Div lagFilterKort() {
         Div kort = new Div();
         kort.addClassName("rt-card");
@@ -325,33 +352,10 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         sokFelt.setValueChangeMode(ValueChangeMode.LAZY);
         sokFelt.addValueChangeListener(e -> oppdaterAlt());
 
-        omradeFilter.setItems(omrader);
-        omradeFilter.setItemLabelGenerator(Omrade::navn);
-        omradeFilter.setClearButtonVisible(true);
         omradeFilter.addValueChangeListener(e -> oppdaterAlt());
-
-        kategoriFilter.setItems(kategorier);
-        kategoriFilter.setItemLabelGenerator(Kategori::navn);
-        kategoriFilter.setClearButtonVisible(true);
         kategoriFilter.addValueChangeListener(e -> oppdaterAlt());
-
-        statusFilter.setItems(AvvikStatus.values());
-        statusFilter.setItemLabelGenerator(AvvikStatus::dbVerdi);
-        statusFilter.setClearButtonVisible(true);
         statusFilter.addValueChangeListener(e -> oppdaterAlt());
-
-        alvorFilter.setItems(Alvorlighetsgrad.values());
-        alvorFilter.setItemLabelGenerator(Alvorlighetsgrad::etikettMedSymbol);
-        alvorFilter.setClearButtonVisible(true);
         alvorFilter.addValueChangeListener(e -> oppdaterAlt());
-
-        sorteringFilter.setItems("alvorlighet", "nyeste", "eldste");
-        sorteringFilter.setItemLabelGenerator(s -> switch (s) {
-            case "nyeste" -> "Nyeste først";
-            case "eldste" -> "Eldste først";
-            default -> "Alvorlighetsgrad";
-        });
-        sorteringFilter.setValue("alvorlighet");
         sorteringFilter.addValueChangeListener(e -> oppdaterAlt());
 
         Button nullstill = new Button("Nullstill", e -> {

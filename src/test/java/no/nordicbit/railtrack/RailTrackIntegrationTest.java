@@ -52,6 +52,27 @@ class RailTrackIntegrationTest {
     @Autowired
     JdbcClient jdbc;
 
+    @Autowired
+    no.nordicbit.railtrack.avvik.AvvikTjeneste avvikTjeneste;
+
+    @Autowired
+    no.nordicbit.railtrack.inspeksjon.InspeksjonTjeneste inspeksjonTjeneste;
+
+    @Autowired
+    no.nordicbit.railtrack.vedlegg.VedleggTjeneste vedleggTjeneste;
+
+    @Autowired
+    no.nordicbit.railtrack.statistikk.StatistikkTjeneste statistikkTjeneste;
+
+    @Autowired
+    no.nordicbit.railtrack.komponent.KomponentRepository komponentRepository;
+
+    @Autowired
+    no.nordicbit.railtrack.bruker.BrukerRepository brukerRepository;
+
+    @Autowired
+    no.nordicbit.railtrack.bruker.TilgangsKontroll tilgangsKontroll;
+
     private MockHttpSession loggInnSom(String epost) throws Exception {
         MvcResult result = mvc.perform(post("/api/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -825,5 +846,19 @@ class RailTrackIntegrationTest {
         mvc.perform(get("/api/avvik/abc").session(koordinator))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.feil").exists());
+
+        // 7. Regresjonstest: AvvikOversiktView konstrueres feilfritt for samtlige 6 roller (inkl. Geolog & Kvalitetsingeniør)
+        for (var bruker : brukerRepository.hentAlleAktive()) {
+            var fakeSec = new no.nordicbit.railtrack.web.SecurityHelper(null, tilgangsKontroll) {
+                @Override
+                public java.util.Optional<no.nordicbit.railtrack.bruker.BrukerInfo> innloggetBruker() {
+                    return java.util.Optional.of(bruker);
+                }
+            };
+            var view = new no.nordicbit.railtrack.web.AvvikOversiktView(
+                    avvikTjeneste, inspeksjonTjeneste, vedleggTjeneste,
+                    statistikkTjeneste, komponentRepository, brukerRepository, fakeSec);
+            assertThat(view).as("AvvikOversiktView skal instansieres feilfritt for " + bruker.rolle()).isNotNull();
+        }
     }
 }
