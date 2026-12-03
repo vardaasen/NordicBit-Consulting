@@ -748,42 +748,49 @@ HUSK OPPGAVEKRAVENE I DEMOEN: registrering → oppfølging → historikk + søk/
       </div>
     </section>
 
-    <!-- SLIDE 9: VEIEN VIDERE + SPØRSMÅL -->
-    <section class="slide dark" data-notes="⏱ 13:30 – 15:00 | AVSLUTNING & SPØRSMÅLSRUNDE
+    <!-- SLIDE 9: VEIEN VIDERE (FASEPLAN & VEILEDENDE BUDSJETT) + SPØRSMÅL -->
+    <section class="slide dark" data-notes="⏱ 11:30 – 13:30 | VEIEN TIL PRODUKSJON, VEILEDENDE BUDSJETT & SPØRSMÅLSRUNDE
 
-• Oppsummer på 20 sekunder:
-  «RailTrack er ikke en skisse — det er en testet, sikker og tilpasningsdyktig grunnmur som allerede støtter hele arbeidsflyten i Bane NORs driftsavdeling.»
-• Pek på de 3 stegene videre etter uke 49:
-  1. Offline-kø (IndexedDB) for tunneler og fjellstrekninger.
-  2. Bane NOR SSO (Entra ID), skylagring og Banedata / Geonorge (PostGIS).
-  3. Automatisk varsling ved kritiske utildelte avvik — og endelig valg av driftsmodell.
+• Oppsummer med tydelig skille mellom HVA SOM ER FERDIG I DAG og HVA SOM KREVES FØR PRODUKSJON:
+  1. Fase 1 · Pilot (Uke 1–4, ~120 t · veiledende 160–200 k NOK): Bane NOR SSO/MFA (Entra ID), produksjons-HTTPS, skylagring (S3/Azure Blob bak ferdig port) og pilot på Område 1–3.
+  2. Fase 2 · Felt & Banedata (Uke 5–10, ~180 t · veiledende 240–300 k NOK): Ekte offline-kø (IndexedDB) i tunnel, Banedata/PostGIS-synk og SMS-eskalering.
+  3. Fase 3 · Drift (Løpende · 15–25 k NOK/mnd): Skyhosting og vedlikehold — 0 kr i kommersielle kart-, database- eller rammeverkslisenser (åpen kildekode + NLOD/ODbL)!
+• Understrek ærlig at tallene er veiledende konsulentestimater (ikke fastpris før endelig omfangsavklaring med Bane NORs IT/sikkerhet).
 • «Tusen takk for oppmerksomheten — jeg åpner gjerne for spørsmål!»
 
-👉 KLIKK NÅ PÅ FANEN «SPØRSMÅL & SVAR (Q&A)» ØVERST I DETTE VINDUET FOR FERDIGE SVAR!">
-      <div class="kicker">Klar for videreutvikling etter uke 49</div>
-      <h2>Veien videre med Bane NOR</h2>
+👉 KLIKK NÅ PÅ FANEN «SPØRSMÅL & SVAR (Q&A)» ØVERST I DETTE VINDUET FOR 12 FERDIGE SVAR!">
+      <div class="kicker">Plan for fullføring · Veiledende ramme</div>
+      <h2>Veien til produksjon med Bane NOR</h2>
       <div class="stage">
-        <svg viewBox="0 0 1200 470" role="img" aria-label="Veien videre etter uke 49 og spørsmålsrunde">
-          <!-- 3 neste-steg-kort -->
-          <rect x="40" y="30" width="340" height="190" rx="20" fill="rgba(255,255,255,0.08)" stroke="rgba(147,197,253,0.35)" stroke-width="1.5"/>
-          <text x="210" y="92" fill="#93C5FD" font-size="38" text-anchor="middle">☁</text>
-          <text x="210" y="138" fill="#FFFFFF" font-size="22" font-weight="900" text-anchor="middle">Offline i tunnel</text>
-          <text x="210" y="172" fill="#CBD5E1" font-size="16" text-anchor="middle">Lokal synk-kø (IndexedDB)</text>
+        <svg viewBox="0 0 1200 470" role="img" aria-label="3-faset plan til produksjon med veiledende estimat og spørsmålsrunde">
+          <!-- Fase 1 -->
+          <rect x="40" y="20" width="340" height="215" rx="20" fill="rgba(255,255,255,0.08)" stroke="rgba(147,197,253,0.4)" stroke-width="1.5"/>
+          <rect x="65" y="40" width="128" height="28" rx="14" fill="#005EB8"/><text x="129" y="59" fill="#FFFFFF" font-size="13" font-weight="900" text-anchor="middle">FASE 1 · UKE 1–4</text>
+          <text x="65" y="102" fill="#FFFFFF" font-size="23" font-weight="900">Pilot &amp; sikkerhet</text>
+          <text x="65" y="132" fill="#CBD5E1" font-size="15">Entra ID (SSO/MFA) · HTTPS</text>
+          <text x="65" y="156" fill="#CBD5E1" font-size="15">S3/Blob-port · Valgt driftsmodell</text>
+          <text x="65" y="206" fill="#93C5FD" font-size="19" font-weight="900">~120 t · 160–200 k NOK</text>
 
-          <rect x="430" y="30" width="340" height="190" rx="20" fill="rgba(255,255,255,0.08)" stroke="rgba(147,197,253,0.35)" stroke-width="1.5"/>
-          <text x="600" y="92" fill="#93C5FD" font-size="38" text-anchor="middle">⇄</text>
-          <text x="600" y="138" fill="#FFFFFF" font-size="22" font-weight="900" text-anchor="middle">SSO &amp; Banedata</text>
-          <text x="600" y="172" fill="#CBD5E1" font-size="16" text-anchor="middle">Entra ID · Skylagring · PostGIS</text>
+          <!-- Fase 2 -->
+          <rect x="430" y="20" width="340" height="215" rx="20" fill="rgba(255,255,255,0.08)" stroke="rgba(147,197,253,0.4)" stroke-width="1.5"/>
+          <rect x="455" y="40" width="136" height="28" rx="14" fill="#005EB8"/><text x="523" y="59" fill="#FFFFFF" font-size="13" font-weight="900" text-anchor="middle">FASE 2 · UKE 5–10</text>
+          <text x="455" y="102" fill="#FFFFFF" font-size="23" font-weight="900">Felt &amp; integrasjon</text>
+          <text x="455" y="132" fill="#CBD5E1" font-size="15">Offline-kø (IndexedDB) i tunnel</text>
+          <text x="455" y="156" fill="#CBD5E1" font-size="15">Banedata / PostGIS · SMS-varsling</text>
+          <text x="455" y="206" fill="#93C5FD" font-size="19" font-weight="900">~180 t · 240–300 k NOK</text>
 
-          <rect x="820" y="30" width="340" height="190" rx="20" fill="rgba(255,255,255,0.08)" stroke="rgba(147,197,253,0.35)" stroke-width="1.5"/>
-          <text x="990" y="92" fill="#93C5FD" font-size="38" text-anchor="middle">!</text>
-          <text x="990" y="138" fill="#FFFFFF" font-size="22" font-weight="900" text-anchor="middle">Varsling &amp; valg</text>
-          <text x="990" y="172" fill="#CBD5E1" font-size="16" text-anchor="middle">SMS-eskalering · Endelig driftsmodell</text>
+          <!-- Fase 3 -->
+          <rect x="820" y="20" width="340" height="215" rx="20" fill="rgba(19,115,51,0.22)" stroke="#4ADE80" stroke-width="1.5"/>
+          <rect x="845" y="40" width="144" height="28" rx="14" fill="#137333"/><text x="917" y="59" fill="#FFFFFF" font-size="13" font-weight="900" text-anchor="middle">FASE 3 · LØPENDE</text>
+          <text x="845" y="102" fill="#FFFFFF" font-size="23" font-weight="900">Drift &amp; forvaltning</text>
+          <text x="845" y="132" fill="#DCFCE7" font-size="15">Skyhosting, overvåking &amp; sikkerhet</text>
+          <text x="845" y="156" fill="#86EFAC" font-size="15" font-weight="800">0 kr i kart-/rammeverkslisenser</text>
+          <text x="845" y="206" fill="#4ADE80" font-size="19" font-weight="900">15–25 k NOK / mnd</text>
 
           <!-- Stort Q&A-felt -->
-          <rect x="40" y="270" width="1120" height="165" rx="22" fill="#005EB8"/>
+          <rect x="40" y="268" width="1120" height="170" rx="22" fill="#005EB8"/>
           <text x="600" y="346" fill="#FFFFFF" font-size="50" font-weight="900" text-anchor="middle">Takk — spørsmål?</text>
-          <text x="600" y="395" fill="#DBEAFE" font-size="20" font-weight="600" text-anchor="middle">NordicBit Consulting  ·  RailTrack for Bane NOR</text>
+          <text x="600" y="396" fill="#DBEAFE" font-size="19" font-weight="600" text-anchor="middle">NordicBit Consulting  ·  RailTrack for Bane NOR  ·  Veiledende estimater eks. mva</text>
         </svg>
       </div>
     </section>
@@ -844,6 +851,10 @@ HUSK OPPGAVEKRAVENE I DEMOEN: registrering → oppfølging → historikk + søk/
       {
         q: "Hvorfor ser feltteknikeren bare ett oppdrag av gangen (WIP = 1)?",
         a: "Det er en visningsregel for å redusere kognitiv belastning ute i sporet, ikke en tvangstrøye. Hvis et spor er sperret, åpner teknikeren bare «Neste i køen» rett under Fokuskortet og bytter aktivt oppdrag med ett trykk."
+      },
+      {
+        q: "Hva koster det å ta RailTrack fra pilot til produksjon (budsjett og tidsplan)?",
+        a: "Veiledende estimat er to tydelige faser på totalt ~10 uker (400–500 k NOK eks. mva): Fase 1 Pilot (4 uker, ~120 t / 160–200 k) for Entra ID SSO, HTTPS og skylagring; Fase 2 Felt & Integrasjon (6 uker, ~180 t / 240–300 k) for IndexedDB offline-kø, Banedata/PostGIS-synk og SMS-varsling. Løpende drift og forvaltning estimeres til 15–25 k/mnd — med 0 kr i kommersielle rammeverks- og kartlisenser (Java/Spring/Vaadin Core Apache 2.0, PostgreSQL, OSM/Kartverket NLOD)."
       },
       {
         q: "Hvorfor bygget dere først en prototype og deretter et rent v2-nybygg?",
@@ -918,7 +929,7 @@ HUSK OPPGAVEKRAVENE I DEMOEN: registrering → oppfølging → historikk + søk/
         </div>
         <div class="tabs">
           <button class="tab active" id="tabNotes" onclick="showTab('notes')">1. Talenotater (synkronisert)</button>
-          <button class="tab" id="tabQa" onclick="showTab('qa')">2. Spørsmål &amp; Svar (Q&amp;A-bank · 11 svar)</button>
+          <button class="tab" id="tabQa" onclick="showTab('qa')">2. Spørsmål &amp; Svar (Q&amp;A-bank · 12 svar)</button>
         </div>
         <div class="pane active" id="paneNotes">
           <div class="notes" id="nts"></div>
