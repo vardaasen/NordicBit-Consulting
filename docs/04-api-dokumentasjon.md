@@ -2,8 +2,8 @@
 
 **Konsulentselskap:** NordicBit Consulting  
 **Oppdragsgiver:** Bane NOR *(fiktiv driftsavdeling)*  
-**Versjon:** v1.2 (oppdatert etter oppfølgingsmøte 2 med endringsbestillingene `END-01`, `END-02`, `END-03`)  
-**Grunnlag:** [`docs/02-kravspesifikasjon.md`](./02-kravspesifikasjon.md) (v1.2), [`docs/03-systemdokumentasjon.md`](./03-systemdokumentasjon.md) (v1.2), [`docs/05-oppfolgingsmote.md`](./05-oppfolgingsmote.md), `ADR-004`–`ADR-007`
+**Versjon:** v2.0 (ren domenemodell og package-by-feature etter `ADR-008`, inkl. `END-01`–`END-03` og konfigurerbar `Driftsmodell`)  
+**Grunnlag:** [`docs/02-kravspesifikasjon.md`](./02-kravspesifikasjon.md) (v1.2), [`docs/03-systemdokumentasjon.md`](./03-systemdokumentasjon.md) (v2.0), [`docs/05-oppfolgingsmote.md`](./05-oppfolgingsmote.md), `ADR-004`–`ADR-008`
 
 ---
 
@@ -14,33 +14,33 @@ Webapplikasjonen (`/web/*`, Vaadin 25) og den frittstående mobilapplikasjonen (
 - **Base-URL (lokalt):** `http://localhost:8080/api`
 - **Format:** `application/json; charset=UTF-8` *(samt `multipart/form-data` for filopplasting og binær strøm for vedleggsnedlasting)*
 - **Autentisering (`NFR-1`):** Alle endepunkter under `/api/**` unntatt `POST /api/login` og `POST /api/logout` krever gyldig innlogget sesjon. Ved innlogging roteres sesjons-ID (`changeSessionId()`). Uautentiserte kall gir alltid `401 Unauthorized` med JSON-svar.
-- **Tilgangsstyring (RBAC, `NFR-1`):** Håndheves sentralt på tjeneren i [`TilgangsKontroll.java`](../src/main/java/no/nordicbit/railtrack/security/TilgangsKontroll.java) og [`AvvikService.java`](../src/main/java/no/nordicbit/railtrack/service/AvvikService.java). Uautoriserte kall får alltid `403 Forbidden`.
-- **CSRF-vurdering:** Vaadin-kjeden (`/web/**`) beholder full innebygd CSRF-beskyttelse. For `/api/**` dempes risikoen av `SameSite=Lax`-cookie i v1.2; for internettproduksjon anbefales `CookieCsrfTokenRepository` eller bearer-tokens (videreutvikling etter uke 49).
+- **Tilgangsstyring (RBAC + konfigurerbar `Driftsmodell`, `NFR-1`, `ADR-008`):** Håndheves sentralt på tjeneren i [`TilgangsKontroll.java`](../src/main/java/no/nordicbit/railtrack/bruker/TilgangsKontroll.java), [`Statusovergang.java`](../src/main/java/no/nordicbit/railtrack/avvik/Statusovergang.java) og feature-tjenestene ([`AvvikTjeneste`](../src/main/java/no/nordicbit/railtrack/avvik/AvvikTjeneste.java), [`InspeksjonTjeneste`](../src/main/java/no/nordicbit/railtrack/inspeksjon/InspeksjonTjeneste.java), [`VedleggTjeneste`](../src/main/java/no/nordicbit/railtrack/vedlegg/VedleggTjeneste.java), [`StatistikkTjeneste`](../src/main/java/no/nordicbit/railtrack/statistikk/StatistikkTjeneste.java)). Uautoriserte kall får alltid `403 Forbidden`. Aktiv driftsmodell styres via miljøvariabelen `RAILTRACK_DRIFTSMODELL` (`KOORDINATOR_STYRT` [standard] eller `FELTINGENIOR_UTVIDET`).
+- **CSRF-vurdering:** Vaadin-kjeden (`/web/**`) beholder full innebygd CSRF-beskyttelse. For `/api/**` dempes risikoen av `SameSite=Lax`-cookie i v2.0; for internettproduksjon anbefales `CookieCsrfTokenRepository` eller bearer-tokens (videreutvikling etter uke 49).
 - **Feilformat (`NFR-2`):** Alle validerings-, tilgangs- og ressursfeil returnerer rent JSON-objekt `{"feil": "<tydelig norsk forklaring>"}` uten stacktrace.
 
 ---
 
-## 2. Oversikt over endepunkter (v1.2)
+## 2. Oversikt over endepunkter (v2.0)
 
 | Metode | Endepunkt | Kravsporing | Roller med tilgang | Beskrivelse |
 | :--- | :--- | :--- | :--- | :--- |
 | `POST` | `/api/login` | `NFR-1` | Offentlig | Autentiserer bruker (BCrypt), roterer sesjons-ID og setter `HttpOnly`-cookie |
 | `POST` | `/api/logout` | `NFR-1` | Alle | Invaliderer aktiv sesjon (`204 No Content`) |
-| `GET` | `/api/me` | `NFR-1` | Alle innloggede | Returnerer innlogget brukerinfo (uten passord-hash) |
-| `GET` | `/api/metadata` | `FR-1`, `END-02` | Alle innloggede | Henter Område 1–3, kategorier, **15 beskrevne komponenter**, brukere og kodeverk |
-| `GET` | `/api/avvik` | `FR-2`, `FR-9` | Alle innloggede | Henter aktive avvik med søk (inkl. komponentkode), filter og sortering; dataminimert for `FELTTEKNIKER` |
+| `GET` | `/api/me` | `NFR-1`, `ADR-008` | Alle innloggede | Returnerer innlogget brukerinfo (uten passord-hash) samt aktiv `driftsmodell` |
+| `GET` | `/api/metadata` | `FR-1`, `END-02`, `ADR-008` | Alle innloggede | Henter Område 1–3, kategorier, **15 beskrevne komponenter**, brukere, kodeverk og aktiv `driftsmodell` |
+| `GET` | `/api/avvik` | `FR-2`, `FR-9` | Alle innloggede | Henter aktive avvik med søk (inkl. komponentkode), filter, sortering og `godkjentAvKvalitet`; dataminimert for `FELTTEKNIKER` |
 | `GET` | `/api/avvik/duplikater` | `FR-3`, `END-02` | Alle innloggede | Eksakt duplikatkontroll på `komponentId` samt relaterte åpne avvik i samme område/sted |
-| `GET` | `/api/avvik/{id}` | `FR-2`, `FR-5`, `FR-7`, `FR-11` | Alle innloggede | Henter komplett avviksdetalj inkl. komponentinfo, oppdragsbeskrivelse, **vedlegg**, vurderinger og historikk |
+| `GET` | `/api/avvik/{id}` | `FR-2`, `FR-5`, `FR-7`, `FR-11` | Alle innloggede | Henter komplett avviksdetalj inkl. komponentinfo, oppdragsbeskrivelse, `godkjentAvKvalitet`, **vedlegg**, vurderinger og historikk |
 | `POST` | `/api/avvik` | `FR-1`, `END-02`, `END-03` | Alle unntatt `LEDELSE` | Oppretter avvik på en komponent (og valgfritt `inspeksjonsoppdragId`); arver område/kategori/sted fra komponenten |
-| `PATCH` | `/api/avvik/{id}` | `FR-4`, `FR-6`, `END-03` | Rolleavhengig | Oppdaterer status, alvorlighet, ansvarlig og `oppdragsbeskrivelse` (påkrevd ved tildeling til `FELTTEKNIKER`) |
+| `PATCH` | `/api/avvik/{id}` | `FR-4`, `FR-6`, `END-03` | Rolle- og driftsmodellavhengig | Oppdaterer status (`Statusovergang`), alvorlighet, ansvarlig (`Tildeling`) og `oppdragsbeskrivelse` (påkrevd ved tildeling til `FELTTEKNIKER`) |
 | `DELETE` | `/api/avvik/{id}` | `FR-10`, `FR-7` | `DRIFTSKOORDINATOR` | Myk arkivering (`arkivert = TRUE`); bevarer uforanderlig historikk (`204`) |
 | `POST` | `/api/avvik/{id}/vurderinger` | `FR-5` | Alle unntatt `LEDELSE` | Legger til tverrfaglig vurdering eller utført arbeid på samme avvik (`201`) |
 | `POST` | `/api/avvik/{id}/vedlegg` | `FR-11`, `END-01` | Alle unntatt `LEDELSE` | Laster opp bilde (`image/jpeg`, `image/png`, `image/webp`) eller PDF (`application/pdf`, maks 5 MB) som `multipart/form-data` (`201`) |
 | `GET` | `/api/avvik/{id}/vedlegg/{vedleggId}` | `FR-11`, `END-01`, `NFR-1` | Alle innloggede | Autentisert visning/nedlasting av vedlegg med `X-Content-Type-Options: nosniff` |
 | `GET` | `/api/avvik/{id}/historikk` | `FR-7` | Alle innloggede | Henter kronologisk, uforanderlig endringshistorikk |
 | `GET` | `/api/inspeksjonsoppdrag` | `FR-13`, `END-03` | Alle innloggede | Henter beskrevne inspeksjonsoppdrag (kun egne for `FELTTEKNIKER`; alle for øvrige) |
-| `POST` | `/api/inspeksjonsoppdrag` | `FR-13`, `END-03` | `DRIFTSKOORDINATOR`, `FELTINGENIOR` | Oppretter nytt beskrevet inspeksjonsoppdrag på en komponent (`201`) |
-| `PATCH` | `/api/inspeksjonsoppdrag/{id}` | `FR-13`, `END-03` | Alle unntatt `LEDELSE` | Oppdaterer status (`Planlagt` / `Pågår` / `Fullført`) på inspeksjonsoppdrag |
+| `POST` | `/api/inspeksjonsoppdrag` | `FR-13`, `END-03`, `ADR-008` | `DRIFTSKOORDINATOR` *(+ `FELTINGENIOR` i `FELTINGENIOR_UTVIDET`)* | Oppretter nytt beskrevet inspeksjonsoppdrag på en komponent (`201`) |
+| `PATCH` | `/api/inspeksjonsoppdrag/{id}` | `FR-13`, `END-03` | `DRIFTSKOORDINATOR`, `FELTINGENIOR`, `FELTTEKNIKER` *(kun egne)* | Oppdaterer status (`Planlagt` / `Pågår` / `Fullført`) på inspeksjonsoppdrag |
 | `GET` | `/api/statistikk` | `FR-8` | `LEDELSE`, `DRIFTSKOORDINATOR`, `KVALITETSINGENIOR` | Aggregerte nøkkeltall, 12-mnd sesong × kategori (`60` rader) og periode-sammenligning |
 
 ---
@@ -59,7 +59,7 @@ Webapplikasjonen (`/web/*`, Vaadin 25) og den frittstående mobilapplikasjonen (
   "alvorlighetsgrad": "Høy"
 }
 ```
-- Når `komponentId` eller `inspeksjonsoppdragId` oppgis, utleder `AvvikService` automatisk `omradeId`, `kategoriId` og `sted` fra `komponenter`-tabellen.
+- Når `komponentId` eller `inspeksjonsoppdragId` oppgis, utleder `AvvikTjeneste` automatisk `omradeId`, `kategoriId` og `sted` fra `komponenter`-tabellen.
 - Dersom avviket meldes fra et inspeksjonsoppdrag med status `Planlagt`, flyttes oppdraget automatisk til `Pågår`.
 
 ### 3.2 Påkrevd oppdragsbeskrivelse ved felt-tildeling (`PATCH /api/avvik/{id}`, `END-03`)

@@ -105,3 +105,94 @@ body {
     font-size: 0.9rem;
     color: #465466;
 }
+
+.rt-komp-pill {
+    background: var(--bn-navy);
+    color: var(--bn-white);
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.rt-godkjent-badge {
+    background: #E6F4EA;
+    color: #0D652D;
+    border: 1px solid #B3DFC0;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.rt-master-detail {
+    display: flex;
+    gap: 1rem;
+    width: 100%;
+    align-items: flex-start;
+    flex-wrap: wrap;
+}
+
+.rt-master-pane {
+    flex: 1 1 560px;
+    min-width: 0;
+}
+
+.rt-detail-pane {
+    flex: 0 0 430px;
+    max-width: 100%;
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+}
+
+.rt-flyttavle {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(195px, 1fr));
+    gap: 0.75rem;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+}
+
+.rt-kolonne {
+    background: #F8FAFC;
+    border: 1px solid var(--bn-border);
+    border-radius: 10px;
+    padding: 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 280px;
+}
+
+.rt-kolonne-head {
+    border-bottom: 2px solid var(--bn-blue-light);
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.15rem;
+}
+
+.rt-kort {
+    background: var(--bn-white);
+    border: 1px solid var(--bn-border);
+    border-radius: 8px;
+    padding: 0.65rem;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.rt-kort:hover {
+    border-color: var(--bn-blue);
+    box-shadow: 0 2px 6px rgba(0, 94, 184, 0.12);
+}
+
+.rt-kort-valgt {
+    border: 2px solid var(--bn-blue);
+    background: #F7FBFF;
+}

@@ -3,9 +3,7 @@ package no.nordicbit.railtrack.web;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.login.LoginForm;
 import com.vaadin.flow.component.login.LoginI18n;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -16,7 +14,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 
 @Route("login")
-@PageTitle("Logg inn | RailTrack")
+@PageTitle("Logg inn | RailTrack (Bane NOR)")
 @AnonymousAllowed
 public class LoginView extends VerticalLayout implements BeforeEnterObserver {
 
@@ -26,53 +24,48 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         setSizeFull();
         setAlignItems(Alignment.CENTER);
         setJustifyContentMode(JustifyContentMode.CENTER);
-        getStyle().set("padding", "1.5rem");
+        getStyle().set("background-color", "#F3F5F7");
 
-        Div headerCard = new Div();
-        headerCard.addClassName("rt-header");
-        headerCard.getStyle()
-                .set("max-width", "540px")
-                .set("border-radius", "10px 10px 0 0")
-                .set("text-align", "center");
+        Div kort = new Div();
+        kort.addClassName("rt-card");
+        kort.setWidth("min(460px, 92vw)");
 
-        H1 title = new H1("RailTrack");
-        title.getStyle().set("margin", "0").set("font-size", "1.8rem");
-        Span subtitle = new Span("Teknisk avvikshåndtering — Bane NOR (fiktiv driftsavdeling)");
-        subtitle.getStyle().set("font-size", "0.95rem").set("opacity", "0.9");
-        headerCard.add(title, subtitle);
+        H1 tittel = new H1("RailTrack — Bane NOR");
+        tittel.getStyle().set("color", "#142B49").set("margin", "0 0 0.25rem 0").set("font-size", "1.6rem");
 
-        Div formCard = new Div();
-        formCard.addClassName("rt-card");
-        formCard.getStyle()
-                .set("max-width", "540px")
-                .set("width", "100%")
-                .set("box-sizing", "border-box")
-                .set("border-radius", "0 0 10px 10px")
-                .set("border-top", "none");
+        Paragraph undertittel = new Paragraph("Digital avvikshåndtering for Område 1, 2 og 3 (100 % fiktive demodata)");
+        undertittel.getStyle().set("color", "#465466").set("margin", "0 0 1rem 0");
 
-        loginForm.setI18n(lagNorskI18n());
+        LoginI18n i18n = LoginI18n.createDefault();
+        i18n.getForm().setTitle("Logg inn på arbeidsflaten");
+        i18n.getForm().setUsername("E-postadresse");
+        i18n.getForm().setPassword("Passord");
+        i18n.getForm().setSubmit("Logg inn");
+        i18n.getErrorMessage().setTitle("Innlogging feilet");
+        i18n.getErrorMessage().setMessage("Kontroller e-postadresse og passord.");
+        loginForm.setI18n(i18n);
         loginForm.setForgotPasswordButtonVisible(false);
         loginForm.setAction("/web/login");
 
-        Anchor mobilLenke = new Anchor("/felt/", "Åpne Mobil-PWA for felttekniker (/felt/) →");
-        mobilLenke.getStyle()
-                .set("display", "inline-block")
-                .set("margin-top", "0.5rem")
-                .set("color", "#005EB8")
-                .set("font-weight", "600");
+        Div demoBoks = new Div();
+        demoBoks.addClassName("rt-info-banner");
+        demoBoks.getStyle().set("margin-top", "1rem").set("font-size", "0.86rem");
+        demoBoks.add(
+                new Paragraph("Syntetiske demokontoer (passord for alle: railtrack2026):"),
+                new Paragraph("• Driftskoordinator: koordinator@railtrack.example"),
+                new Paragraph("• Felttekniker: felttekniker@railtrack.example"),
+                new Paragraph("• Feltingeniør: feltingenior@railtrack.example"),
+                new Paragraph("• Geolog: geolog@railtrack.example"),
+                new Paragraph("• Kvalitetsingeniør: kvalitet@railtrack.example"),
+                new Paragraph("• Ledelse: ledelse@railtrack.example")
+        );
+        demoBoks.getChildren().forEach(c -> c.getElement().getStyle().set("margin", "0.2rem 0"));
 
-        Div demoBoks = lagDemoKontoOversikt();
+        Anchor feltLenke = new Anchor("/felt/", "Gå til Mobil-PWA for feltteknikere (/felt/) →");
+        feltLenke.getStyle().set("display", "inline-block").set("margin-top", "1rem").set("font-weight", "600").set("color", "#005EB8");
 
-        formCard.add(loginForm, mobilLenke, demoBoks);
-
-        VerticalLayout wrapper = new VerticalLayout(headerCard, formCard);
-        wrapper.setPadding(false);
-        wrapper.setSpacing(false);
-        wrapper.setAlignItems(Alignment.STRETCH);
-        wrapper.setWidthFull();
-        wrapper.setMaxWidth("540px");
-
-        add(wrapper);
+        kort.add(tittel, undertittel, loginForm, demoBoks, feltLenke);
+        add(kort);
     }
 
     @Override
@@ -80,53 +73,5 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         if (event.getLocation().getQueryParameters().getParameters().containsKey("error")) {
             loginForm.setError(true);
         }
-    }
-
-    private static LoginI18n lagNorskI18n() {
-        LoginI18n i18n = LoginI18n.createDefault();
-        LoginI18n.Form form = i18n.getForm();
-        form.setTitle("Logg inn i arbeidsflaten");
-        form.setUsername("E-postadresse");
-        form.setPassword("Passord");
-        form.setSubmit("Logg inn");
-        i18n.setForm(form);
-
-        LoginI18n.ErrorMessage err = i18n.getErrorMessage();
-        err.setTitle("Innlogging feilet");
-        err.setMessage("Ugyldig e-post eller passord. Kontroller opplysningene og prøv igjen.");
-        i18n.setErrorMessage(err);
-        return i18n;
-    }
-
-    private static Div lagDemoKontoOversikt() {
-        Div boks = new Div();
-        boks.addClassName("rt-info-banner");
-        boks.getStyle().set("margin-top", "1rem").set("font-size", "0.86rem");
-
-        H2 heading = new H2("Syntetiske demokontoer (fiktive data)");
-        heading.getStyle().set("font-size", "0.95rem").set("margin", "0 0 0.4rem 0");
-
-        Paragraph passInfo = new Paragraph("Felles demopassord for alle roller: railtrack2026");
-        passInfo.getStyle().set("margin", "0 0 0.4rem 0").set("font-weight", "600");
-
-        Div liste = new Div();
-        String[][] kontoer = {
-                {"Driftskoordinator", "koordinator@railtrack.example"},
-                {"Felttekniker", "felttekniker@railtrack.example"},
-                {"Feltingeniør", "feltingenior@railtrack.example"},
-                {"Geolog", "geolog@railtrack.example"},
-                {"Kvalitetsingeniør", "kvalitet@railtrack.example"},
-                {"Ledelse", "ledelse@railtrack.example"}
-        };
-        for (String[] rad : kontoer) {
-            Div linje = new Div();
-            linje.setText(rad[0] + ": " + rad[1]);
-            linje.getStyle().set("font-family", "ui-monospace, SFMono-Regular, Menlo, monospace")
-                    .set("font-size", "0.8rem");
-            liste.add(linje);
-        }
-
-        boks.add(heading, passInfo, liste);
-        return boks;
     }
 }

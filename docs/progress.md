@@ -30,8 +30,9 @@ flowchart BT
     Tester["✓ Automatiske API- og databasetester"]
 
     Mote2["✓ Oppfølgingsmøte onsdag og endringshåndtering (END-01–03)"]
-    Sluttest["▶ Sluttesting, sikkerhet og Checkpoint 4"]
-    Pitch["Salgspitch, live demo og sluttleveranse"]
+    CleanV2["✓ Rent domenenybygg v2.0 (Lean UX, Driftsmodell, 20/20 tester)"]
+    Sluttest["✓ Checkpoint 4, Trivy/Semgrep/Gitleaks & PR klar"]
+    Pitch["▶ Visuell kontroll, skjermbilder og salgspitch (torsdag)"]
 
     Org --- Mote1
     Mote1 --- Krav
@@ -55,16 +56,16 @@ flowchart BT
     Mobil --- Mote2
     Tester --- Mote2
 
-    Mote2 --- Sluttest
+    Mote2 --- CleanV2
+    CleanV2 --- Sluttest
     Sluttest --- Pitch
 
     classDef done fill:#E6F4EA,stroke:#137333,color:#0D652D,stroke-width:2px;
     classDef front fill:#E8F2FC,stroke:#005EB8,color:#142B49,stroke-width:2px;
     classDef todo fill:#FFFFFF,stroke:#9AA0A6,color:#202B38;
 
-    class Org,Mote1,Krav,Design,DB,UX,Profil,API,Web,Mobil,Tester,Mote2 done;
-    class Sluttest front;
-    class Pitch todo;
+    class Org,Mote1,Krav,Design,DB,UX,Profil,API,Web,Mobil,Tester,Mote2,CleanV2,Sluttest done;
+    class Pitch front;
 ```
 
 ---
@@ -73,28 +74,28 @@ flowchart BT
 
 | Leveranse (oppgave side 35) | Innhold | Plassering | Status |
 | :--- | :--- | :--- | :--- |
-| Prosjektdokumentasjon | Organisering, ansvarsfordeling, fremdrift, rutiner | `docs/00-prosjektorganisering.md`, `docs/progress.md` | Etablert |
+| Prosjektdokumentasjon | Organisering, ansvarsfordeling, fremdrift, rutiner og kodekart | `docs/00-prosjektorganisering.md`, `docs/00b-begreps-og-kodekart.md`, `docs/progress.md` | Etablert |
 | Kundedokumentasjon | Spørsmålsguide + referat fra kundemøte 1 og 2 (`END-01`–`END-03`) | `docs/01-kundemote.md`, `docs/05-oppfolgingsmote.md` | Møte 1 & 2 ferdig |
-| Kravspesifikasjon | Prioriterte krav (MoSCoW) og akseptansekriterier | `docs/02-kravspesifikasjon.md` | Ferdig (v1.2) |
-| Systemdokumentasjon | Arkitektur, teknologivalg, 9-tabells 3NF ER-modell, sikkerhet og UU | `docs/03-systemdokumentasjon.md` | Ferdig (v1.2) |
-| Database | ER-diagram, SQL-skript og fiktive testdata (`V1`–`V7`) | `database/`, `src/main/resources/db/migration/` | Ferdig (PostgreSQL 17, 9 tabeller 3NF) |
-| API-dokumentasjon | Endepunkter, payloads, vedlegg, inspeksjonsoppdrag og feilhåndtering | `docs/04-api-dokumentasjon.md` | Ferdig (v1.2) |
-| Kildekode | Backend/API, Vaadin Web og Mobil-PWA (`/felt/`) inkl. `END-01`–`END-03` | `src/main/java/no/nordicbit/railtrack/`, `src/main/resources/static/felt/` | v1.2 implementert og testet |
-| Testdokumentasjon | Testtilfeller (`TC-01`–`TC-16`), forventet/faktisk resultat | `docs/06-testdokumentasjon.md` | Verifisert (15/15 PASS) |
-| README | Installasjon, oppstart, arkitektur- og testguide | `README.md` | Oppdateres for v1.2 |
-| Presentasjon | Salgspitch og live demonstrasjon (15 min) | `docs/07-salgspitch.*` | Neste (torsdag) |
+| Kravspesifikasjon | Prioriterte krav (MoSCoW) og akseptansekriterier + brukerreiser | `docs/02-kravspesifikasjon.md`, `docs/02b-brukerreiser.md` | Ferdig (v2.0) |
+| Systemdokumentasjon | Package-by-feature, 9-tabells 3NF ER-modell, `Driftsmodell`, sikkerhet og UU | `docs/03-systemdokumentasjon.md` | Ferdig (v2.0) |
+| Database | ER-diagram, konsolidert `V1`+`V2` og fiktive testdata | `database/`, `src/main/resources/db/migration/` | Ferdig (PostgreSQL 17, 9 tabeller 3NF) |
+| API-dokumentasjon | Endepunkter, payloads, vedlegg, inspeksjonsoppdrag og `Driftsmodell` | `docs/04-api-dokumentasjon.md` | Ferdig (v2.0) |
+| Kildekode | Rent v2.0-nybygg (Backend/API, Vaadin Flyttavle, Mobil-PWA `WIP = 1`) | `src/main/java/no/nordicbit/railtrack/`, `src/main/resources/static/felt/` | v2.0 implementert og testet |
+| Testdokumentasjon | Testtilfeller (`TC-01`–`TC-20`), forventet/faktisk resultat | `docs/06-testdokumentasjon.md` | Verifisert (19/19 PASS) |
+| README | Installasjon, oppstart, `RAILTRACK_DRIFTSMODELL` og testguide | `README.md` | Oppdatert for v2.0 |
+| Presentasjon | Salgspitch og live demonstrasjon (15 min, uten intern sjargong) | `docs/07-salgspitch.md` | Ferdig manus |
 
 ## Statusoversikt mot vurderingsgrunnlag (oppgave side 38)
 
 | Vurderingsområde | Vekt (forslag) | Status |
 | :--- | :---: | :--- |
-| Webutvikling | 20 % | MVP v1.0 ferdig (Vaadin 25, Bane NOR fargeprofil, WCAG AA) |
-| Apputvikling | 20 % | MVP v1.0 ferdig (Mobil-PWA `/felt/` mot felles REST API) |
-| Datastrukturer og databaser | 20 % | MVP v1.0 ferdig (PostgreSQL 17, 3NF, Flyway, parameterisert SQL) |
-| Systemintegrasjon og sikkerhet | 15 % | MVP v1.0 ferdig (BCrypt, sesjonsautentisering, RBAC, SQLi-vern) |
-| Kundedialog og prosjektprosess | 10 % | Møte 1 dokumentert; klar for oppfølgingsmøte onsdag |
-| Testing og dokumentasjon | 10 % | 12/12 automatiserte tester grønne; API-, brukerreise- og møtedok klar |
-| Salgspitch og demonstrasjon | 5 % | Planlagt torsdag etter endringshåndtering |
+| Webutvikling | 20 % | v2.0 ferdig (Vaadin 25, 5-kolonners Flyttavle + side-ved-side detaljpanel, `/web/inspeksjoner`, `/web/ledelse`, Bane NOR fargeprofil, WCAG AA) |
+| Apputvikling | 20 % | v2.0 ferdig (Modulær Mobil-PWA `/felt/` med koordinatorstyrt `WIP = 1` Fokuskort og komponentregister) |
+| Datastrukturer og databaser | 20 % | v2.0 ferdig (PostgreSQL 17, 9 tabeller 3NF, konsolidert `V1`+`V2`, immutability-trigger, parameterisert SQL) |
+| Systemintegrasjon og sikkerhet | 15 % | v2.0 ferdig (BCrypt, sesjonsrotasjon, konfigurerbar `Driftsmodell` RBAC, magic-bytes filvalidering, SQLi-vern, Aikido PR-skanning) |
+| Kundedialog og prosjektprosess | 10 % | Møte 1 og 2 dokumentert (`BR-1`–`BR-8`, `END-01`–`END-03`), tydelig faseovergang Prototype (`prototype-v1.2`) → Rent nybygg v2.0 |
+| Testing og dokumentasjon | 10 % | 19/19 automatiserte tester grønne (`TC-01`–`TC-20`), begreps- og kodekart, oppdatert API-, system- og testdok |
+| Salgspitch og demonstrasjon | 5 % | 7-delt salgspitch-manus og 15-min demoplan klar i `docs/07-salgspitch.md` |
 
 ---
 
@@ -164,11 +165,23 @@ flowchart BT
   - **Database (`V7` + `database/schema.sql`):** La til `komponenter` (15 komponenter på tvers av Område 1–3 × 5 kategorier), `inspeksjonsoppdrag` (4 beskrevne oppdrag) og `avvik_vedlegg` (3 syntetiske PNG/PDF-vedlegg), samt `komponent_id`, `inspeksjonsoppdrag_id` og `oppdragsbeskrivelse` på `avvik`.
   - **Backend & sikkerhet:** Nye `InspeksjonsoppdragRepository` og `VedleggRepository`, MIME-hviteliste + magic-bytes-validering + sanitert filnavn + `X-Content-Type-Options: nosniff` (`END-01`), komponentbasert arv og eksakt duplikatkontroll (`END-02`), samt serverside valideringsvern som hindrer tildeling til `FELTTEKNIKER` uten `oppdragsbeskrivelse` (`END-03`).
   - **Mobil-PWA (`/felt/`) & Vaadin Web (`/web/`):** `/felt/` starter nå i **«Mine oppdrag»** (beskrevne inspeksjons- og utbedringsoppdrag) + komponentregister og vedleggsopplasting/-visning (`sw.js` v4); `/web/` utvidet med inspeksjonsoppdrag-dialog, komponentvelger, påkrevd oppdragsbeskrivelse og Vaadin 25 `Upload`.
-  - **Verifisering:** 15/15 integrasjonstester grønne (`./mvnw test`, inkl. `TC-14`, `TC-15`, `TC-16`) med 0 kompilatoradvarsler. Oppdaterte `docs/04-api-dokumentasjon.md` og `docs/06-testdokumentasjon.md`.
+  - **Verifisering:** 15/15 integrasjonstester grønne (`./mvnw test`, inkl. `TC-14`, `TC-15`, `TC-16`) med 0 kompilatoradvarsler. Tagget som sikker demo-reserve **`prototype-v1.2`** (`655e950`) på `main`.
+
+### 2026-12-03 (Torsdag — Samlingsdag 4: Rent domenenybygg v2.0 & Salgspitch)
+- **02:15** — Besluttet faseovergang fra **Fase 1 (Prototype `prototype-v1.2` på `main`)** til **Fase 2 (Rent grøntfelt-nybygg `v2.0` på gren `feat/clean-v2`)** etter strukturert UX- og arkitektur-grilling (`ADR-008`, `AVV-006`). Oppgraderte prosjektets kuraterte skill-sett i `.agents/skills/` med `grill-with-docs`, `research`, `diagnosing-bugs`, `improve-codebase-architecture` og `java-ddd-vaadin`, og koblet **Aikido Security** mot GitHub for automatisk PR-skanning.
+- **03:15** — Fullførte uavhengig designtriagering med både `claude` og `copilot` (`KI-011`, dom: `GO WITH ADJUSTMENTS`), opprettet leseguiden [`docs/00b-begreps-og-kodekart.md`](./00b-begreps-og-kodekart.md), oppdaterte ledende dokumenter (`CONTEXT.md`, `docs/02b-brukerreiser.md`, `docs/03-systemdokumentasjon.md`, `docs/decisions.md` inkl. konfigurerbar `Driftsmodell` Strategy Pattern) og rendret 7 høyoppløselige arkitektur- og brukerflyt-PNG-er.
+- **05:15** — Gjennomførte komplett rent nybygg v2.0 på `feat/clean-v2`:
+  - **Database:** Konsoliderte `V1`–`V7` til ren `V1__init_schema.sql` (9 tabeller i 3NF + immutability-trigger) og `V2__seed_data.sql` (speilet i `database/`), verifisert mot frisk PostgreSQL 17 Docker-container.
+  - **Backend (package-by-feature):** 8 rene feature-pakker (`avvik`, `inspeksjon`, `komponent`, `vedlegg`, `bruker`, `statistikk`, `felles`, `web`), verdityper (*Parse, Don't Validate*: `KomponentKode`, `Oppdragsbeskrivelse`, `VedleggFil`, `Tildeling`), 2 tydelige porter (`VedleggLagring`, `AvvikLager`) og Strategy Pattern `Driftsmodell` (`KOORDINATOR_STYRT` vs. `FELTINGENIOR_UTVIDET`).
+  - **Vaadin 25 Web (`/web/`):** 5-kolonners **Flyttavle** ↔ **sorterbar tabell** + **side-ved-side `AvvikDetaljPanel`** (uten blokkerende modaler), `✓ Godkjent av kvalitet`-merking, dedikert `/web/inspeksjoner` og kunde-godkjent 12-mnd sesonggraf i `/web/ledelse` (`SesongGrafKomponent`).
+  - **Mobil-PWA (`/felt/`):** Modulære ES-moduler (`api.js`, `fokuskort.js`, `komponentView.js`, `felt.js`, `sw.js` v5) rundt koordinatorstyrt **Fokuskort (`WIP = 1` visningsregel)** med deterministisk prioritering, eksplisitt *«Start utbedring» → «Dokumenter utført og send til kontroll»* og sammenleggbar *Neste i køen*.
+  - **Verifisering:** **19 av 19 tester bestått** (`./mvnw clean test` — 0 advarsler, 9,7 s: `DomeneEnhetsTest` `TC-17`–`TC-19` + `RailTrackIntegrationTest` `TC-01`–`TC-16`, `TC-20`), live HTTP smoke-test mot fersk Docker-database (`200 OK` på alle endepunkter) og `node --check` bestått på alle ES-moduler.
+- **05:20** — Oppdaterte synkronisert dokumentasjon (`docs/04-api-dokumentasjon.md`, `docs/06-testdokumentasjon.md`, `README.md`, `.env.example`) og utarbeidet komplett 7-delt salgspitch- og demo-manus i [`docs/07-salgspitch.md`](./07-salgspitch.md).
+- **05:29** — Oppgraderte avhengigheter (`Spring Boot 4.1.3`, `Vaadin 25.2.10`, `Tomcat 11.0.27`, `jsoup 1.23.2`), satte opp gratis GitHub Actions CI/sikkerhets-pipeline (`.github/workflows/ci-security.yml`: **Maven-tester + Trivy + Semgrep + Gitleaks**) og `.github/dependabot.yml` (lokalt verifisert: **0 Trivy CVE**, **0 Semgrep-funn**, **0 Gitleaks-lekkasjer**). Gjennomførte uavhengig **Checkpoint 4** (`claude`, `KI-012`, `PASS WITH MINOR FIXES`) og utbedret samtlige prioriterte funn (`S1`–`S6`, `S8`, `K1`–`K8`): serverside rollekontroll på `Vurderingstype` + `KVALITETSINGENIOR`-join i `godkjentAvKvalitet`, IDOR-vern `krevInnsyn` for `FELTTEKNIKER`, ekte kompakte konstruktører i `Tildeling`/`VedleggFil`, synkronisert `api.js`, `400`-håndtering og logging i `ApiExceptionHandler`, rettet komponentkode `BRU-318` i `docs/07-salgspitch.md`, og ny ende-til-ende integrasjonstest `TC-21` for `FELTINGENIOR_UTVIDET` (**20/20 grønne tester** på 12,7 s).
 
 ---
 
 ## Neste steg
-1. Visuell kontroll i nettleser av både Mobil-PWA (`/felt/`) og Vaadin Web (`/web/`) etter `V7` (og ta skjermbilder som reserve til torsdagens demo).
-2. Legge til prosjektets tilpassede Java/Vaadin/PostgreSQL-skill i `.agents/skills/` og oppdatere `README.md` + `docs/ki-logg.md`.
-3. Utarbeide salgspitch og 15-min demo-manus (`docs/07-salgspitch.md`) etter fagskolens 7-delte mal, og gjennomføre **Checkpoint 4** (uavhengig kryssmodell-revisjon med `claude` + `public-repo-security`).
+1. Gjennomgå og slå sammen Pull Request (`feat/clean-v2` → `main`) når GitHub Actions (**Maven + Trivy + Semgrep + Gitleaks**) er grønn.
+2. Visuell kontroll i Chrome av `/web/`, `/web/inspeksjoner`, `/web/ledelse` og `/felt/` + ta 5–6 skjermbilder som reserve til torsdagens presentasjon.
+3. Fylle ut egen individuell refleksjon i `docs/refleksjonslogg.md` og flytte ferdige kort på Kanban-tavlen.

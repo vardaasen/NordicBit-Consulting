@@ -9,6 +9,7 @@ Logger prosessavvik, begrensninger og tekniske eller fremdriftsmessige risikopun
 | AVV-003 | 2026-11-30 | Organisering | Aktiv / håndtert | Prosjektet gjennomføres individuelt (solo) i stedet for gruppe på 2–4 personer; krever stram MoSCoW-prioritering og enkel, fokusert arkitektur. |
 | AVV-004 | 2026-11-30 | Fremdrift | Aktiv / håndtert | Kundemøte 1 flyttet fra mandag 30.11 til tirsdag 01.12; utviklingsvinduet mot oppfølgingsmøte onsdag blir kortere. |
 | AVV-005 | 2026-12-02 | Domene / Innsikt | Lukket (02.12) | Avklart i oppfølgingsmøtet 02.12: hele jernbanesystemet er beskrevet, ingen avvik skjer ad-hoc, og hvert avvik viser alltid til en komponent som inspiseres (`END-02`). Lokasjonsusikkerhet er dermed eliminert. |
+| AVV-006 | 2026-12-03 | Arkitektur / Prosess | Aktiv / kontrollert | Kontrollert overgang fra sprint-prototype (`git tag prototype-v1.2` på `main`) til rent v2.0-nybygg på `feat/clean-v2` via Pull Request med GitHub Actions CI/Security (Trivy, Semgrep, Gitleaks). Konsoliderte Flyway-migreringer (`V1`+`V2`) krever ferskt lokalt Docker-volum (`docker compose down -v`). |
 
 ---
 
@@ -46,3 +47,12 @@ Logger prosessavvik, begrensninger og tekniske eller fremdriftsmessige risikopun
 - **Midlertidig tiltak i v1.1:** «Myk struktur» med faste områder/kategorier + forslag på kjente steder (`stederPerOmrade`) i stedet for å gjette et stivt lokasjonsregister.
 - **Avklaring i oppfølgingsmøte 2 (02.12.2026):** Kunden bekreftet at **hele systemet er beskrevet**, at **ingen avvik skjer ad-hoc**, at **hvert avvik alltid viser til en konkret komponent som inspiseres**, og at **felttekniker aldri sendes på ubeskrevne oppdrag**. Lokasjon er dermed ikke en usikker fritekstutfordring, men en fast egenskap på komponenten.
 - **Konsekvens / lukking:** Lukket gjennom endringsbestillingene `END-02` (normalisert `komponenter`-tabell) og `END-03` (beskrevne inspeksjons- og utbedringsoppdrag) i [`docs/05-oppfolgingsmote.md`](./05-oppfolgingsmote.md) og `ADR-007`.
+
+## AVV-006: Kontrollert skifte fra sprint-prototype (`prototype-v1.2`) til rent nybygg (`feat/clean-v2`)
+- **Kontekst:** Sprint-prototypen (`v1.0`–`v1.2`) validerte domenet, SQL-modellen og samtlige kundekrav (`BR-1`–`BR-8`, `END-01`–`END-03`), men samlet typisk prototypegjeld (monolittiske view-/service-klasser og lite stram felt-/koordinatorflyt). Etter at hele domenet og UX-designet ble spisset gjennom `grill-with-docs` og uavhengig designport-triagering (`KI-011`), besluttes det å bygge målarkitekturen rent fra bunnen av i stedet for å lappe på prototypen (`ADR-008`).
+- **Avbøtende tiltak:**
+  1. `prototype-v1.2` er låst urørt som git-tag på `main` (`655e950`, 15/15 grønne tester) — full demoklar fallback til enhver tid.
+  2. Alt v2-arbeid skjer på isolert gren `feat/clean-v2` og flettes inn via Pull Request skannet av **GitHub Actions CI/Security (Maven-tester, Trivy, Semgrep, Gitleaks)** + uavhengig **Checkpoint 4** (`claude`) kun dersom alle 20 tester (`TC-01`–`TC-21`) er grønne.
+  3. **Database-migrering (`V1`+`V2`):** Fordi sprint-migreringene `V1`–`V7` ble konsolidert til rene `V1__init_schema.sql` og `V2__seed_data.sql` i v2.0 (ren oppstart på demo/utvikling uten produksjonsdata), må eksisterende lokale Docker-volumer fra v1.2 nullstilles med `docker compose down -v && docker compose up -d` før oppstart.
+  4. Kanban-tavle og arbeidslogg skiller tydelig mellom **Fase 1 (Prototype v1.0–v1.2)** og **Fase 2 (Målarkitektur v2.0)**.
+- **Konsekvens:** Null nedetids- eller demorisiko, samtidig som levert kodebasen kan løftes til ren domene- og type-drevet kvalitet med kontinuerlig sikkerhetsskanning.

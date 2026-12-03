@@ -1,11 +1,12 @@
 package no.nordicbit.railtrack.web;
 
 import com.vaadin.flow.spring.security.AuthenticationContext;
-import no.nordicbit.railtrack.domain.Alvorlighetsgrad;
-import no.nordicbit.railtrack.domain.Handling;
-import no.nordicbit.railtrack.domain.RailTrackModels.BrukerInfo;
-import no.nordicbit.railtrack.security.RailTrackBrukerPrincipal;
-import no.nordicbit.railtrack.security.TilgangsKontroll;
+import no.nordicbit.railtrack.avvik.Alvorlighetsgrad;
+import no.nordicbit.railtrack.bruker.BrukerInfo;
+import no.nordicbit.railtrack.bruker.Driftsmodell;
+import no.nordicbit.railtrack.bruker.Handling;
+import no.nordicbit.railtrack.bruker.RailTrackBrukerPrincipal;
+import no.nordicbit.railtrack.bruker.TilgangsKontroll;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -28,20 +29,27 @@ public class SecurityHelper {
         this.tilgang = tilgang;
     }
 
-    public Optional<RailTrackBrukerPrincipal> hentPrincipal() {
-        return authContext.getAuthenticatedUser(RailTrackBrukerPrincipal.class);
+    public Optional<BrukerInfo> innloggetBruker() {
+        return authContext.getAuthenticatedUser(RailTrackBrukerPrincipal.class)
+                .map(RailTrackBrukerPrincipal::tilBrukerInfo);
     }
 
     public BrukerInfo krevBruker() {
-        return hentPrincipal()
-                .map(RailTrackBrukerPrincipal::tilBrukerInfo)
-                .orElseThrow(() -> new IllegalStateException("Ingen innlogget bruker funnet."));
+        return innloggetBruker().orElseThrow(() -> new IllegalStateException("Ingen innlogget bruker."));
     }
 
     public boolean harTilgang(Handling handling) {
-        return hentPrincipal()
-                .map(p -> tilgang.harTilgang(p.rolle(), handling))
+        return innloggetBruker()
+                .map(b -> tilgang.harTilgang(b.rolle(), handling))
                 .orElse(false);
+    }
+
+    public TilgangsKontroll tilgangsKontroll() {
+        return tilgang;
+    }
+
+    public Driftsmodell driftsmodell() {
+        return tilgang.driftsmodell();
     }
 
     public void loggUt() {
@@ -57,30 +65,37 @@ public class SecurityHelper {
             return "—";
         }
         Duration d = Duration.between(tid, OffsetDateTime.now());
-        long min = Math.max(0, d.toMinutes());
-        if (min < 2) {
-            return "Akkurat nå";
-        }
-        if (min < 60) {
-            return min + " min siden";
+        long minutter = Math.max(0, d.toMinutes());
+        if (minutter < 60) {
+            return minutter <= 1 ? "nå nettopp" : minutter + " min siden";
         }
         long timer = d.toHours();
         if (timer < 24) {
             return timer + " t siden";
         }
         long dager = d.toDays();
-        return dager + (dager == 1 ? " dag siden" : " d siden");
+        if (dager < 14) {
+            return dager + (dager == 1 ? " dag siden" : " dager siden");
+        }
+        return TID_FORMAT.format(tid);
     }
 
     public static String alvorlighetCssKlasse(Alvorlighetsgrad grad) {
-        if (grad == null) {
-            return "rt-badge rt-status-pill";
-        }
         return switch (grad) {
             case KRITISK -> "rt-badge rt-sev-kritisk";
             case HOY -> "rt-badge rt-sev-hoy";
             case MIDDELS -> "rt-badge rt-sev-middels";
             case LAV -> "rt-badge rt-sev-lav";
         };
+    }
+
+    public static String formaterBytes(int bytes) {
+        if (bytes < 1024) {
+            return bytes + " B";
+        }
+        if (bytes < 1024 * 1024) {
+            return String.format(java.util.Locale.forLanguageTag("nb-NO"), "%.1f KB", bytes / 1024.0);
+        }
+        return String.format(java.util.Locale.forLanguageTag("nb-NO"), "%.1f MB", bytes / (1024.0 * 1024.0));
     }
 }

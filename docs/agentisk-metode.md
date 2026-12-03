@@ -37,18 +37,25 @@ Tre agentverktøy er tilgjengelige og verifisert i utviklingsmiljøet: **Antigra
 
 ## 3. Kuraterte prosjektskills (`.agents/skills/`)
 
-Alle åtte skills under [`.agents/skills/`](../.agents/skills/) er knyttet til konkrete faser i samlingsuken:
+Alle prosjektskills under [`.agents/skills/`](../.agents/skills/) er knyttet til konkrete faser i utviklingsløpet:
 
 | Skill | Primærfase | Formål og ansvar |
 | :--- | :--- | :--- |
 | [`domain-modeling`](../.agents/skills/domain-modeling/SKILL.md) | Fase 1–3 (Domene & design) | Skjerper `CONTEXT.md`, utfordrer `_Avoid_`-termer, stresstester domene-kanttilfeller og håndhever ADR-kriterier. |
 | [`customer-meeting-prep`](../.agents/skills/customer-meeting-prep/SKILL.md) | Fase 1 & 5 (Kundemøter) | Kvalitetssikrer 10–15 min kjøreplan og åpne spørsmål uten å låse løsningen på forhånd; strukturerer referat → `BR-*` / `END-*`. |
-| [`grilling`](../.agents/skills/grilling/SKILL.md) | Fase 2–3 (Krav & arkitektur) | Strukturert beslutningsintervju (ett spørsmål av gangen) for å avklare åpne grener før koding starter. |
-| [`intent-grounding`](../.agents/skills/intent-grounding/SKILL.md) | Fase 4–6 (Utvikling & fiks) | Krever kort grunnfestingsnotis mot `CONTEXT.md`/`ADR`/`AVV` før kodeendringer, og har løkkedetektor mot symptomfiksing. |
+| [`grill-with-docs`](../.agents/skills/grill-with-docs/SKILL.md) | Fase 2–3 (UX, krav & arkitektur) | Strukturert beslutningsintervju (ett spørsmål av gangen) som oppdaterer `CONTEXT.md`, brukerreiser og `ADR-*` fortløpende. |
+| [`grilling`](../.agents/skills/grilling/SKILL.md) | Fase 2–3 (Krav & arkitektur) | Lettvekts intervjuteknikk når kun rask avklaring trengs uten dokumentendring. |
+| [`research`](../.agents/skills/research/SKILL.md) | Før design & API-valg | Systematisk forundersøkelse av kodebase, biblioteker (Java 25, Spring Boot 4, Vaadin 25, PostgreSQL 17) og alternativer før koding. |
+| [`intent-grounding`](../.agents/skills/intent-grounding/SKILL.md) | Fase 4–6 (Utvikling & fiks) | Krever kort grunnfestingsnotis mot `CONTEXT.md`/`ADR`/`AVV`/brukerreiser før kodeendringer, og har løkkedetektor mot symptomfiksing. |
 | [`codebase-design`](../.agents/skills/codebase-design/SKILL.md) | Fase 3–4 (Arkitektur & kode) | Prinsipper for dype moduler, smale grensesnitt, én felles sannhet bak REST API-et og tydelige test-seams. |
-| [`tdd`](../.agents/skills/tdd/SKILL.md) | Fase 4 & 6 (Utvikling & test) | Atferdstesting mot pre-avtalte seams i vertikale snitt (*red → green*), inkl. obligatoriske sikkerhets- og negativtester. |
+| [`improve-codebase-architecture`](../.agents/skills/improve-codebase-architecture/SKILL.md) | Arkitekturrevisjon | Avdekker grunne moduler, monolittiske views, God-klasser, anemic domene og manglende porter/komposisjon. |
+| [`java-ddd-vaadin`](../.agents/skills/java-ddd-vaadin/SKILL.md) | Implementasjon (Java/Vaadin/PG) | Package-by-feature, verdityper & `sealed interface` (*Make Illegal States Unrepresentable*), Vaadin 25 Core/komposisjon og 3NF-SQL uten kartesiske joins. |
+| [`diagnosing-bugs`](../.agents/skills/diagnosing-bugs/SKILL.md) | Feilsøking | Hypotesedrevet rotårsaksanalyse med feilende regresjonstest før retting. |
+| [`tdd`](../.agents/skills/tdd/SKILL.md) | Fase 4 & 6 (Utvikling & test) | Atferdstesting mot pre-avtalte seams (raske domene-enhetstester + dype Testcontainers-integrasjonstester). |
 | [`two-axis-review`](../.agents/skills/two-axis-review/SKILL.md) | Alle sjekkpunkter | Skiller revisjon i **Akse 1 (Standarder)** og **Akse 2 (Krav/Spec)** med eksplisitte fil-/linjereferanser og samlet dom. |
 | [`public-repo-security`](../.agents/skills/public-repo-security/SKILL.md) | Før push & sluttinnlevering | Kontrollerer at offentlig GitHub-repo er fritt for hemmeligheter, ekte Bane NOR-/persondata, maskinstier og utrygg feilhåndtering. |
+
+> **Anbefalt MCP-støtte (valgfritt i IDE/agent):** `vaadin` Docs MCP (`https://mcp.vaadin.com/docs`) for direkte oppslag i fersk Vaadin 25-dokumentasjon under UI-utvikling. Øvrige eksterne MCP-er holdes bevisst utenfor for å unngå kontekststøy.
 
 ---
 
@@ -68,8 +75,8 @@ For å unngå både koordineringsstøy og *alignment bias* (at en agent bekrefte
 | :--- | :--- | :--- | :--- | :--- |
 | **Checkpoint 1** | Mandag 30.11 (før kundemøte 1) | Domeneordliste (`CONTEXT.md`), organisering (`00`), kundemøteforberedelse (`01`) og sikkerhet i offentlig repo | Uavhengig `claude` (skrivebeskyttet, null delt historikk) | Gjennomført (`PASS WITH MINOR FIXES` → harde og prioriterte funn utbedret; re-verifisert før commit) |
 | **Checkpoint 2** | Tirsdag 01.12 (etter kundemøte 1) | Referat/`BR-*`, MoSCoW-kravspesifikasjon (`02`), systemarkitektur, ER-datamodell (`03`) og `ADR-004`/`005` | Uavhengig `claude` (skrivebeskyttet, null delt historikk) | Gjennomført (`PASS WITH MINOR FIXES` → 3NF, arkivering/historikk, `_Avoid_` og forenklet solo-auth utbedret før koding) |
-| **Checkpoint 3** | Tirsdag 1.12 / Onsdag 2.12 | Kjørende MVP, REST API, SQL-skjema, tilgangskontroll, endringshåndtering (`05`) og testdekning | Uavhengig `claude` (`two-axis-review` + testrevisjon) | Planlagt |
-| **Checkpoint 4** | Torsdag 3.12 (før salgspitch) | Komplett slutt-kontroll av kode, sikkerhet (`public-repo-security`), testdokumentasjon (`06`), `README.md` og salgspitch | Uavhengig `claude` + `copilot` | Planlagt |
+| **Checkpoint 3** | Tirsdag 01.12 | Kjørende MVP, REST API, SQL-skjema, tilgangskontroll, sikkerhet og testdekning | Uavhengig `claude` (`two-axis-review` + `public-repo-security`) | Gjennomført (`PASS WITH MINOR FIXES` → alle 7 funn utbedret inkl. `V3`-trigger, sesjonsrotasjon og `TC-12`) |
+| **Checkpoint 4** | Torsdag 03.12 (før salgspitch & PR) | Komplett slutt-kontroll av v2.0-kode, sikkerhet (`public-repo-security`, Trivy/Semgrep/Gitleaks), testdokumentasjon (`06`), `README.md` og salgspitch (`07`) | Uavhengig `claude` (`two-axis-review`) + automatisert Trivy/Semgrep/Gitleaks | Gjennomført (`PASS WITH MINOR FIXES` → `S1`–`S6`, `S8`, `K1`–`K8` utbedret + `TC-21` lagt til; 20/20 PASS) |
 
 ---
 

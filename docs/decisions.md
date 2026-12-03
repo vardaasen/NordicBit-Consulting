@@ -168,3 +168,42 @@ Vi velger **Alternativ B**:
 - Datamodellen utvides kontrollert fra 6 til **9 tabeller i 3NF** via fremoverkompatibel Flyway-migrering `V7` (uten å endre `V1`–`V6`).
 - Brukerflyten i `/felt/` starter nå i **«Mine oppdrag»** (beskrevne inspeksjons- og utbedringsoppdrag) kombinert med **«Komponenter & meld avvik»** — aldri i et tomt ad-hoc-skjema.
 - Løsningen gir en ren, portabel og testet grunnmur klar for videreutvikling etter samlingsuke 49 (f.eks. ekstern anleggsregister-synk eller skylagring bak samme repository-grensesnitt).
+
+---
+
+## ADR-008: Ren v2-arkitektur på `feat/clean-v2` — Lean flytstyring (WIP = 1), package-by-feature og type-drevet Java 25
+
+### Status
+Akseptert til designport og multiagent-triagering (2026-12-03) — `prototype-v1.2` er sikret urørt som git-tag på `main` (`655e950`).
+
+### Problem
+Den funksjonelle prototypen (`prototype-v1.2`) bekreftet domeneforståelse, databasekontrakt og kundebehov (`BR-1`–`BR-8`, `END-01`–`END-03`), men har typisk prototypegjeld etter rask sprintutvikling:
+1. **UX/flyt:** Felttekniker eksponeres for to lange lister + filterfelt i stedet for koordinatordrevet fokus, og Driftskoordinator mangler en visuell flyttavle for å avdekke flaskehalser i oppdragskøen.
+2. **Kodekvalitet (Okhravi / Wlaschin):** Monolittiske view-klasser (`AvvikOversiktView` ~850 linjer), én stor service (`AvvikService`), én «sekk» med 22 records (`RailTrackModels`), flate lag-pakker og runtime `if`-sjekker i stedet for sterke domenetypesjekker og smale porter.
+
+### Alternativer
+- **Alternativ A — Flikke videre på `prototype-v1.2`:** Lav kortsiktig innsats, men viderefører God-klasser, anemic domene og suboptimalt felt-/koordinator-UX.
+- **Alternativ B — Ren nybygging på egen gren (`feat/clean-v2`) med `prototype-v1.2` som sikkerhetsnett:** Bygger rent fra bunnen av på samlet `V1`/`V2`-skjema, styrt av raffinerte brukerreiser, Lean/Kanban-praksis, package-by-feature, type-drevet Java 25-domenekjerne og komposisjonsbasert UI — og merges inn i `main` kun når alle tester og visuell kontroll er grønne.
+
+### Valg
+Vi velger **Alternativ B**:
+1. **Lean-inspirert flytstyring & ISO 55000 i UX (designhypotese utledet fra `BR-2`, `BR-4` og `A1`/`A3`):**
+   - **Felttekniker (`/felt/`):** Koordinatordrevet **Fokuskort** (`WIP = 1` som visningsregel, ikke hard lås) med deterministisk prioritering (**1) Utbedring** etter alvorlighet → **2) Inspeksjon** etter `Pågår`/planlagt dato), eksplisitt *Start utbedring* (`Tildelt → Under utbedring`) før *Til kontroll*, sammenleggbar *Neste i køen* (ved blokkering), og sekundær fane *Komponenter*.
+   - **Driftskoordinator (`/web/` & `/web/inspeksjoner`):** Visuell **Flyttavle** (5 aktive kolonner med antall + eldste alder og merke `✓ Godkjent av kvalitet` i `Til kontroll`) med ett-klikk bytte til **Tabellvisning** (inkl. lukkede), sidestilt detaljpanel og eget menypunkt `/web/inspeksjoner`.
+   - **Tydelig arbeidsdeling via konfigurerbar `Driftsmodell` (Strategy Pattern — håndterer kundeusikkerhet mellom to løp uten kodeendring):**
+     - `railtrack.driftsmodell=KOORDINATOR_STYRT` *(anbefalt standard / Scenario A)*: Feltingeniør og Driftskoordinator kan skrive `Oppdragsbeskrivelse` og laste opp dokumenter; **kun Driftskoordinator** tildeler oppdrag, sender ut inspeksjonsoppdrag og lukker (`A3`).
+     - `railtrack.driftsmodell=FELTINGENIOR_UTVIDET` *(alternativt løp / Scenario B)*: Både Driftskoordinator og Feltingeniør kan tildele oppdrag, sende ut inspeksjonsoppdrag og lukke etter kontroll.
+     - Alle lag (REST API, domenekjerne og Vaadin UI) spør kun `TilgangsKontroll.harTilgang(rolle, handling)` — aldri hardkodede rollesjekker — slik at kunden kan bytte løp med én miljøvariabel (`RAILTRACK_DRIFTSMODELL`) uten omskriving. Begge løp dekkes av enhetstester.
+   - **Øvrige roller (sikkert utledet, ingen gjetting):** Geolog (fagkø), Kvalitetsingeniør (kontrollkø), Ledelse (kundegodkjent `/web/ledelse`).
+2. **Package-by-feature & presis type-drevet domenekjerne (Java 25 — justert etter designport-triagering):**
+   - Feature-pakker: `komponent`, `inspeksjon`, `avvik`, `vedlegg`, `statistikk`, `bruker`, `web`.
+   - *Parse, Don't Validate* der reglene faktisk bor: verditypene **`Tildeling`** (avviser `Felttekniker` uten gyldig `Oppdragsbeskrivelse` ved konstruksjon), **`Oppdragsbeskrivelse`**, **`KomponentKode`** og **`VedleggFil`** (MIME + magic bytes + ≤ 5 MB) — samt ren `Statusovergang.utfor(fra, til, rolle)` på `AvvikStatus` (unngår unødig mapping av 6 sykliske tilstands-records og `_Avoid_`-ordet «tilstand»).
+   - Kun målrettede lagringsporter med ekte verdi (**`VedleggLagring`** for fremtidig S3 og **`AvvikLager`** for raske domene-enhetstester uten Spring).
+3. **Komposisjonsbasert UI & ren database:**
+   - Små, sammenhengende Vaadin-komponenter (< ~200 linjer per klasse) og modulære ES-moduler i `/felt/`.
+   - Samlet ren `V1__init_schema.sql` (9 tabeller i 3NF + immutability-trigger, med seksjonskommentarer som bevarer sporbarhet til `END-01`–`END-03`) og `V2__seed_data.sql` for rent Docker-nybygg (`prototype-v1.2` bevarer `V1`–`V7`-historikken).
+
+### Konsekvens og kuttgrense
+- Null risiko for torsdagens demonstrasjon (`prototype-v1.2` er låst på `main`; `feat/clean-v2` merges kun når `TC-01`–`TC-19`, enhetstester og visuell kontroll er grønne).
+- Raske domene-enhetstester (`TC-17`–`TC-19` uten Spring) + fulle Testcontainers-integrasjonstester (`TC-01`–`TC-16`).
+- Sterk, etterprøvbar arkitekturhistorie for både salgspitch og fredagens fagsamtale.

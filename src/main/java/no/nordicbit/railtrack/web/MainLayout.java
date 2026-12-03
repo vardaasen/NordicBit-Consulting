@@ -10,130 +10,94 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouterLink;
 import jakarta.annotation.security.PermitAll;
-import no.nordicbit.railtrack.domain.Handling;
-import no.nordicbit.railtrack.domain.Rolle;
-
-import java.util.Map;
+import no.nordicbit.railtrack.bruker.BrukerInfo;
+import no.nordicbit.railtrack.bruker.Handling;
+import no.nordicbit.railtrack.bruker.Rolle;
 
 @PermitAll
 public class MainLayout extends AppLayout {
 
-    public MainLayout(SecurityHelper securityHelper) {
-        setPrimarySection(Section.NAVBAR);
-        lagToppbar(securityHelper);
-        lagMeny(securityHelper);
-    }
+    public MainLayout(SecurityHelper security) {
+        BrukerInfo bruker = security.innloggetBruker().orElse(null);
 
-    private void lagToppbar(SecurityHelper securityHelper) {
         DrawerToggle toggle = new DrawerToggle();
         toggle.getStyle().set("color", "#FFFFFF");
-        toggle.setAriaLabel("Åpne eller lukk navigasjonsmeny");
 
-        H1 merke = new H1("RailTrack");
-        merke.getStyle()
-                .set("font-size", "1.2rem")
-                .set("margin", "0")
-                .set("color", "#FFFFFF");
+        H1 logo = new H1("RailTrack · Bane NOR");
+        logo.getStyle().set("font-size", "1.15rem").set("margin", "0").set("color", "#FFFFFF");
 
-        Span undertittel = new Span("Teknisk avvikshåndtering • Område 1–3");
-        undertittel.getStyle()
-                .set("font-size", "0.85rem")
-                .set("opacity", "0.85")
-                .set("color", "#E8F2FC");
-
-        HorizontalLayout venstre = new HorizontalLayout(toggle, merke, undertittel);
+        HorizontalLayout venstre = new HorizontalLayout(toggle, logo);
         venstre.setAlignItems(FlexComponent.Alignment.CENTER);
-        venstre.setSpacing(true);
 
         HorizontalLayout hoyre = new HorizontalLayout();
         hoyre.setAlignItems(FlexComponent.Alignment.CENTER);
-        hoyre.setSpacing(true);
-
-        securityHelper.hentPrincipal().ifPresent(bruker -> {
-            Span navn = new Span(bruker.navn());
-            navn.getStyle().set("font-weight", "600").set("color", "#FFFFFF");
-
-            Span rolleBadge = new Span(bruker.rolle().visningsnavn());
-            rolleBadge.getStyle()
-                    .set("background", "#005EB8")
+        if (bruker != null) {
+            Span rolleMerke = new Span(bruker.navn() + " (" + bruker.rolle().visningsnavn() + ")");
+            rolleMerke.getStyle()
+                    .set("background-color", "#005EB8")
                     .set("color", "#FFFFFF")
-                    .set("padding", "0.2rem 0.65rem")
+                    .set("padding", "0.25rem 0.7rem")
                     .set("border-radius", "999px")
-                    .set("font-size", "0.8rem")
+                    .set("font-size", "0.84rem")
                     .set("font-weight", "600");
 
-            Button loggUt = new Button("Logg ut", e -> securityHelper.loggUt());
-            loggUt.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-            loggUt.getStyle()
-                    .set("color", "#FFFFFF")
-                    .set("border", "1px solid rgba(255,255,255,0.45)")
-                    .set("border-radius", "6px");
-
-            hoyre.add(navn, rolleBadge, loggUt);
-        });
+            Button loggUt = new Button("Logg ut", e -> security.loggUt());
+            loggUt.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
+            loggUt.getStyle().set("color", "#E8F2FC").set("cursor", "pointer");
+            hoyre.add(rolleMerke, loggUt);
+        }
 
         HorizontalLayout header = new HorizontalLayout(venstre, hoyre);
         header.addClassName("rt-header");
-        header.setWidthFull();
         header.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         header.setAlignItems(FlexComponent.Alignment.CENTER);
-
         addToNavbar(header);
-    }
 
-    private void lagMeny(SecurityHelper securityHelper) {
         VerticalLayout meny = new VerticalLayout();
         meny.setPadding(true);
         meny.setSpacing(true);
 
-        Rolle rolle = securityHelper.hentPrincipal().map(p -> p.rolle()).orElse(null);
-
-        if (rolle == Rolle.LEDELSE) {
-            RouterLink ledelseLenke = new RouterLink("Situasjonsbilde", LedelseDashboardView.class);
-            ledelseLenke.getStyle().set("font-weight", "700").set("color", "#142B49");
+        if (bruker != null && bruker.rolle() == Rolle.LEDELSE) {
+            RouterLink ledelseLenke = new RouterLink("Ledelsesoversikt", LedelseDashboardView.class);
+            ledelseLenke.getStyle().set("font-weight", "600").set("color", "#142B49");
             meny.add(ledelseLenke);
 
-            RouterLink nedboring = new RouterLink("Alle avvik (lesemodus)", AvvikOversiktView.class);
-            nedboring.setQueryParameters(QueryParameters.simple(Map.of("vis", "alle")));
-            nedboring.getStyle().set("font-weight", "500").set("color", "#465466");
-            meny.add(nedboring);
+            Anchor alleLese = new Anchor("/web/?vis=alle", "Enkeltavvik (lesemodus)");
+            alleLese.getStyle().set("font-weight", "600").set("color", "#465466");
+            meny.add(alleLese);
         } else {
-            String arbeidsNavn = switch (rolle) {
-                case DRIFTSKOORDINATOR -> "Koordinering & oppdrag";
-                case FELTTEKNIKER -> "Mine oppdrag";
-                case KVALITETSINGENIOR -> "Kontrollkø";
-                case GEOLOG -> "Geologisk fagkø";
+            String arbeidsTekst = bruker == null ? "Avviksoversikt" : switch (bruker.rolle()) {
+                case DRIFTSKOORDINATOR -> "Flyttavle & triage";
                 case FELTINGENIOR -> "Teknisk fagkø";
-                case null, default -> "Avviksoversikt";
+                case GEOLOG -> "Geologisk fagkø";
+                case KVALITETSINGENIOR -> "Kontrollkø";
+                case FELTTEKNIKER -> "Mine oppdrag";
+                default -> "Avviksoversikt";
             };
-            RouterLink oversiktLenke = new RouterLink(arbeidsNavn, AvvikOversiktView.class);
-            oversiktLenke.getStyle().set("font-weight", "700").set("color", "#142B49");
-            meny.add(oversiktLenke);
+            RouterLink oversikt = new RouterLink(arbeidsTekst, AvvikOversiktView.class);
+            oversikt.getStyle().set("font-weight", "600").set("color", "#142B49");
+            meny.add(oversikt);
 
-            if (securityHelper.harTilgang(Handling.SE_STATISTIKK)) {
-                RouterLink ledelseLenke = new RouterLink("Situasjonsbilde & trender", LedelseDashboardView.class);
-                ledelseLenke.getStyle().set("font-weight", "600").set("color", "#142B49");
-                meny.add(ledelseLenke);
+            RouterLink inspeksjoner = new RouterLink("Inspeksjonsoppdrag", InspeksjonView.class);
+            inspeksjoner.getStyle().set("font-weight", "600").set("color", "#142B49");
+            meny.add(inspeksjoner);
+
+            if (security.harTilgang(Handling.SE_STATISTIKK)) {
+                RouterLink ledelse = new RouterLink("Ledelsesoversikt", LedelseDashboardView.class);
+                ledelse.getStyle().set("font-weight", "600").set("color", "#142B49");
+                meny.add(ledelse);
             }
         }
 
-        Anchor mobilLenke = new Anchor("/felt/", "Mobil-PWA for felt (/felt/)");
-        mobilLenke.setTarget("_blank");
-        mobilLenke.getStyle()
-                .set("margin-top", "1rem")
-                .set("color", "#005EB8")
-                .set("font-weight", "600");
-        meny.add(mobilLenke);
+        Anchor mobilPwa = new Anchor("/felt/", "Mobil-PWA (/felt/)");
+        mobilPwa.getStyle().set("font-weight", "600").set("color", "#005EB8");
+        meny.add(mobilPwa);
 
-        Span merknad = new Span("Fiktive driftsdata — NordicBit Consulting");
-        merknad.getStyle()
-                .set("margin-top", "auto")
-                .set("font-size", "0.78rem")
-                .set("color", "#465466");
-        meny.add(merknad);
+        Span modellInfo = new Span("Driftsmodell: " + security.driftsmodell().name());
+        modellInfo.getStyle().set("font-size", "0.74rem").set("color", "#64748B").set("margin-top", "1rem");
+        meny.add(modellInfo);
 
         addToDrawer(meny);
     }

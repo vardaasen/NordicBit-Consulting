@@ -49,21 +49,24 @@ flowchart LR
 
 ---
 
-## 2. Designprinsipp (v1.2): Beskrevet system — ingen ad-hoc, ingen ubeskrevne oppdrag
+## 2. Designprinsipp (v2): Lean-inspirert flytstyring (WIP = 1 i felt), beskrevet system og ingen ubeskrevne oppdrag
 
-Oppfølgingsmøte 2 avklarte en avgjørende sannhet om feltarbeidet (`END-01`, `END-02`, `END-03`, lukker `AVV-005`):
+Oppfølgingsmøte 2 og faglig designgjennomgang forankrer RailTrack i kjente drifts- og flytprinsipper — utledet fra `BR-2`, `BR-4` og `A1`/`A3` (erstatte åpen Outlook-pool uten prioritering; designhypotese som demonstreres for kunden):
+- **Lean & Kanban (Toyota Production System / David J. Anderson):** I dag jobber avdelingen med hele oppdragsmengden samtidig i en åpen Outlook-pool (*alt på én gang*, usynlige køer). RailTrack innfører **Flyttavle** for driftskoordinator (5 aktive kolonner med antall og eldste alder per kolonne som køsignal) og **Fokuskort (`WIP = 1` som visningsregel, ikke hard lås)** i felt (reduserer kontekstbytte, gjennomløpstid, feillogging og duplikater etter Little's Law, samtidig som tekniker kan bytte via *Neste i køen* hvis et spor er stengt/blokkert).
+- **ISO 55000 / ITIL (Anleggsforvaltning & kontrollert livssyklus):** Hele jernbanesystemet er beskrevet (`komponenter`), **ingen avvik skjer ad-hoc**, og hvert avvik peker alltid til en konkret komponent med sporbar tverrfaglig vurdering, vedlegg og uforanderlig historikk før lukking.
+- **Verktøy + arbeidskultur (rådgivning til ledelse):** Teknologi alene endrer ikke arbeidskultur. RailTrack leveres derfor sammen med to konkrete innføringsscenarier for ledelsen (morgen-triage på flyttavle + gradvis overgang fra brannslukking).
+
+### Konsekvens for felt- og kontorflyt (`END-01`–`END-03`, lukker `AVV-005`):
 1. **Hele systemet er beskrevet:** Det finnes ingen ad-hoc-lokasjoner i fritekst. Hvert avvik peker alltid til en konkret **komponent** (`komponenter`) som inspiseres, og arver område, fagkategori og sted derfra.
-2. **Felttekniker sendes aldri ut på et ubeskrevet oppdrag:** Derfor starter mobilapplikasjonen (`/felt/`) ikke i et tomt skjema, men i **«Mine oppdrag»** — som tydelig skiller mellom:
-   - **Inspeksjonsoppdrag** (beskrevne inspeksjoner av en komponent — *hvordan et avvik blir til*: felttekniker åpner oppdraget, inspiserer komponenten og melder avvik direkte fra oppdraget ved funn, eller fullfører uten funn).
-   - **Utbedringsoppdrag** (tildelte avvik som alltid har obligatorisk **oppdragsbeskrivelse** + vedlagte **bilder og dokumenter** før utsendelse).
-3. **Komponentregister i felt:** Felttekniker kan også slå opp en beskrevet komponent i fanen **«Komponenter & meld avvik»** og melde avvik direkte på den komponenten (med umiddelbar eksakt duplikatsjekk på samme komponent og opplasting av bilder/PDF).
+2. **Felttekniker styres av driftskoordinator (deterministisk fokuskø):** Mobilapplikasjonen (`/felt/`) viser **ett aktivt oppdrag i fokus** prioritert deterministisk: **1) Utbedringsoppdrag** (alvorlighetsgrad → eldst først), **2) Inspeksjonsoppdrag** (`Pågår` før `Planlagt`, deretter `planlagt_dato`). Kommende oppdrag ligger sammenlagt i *Neste i køen* slik at tekniker kan bytte dersom aktivt oppdrag er blokkert.
+3. **Komponentregister i felt (sekundær vei):** Felttekniker kan ved behov slå opp en beskrevet komponent i fanen **«Komponenter»** og melde avvik direkte med umiddelbar eksakt duplikatkontroll på komponenten.
 
 ### Oversikt: Signal vs. støy per rolle (v1.2)
 
 | Reise-ID | Rolle | Primær kanal | Startflate | Signal (skal vises tydelig) | Støy / risiko (skjermes som standard) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **UJ-01** | **Felttekniker** | Mobil-PWA (`/felt/`) | **Mine oppdrag** (inspeksjon + utbedring) & komponentregister | Beskrevne inspeksjonsoppdrag, tildelte utbedringsoppdrag med **oppdragsbeskrivelse** og **bilder/dokumenter**, eksakt duplikatvarsel per komponent | Tomme ad-hoc fritekstskjemaer, lukket historikk fra andre skift og avdelingsstatistikk |
-| **UJ-02** | **Driftskoordinator** | Web (`/web/`) | Fullstendig triage- og oppdragsflate | Triage-stripe (*Ikke tildelt*, *Kritiske*, *Til kontroll*), opprettelse av **beskrevne inspeksjonsoppdrag**, påkrevd **oppdragsbeskrivelse** ved tildeling til felttekniker, bilder/dokumenter | Lukkede/arkiverte avvik (kun ved aktivt filter) |
+| **UJ-01** | **Felttekniker** | Mobil-PWA (`/felt/`) | **Aktivt oppdrag nå** *(koordinatordrevet — kun ett oppdrag i fokus)* | Det ene gjeldende oppdraget (Inspeksjon eller Utbedring) med komponentkode, **oppdragsbeskrivelse**, **bilder/dokumenter** og én-hånds primærhandlinger; kommende oppdrag skjult bak «Neste i køen»; sekundær fane for komponentregister med eksakt duplikatkontroll | Lange lister, frie søke-/områdefiltre, tomme ad-hoc-skjemaer, lukket historikk og avdelingsstatistikk |
+| **UJ-02** | **Driftskoordinator** | Web (`/web/` & `/web/inspeksjoner`) | **Lean flyttavle (Kanban) / Tabell** + sidepanel & egen inspeksjonsflate | Visuell statusflyt (*Registrert → Tildelt → Under vurdering → Under utbedring → Til kontroll*) med flaskehalssignal, veksling til sorterbar tabell, sidestilt detaljvisning med påkrevd **oppdragsbeskrivelse** og bilder/PDF, samt `/web/inspeksjoner` for utsendelse av beskrevne inspeksjonsoppdrag | Lukkede/arkiverte avvik (kun ved aktivt filter) og blokkerende modale popups som skjuler køen |
 | **UJ-03** | **Feltingeniør** | Web (`/web/`) | Fokusert teknisk arbeidsliste | Egne og tekniske avvik med komponentinfo, bilder/dokumenter, tekniske tiltak og mulighet til å bestille inspeksjonsoppdrag | Styringsgrafer og urelaterte lukkede avvik |
 | **UJ-04** | **Geolog** | Web (`/web/`) | Fokusert geologisk fagkø | Avvik i *Grunnforhold og ras* / egne tildelte avvik med komponent, bilder/PDF og geologisk vurdering | Urelaterte fagkategorier og overordnede driftstall |
 | **UJ-05** | **Kvalitetsingeniør** | Web (`/web/`) | Kontrollkø (*Til kontroll*) | Avvik klare for kontroll inkl. vedlagte bilder/dokumenter, faglige vurderinger og uforanderlig historikk | Ferske nyregistreringer før utførelse |
@@ -87,8 +90,8 @@ flowchart LR
     DK -->|"1. Beskrevet inspeksjonsoppdrag<br/>på konkret komponent"| FT
     FT -->|"2. Melder avvik på komponent<br/>(fra oppdrag / komponentregister) + bilder/PDF"| DK
     DK -->|"3. Prioriterer + tildeler fag"| FI
-    DK -->|"Kobler på ved ras/grunn"| GEO
-    FI -->|"Teknisk tiltak + dokumenter"| DK
+    DK -.->|"Synlig i fagkø (kategori)"| GEO
+    FI -->|"Teknisk tiltak + oppdragsbeskrivelse"| DK
     GEO -->|"Risikovurdering i samme avvik"| FI
     DK -->|"4. Tildeler utbedring med<br/>PÅKREVD oppdragsbeskrivelse"| FT
     FT -->|"5. Dokumenterer utførelse + foto<br/>(Til kontroll)"| KI
@@ -98,58 +101,67 @@ flowchart LR
     DK -.->|"Sanntidsaggregert (SQL)"| LED
 ```
 
-### 3.2 Detaljert brukerflyt — Felttekniker (`UJ-01`, Mobil-PWA `/felt/`, v1.2)
+### 3.2 Detaljert brukerflyt — Felttekniker (`UJ-01`, Mobil-PWA `/felt/`, v2 — koordinatordrevet fokuskort)
 
 ```mermaid
 flowchart TD
-    Start(["Felttekniker logger inn i /felt/<br/>Lander direkte på: Mine oppdrag"]) --> Valg{"Hvilken oppgave i felt?"}
+    Start(["Felttekniker logger inn i /felt/<br/>Fokuskort (WIP = 1 visningsregel):<br/>1) Utbedring (alvorlighet) → 2) Inspeksjon (Pågår/dato)"]) --> Type{"Type aktivt oppdrag?"}
 
-    Valg -->|"1. Utføre inspeksjonsoppdrag<br/>(hvordan et avvik blir til)"| Insp["Åpner beskrevet inspeksjonsoppdrag<br/>(Komponentkode, sted, beskrivelse)"]
-    Insp --> Funn{"Oppdaget teknisk avvik<br/>på komponenten?"}
-    Funn -->|"Nei"| Fullfor["Marker inspeksjon 'Fullført'"]
-    Funn -->|"Ja — Meld avvik fra oppdraget"| KompKlar["Komponent forhåndsvalgt<br/>(Område, kategori og sted arves automatisk)"]
+    Type -->|"INSPEKSJONSOPPDRAG"| Insp["Fokuskort: Komponentkode, sted,<br/>oppdragsbeskrivelse + evt. dokumenter"]
+    Insp --> Funn{"Avvik oppdaget på<br/>komponenten?"}
+    Funn -->|"Nei"| Fullfor["Fullfør inspeksjon →<br/>neste oppdrag i køen overtar fokus"]
+    Funn -->|"Ja — Meld avvik"| Skjema["Komponent låst til oppdraget<br/>+ eksakt duplikatvarsel + foto/PDF<br/>→ POST /api/avvik → tilbake til inspeksjon"]
+    Skjema --> Fullfor
 
-    Valg -->|"2. Slå opp komponent direkte<br/>(Komponenter & meld avvik)"| VelgKomp["Velg beskrevet komponent fra registeret<br/>(filter på Område 1–3 / kode)"]
-    VelgKomp --> KompKlar
+    Type -->|"UTBEDRINGSOPPDRAG"| StatusSjekk{"Status = Tildelt?"}
+    StatusSjekk -->|"Ja"| StartUtb["Trykk 'Start utbedring'<br/>(Tildelt → Under utbedring)"]
+    StartUtb --> Utb
+    StatusSjekk -->|"Allerede Under utbedring"| Utb["Fokuskort: Komponentkode,<br/>påkrevd oppdragsbeskrivelse +<br/>vedlagte bilder/PDF rett på kortet"]
+    Utb --> Dok["Last opp dokumentasjonsbilde/PDF +<br/>registrer 'Utført arbeid' → 'Til kontroll'"]
+    Dok --> Neste["Neste oppdrag i køen overtar fokus"]
 
-    KompKlar --> Dup{"Åpne avvik på<br/>samme komponent?"}
-    Dup -->|"Ja — Eksakt komponenttreff"| Varsel["Viser duplikatvarsel for komponenten<br/>+ snarvei til eksisterende avvik"]
-    Varsel --> Samme{"Samme feil?"}
-    Samme -->|"Ja"| Eks["Åpne eksisterende avvik,<br/>legg til bilde/observasjon"]
-    Samme -->|"Nei (ny feil på komponenten)"| Lagre["Fyll inn alvorlighet, funn +<br/>last opp bilde/PDF → POST /api/avvik"]
-    Dup -->|"Nei"| Lagre
-    Lagre --> Bekreft["Lagret med komponent_id,<br/>evt. inspeksjonsoppdrag_id og vedlegg"]
-
-    Valg -->|"3. Utføre tildelt utbedringsoppdrag"| Utb["Åpne tildelt avvik i Mine oppdrag:<br/>Les påkrevd oppdragsbeskrivelse +<br/>åpne vedlagte bilder og PDF-dokumenter"]
-    Utb --> Dok["Last opp dokumentasjonsbilde/PDF +<br/>registrer 'Utført arbeid'"]
-    Dok --> Kontroll["Sett status 'Til kontroll'<br/>→ sendes til Kvalitetsingeniør"]
+    Start -.->|"Sammenleggbar (ved blokkering)"| Ko["Neste i køen (N)<br/>(bytt fokus hvis aktivt oppdrag er blokkert)"]
+    Start -.->|"Sekundær fane"| Komp["Komponentregister<br/>(kun beskrevet komponent →<br/>eksakt duplikatsjekk → meld avvik)"]
 ```
 
-### 3.3 Detaljert brukerflyt — Kontor, Fag og Ledelse (`UJ-02`–`UJ-06`, Web `/web/`, v1.2)
+### 3.3 Detaljert brukerflyt — Kontor, Fag og Ledelse (`UJ-02`–`UJ-06`, Web `/web/`, v2 — Flyttavle & fokuserte køer)
 
 ```mermaid
 flowchart TD
     Login(["Innlogging i /web/login"]) --> Rolle{"Brukerens rolle?"}
 
-    Rolle -->|"Ledelse (UJ-06)"| Dash["Rutes direkte til /web/ledelse<br/>4 KPI-kort · 12-mnd sesong × fag · Område 1–3"]
-    Dash -.->|"Valgfri nedboring"| Lese["Skrivebeskyttet liste<br/>(?vis=alle / ?omrade=id)"]
+    Rolle -->|"Ledelse (UJ-06)<br/>[Bekreftet møte 2]"| Dash["Rutes direkte til /web/ledelse<br/>4 KPI-kort · 12-mnd sesong × fag · Område 1–3 · 5-stegs flyt"]
+    Dash -.->|"Valgfri lesenedboring"| Lese["Skrivebeskyttet tabell<br/>(?vis=alle / ?omrade=id)"]
 
-    Rolle -->|"Driftskoordinator (UJ-02)"| Triage["Full oversikt + triage-stripe:<br/>Ikke tildelt · Kritiske · Til kontroll · Inspeksjonsoppdrag"]
-    Triage --> OppInsp["Opprett beskrevet inspeksjonsoppdrag<br/>(Komponent + mottaker + beskrivelse)"]
-    Triage --> Tildel["Behandle avvik: prioriter, last opp dokumenter,<br/>skriv PÅKREVD oppdragsbeskrivelse før tildeling til Felttekniker"]
-    Tildel --> ValBesk{"Oppdragsbeskrivelse<br/>utfylt?"}
-    ValBesk -->|"Nei (til Felttekniker)"| Avvis["Serverside 400 + tydelig melding<br/>(aldri ubeskrevet oppdrag)"]
-    ValBesk -->|"Ja"| LagreTildel["Tildelt + logget i uforanderlig historikk"]
+    Rolle -->|"Driftskoordinator (UJ-02)<br/>[Full oversikt · Ansvarlig for køen]"| Board["Flyttavle (5 aktive kolonner: antall + eldste alder)<br/>↔ Sorterbar tabell (inkl. lukkede) + Sidestilt detaljpanel"]
+    Board --> InspView["/web/inspeksjoner<br/>Opprett & følg opp beskrevne inspeksjonsoppdrag"]
+    Board --> Tildel["Prioriter · last opp PDF/foto ·<br/>skriv/godkjenn påkrevd oppdragsbeskrivelse<br/>→ tildel ansvarlig"]
+    Tildel --> ValBesk{"Gyldig Tildeling<br/>(Felttekniker krever Oppdragsbeskrivelse)?"}
+    ValBesk -->|"Nei"| Avvis["Avvises av domenetype Tildeling (400)<br/>Aldri ubeskrevet oppdrag"]
+    ValBesk -->|"Ja"| LagreTildel["Tildelt → vises på Fokuskort i felt<br/>+ logget i uforanderlig historikk"]
+    Board --> Lukk["Kort i Til kontroll med merke<br/>'✓ Godkjent av kvalitet' → Lukk avvik"]
 
-    Rolle -->|"Geolog / Feltingeniør (UJ-03/04)"| Fag["Fokusert fagkø med komponentinfo"]
-    Fag --> Vurd["Legg inn faglig vurdering +<br/>last opp tegning/PDF/bilde på samme avvik"]
+    Rolle -->|"Feltingeniør (UJ-03)<br/>[Teknisk løsning]"| Tech["Teknisk fagkø + sidestilt detaljpanel<br/>Skriver Teknisk tiltak, Oppdragsbeskrivelse & laster opp PDF/tegning"]
+    Rolle -->|"Geolog (UJ-04)<br/>[Grunnforhold & ras]"| Geo["Geologisk fagkø (kategori: Grunnforhold og ras)<br/>Ser feltbilder, skriver Geologisk risiko i samme avvik"]
+    Geo -.->|"Innspill i samme avvik"| Tech
+    Tech -.->|"Klar for utsendelse (kun Koordinator tildeler)"| Board
 
-    Rolle -->|"Kvalitetsingeniør (UJ-05)"| Kval["Kontrollkø (status: Til kontroll)"]
-    Kval --> LesHist["Gjennomgår vurderinger, bilder/PDF<br/>og uforanderlig endringshistorikk"]
-    LesHist --> Kont{"Dokumentasjon og<br/>sporbarhet ok?"}
-    Kont -->|"Ja"| Godk["Registrer 'Kvalitetskontroll'<br/>→ klar for lukking av koordinator"]
-    Kont -->|"Nei"| Retur["Send tilbake til 'Under utbedring'<br/>med begrunnelse i historikk"]
+    Rolle -->|"Kvalitetsingeniør (UJ-05)<br/>[Sikkert utledet]"| Kval["Kontrollkø (status: Til kontroll)<br/>Verifiserer oppdragsbeskrivelse, bilder/PDF, vurderinger & historikk"]
+    Kval --> Kont{"Dokumentasjon ok?"}
+    Kont -->|"Ja"| Godk["Registrer 'Kvalitetskontroll'<br/>→ viser merket '✓ Godkjent av kvalitet' på Flyttavla"]
+    Kont -->|"Nei"| Retur["Returner til 'Under utbedring'<br/>med begrunnelse i historikk"]
 ```
+
+### 3.4 Rollesikkerhet: Hva vi vet sikkert vs. hva vi bevisst ikke gjetter
+
+| Rolle | Bekreftet grunnlag | Bevisst enkelhet (ingen spekulasjon) |
+| :--- | :--- | :--- |
+| **Felttekniker (`UJ-01`)** | Møte 1 + 2: beskrevet system, komponenter, bilder/PDF, aldri ubeskrevet oppdrag | Koordinatordrevet `WIP = 1` fokuskort; ingen tunge sjekklister eller frie dashboards |
+| **Driftskoordinator (`UJ-02`)** | Møte 1 + 2: full oversikt, sender folk dit de trengs, beskriver oppdrag, lukker | Lean flyttavle ↔ tabell + sidestilt panel + `/web/inspeksjoner`; konfigurerbar RBAC |
+| **Feltingeniør (`UJ-03`)** | Vedlegg + Møte 1: tekniske tiltak i felt og vurdering i samme avvik | Kan skrive teknisk `Oppdragsbeskrivelse`, laste opp PDF/bilder og bestille inspeksjoner; koordinator eier WIP-utsendelsen |
+| **Geolog (`UJ-04`)** | Vedlegg + Møte 1: vurderer grunnforhold, rasfare og stabilitet i samme avvik | Fokusert fagkø (*Grunnforhold og ras*) + feltbilder/PDF + `Geologisk risiko`; ingen spekulative spesialskjemaer |
+| **Kvalitetsingeniør (`UJ-05`)** | Vedlegg + Møte 1: kontrollerer dokumentasjon og tiltak før lukking | Fokusert kontrollkø (*Til kontroll*) med komplett kjede (vedlegg + vurderinger + historikk) + godkjenn/retur |
+| **Ledelse (`UJ-06`)** | Møte 1 + **godkjent i Møte 2** | Beholder godkjent `/web/ledelse` med 12-mnd sesong × fagkategori og skrivebeskyttet nedboring |
 
 ---
 
@@ -168,13 +180,13 @@ flowchart TD
 - **Kravsporing:** `BR-2`, `BR-4`, `BR-6`, `END-01`, `END-02`, `END-03`, `FR-2`, `FR-4`, `FR-6`, `FR-7`, `FR-10`, `FR-11`, `FR-13`, `BH-02`, `BH-06`
 - **Brukerreise:**
   1. **Full oversikt:** Kari (driftskoordinator) lander på `/web/` med triage-stripe (*Ikke tildelt*, *Kritiske åpne*, *Til kontroll*, *Alle åpne*, *Alle inkl. lukkede*), sorterbare kolonner inkl. komponentkode, og tilgang til oversikt/opprettelse av **Inspeksjonsoppdrag**.
-  2. **Utsendelse av inspeksjonsoppdrag:** Oppretter nytt inspeksjonsoppdrag knyttet til en konkret komponent med tydelig tittel, planlagt dato, mottaker og påkrevd beskrivelse.
+  2. **Utsendelse av inspeksjonsoppdrag:** Oppretter nytt inspeksjonsoppdrag knyttet til en konkret komponent med tydelig tittel, planlagt dato, ansvarlig og påkrevd beskrivelse.
   3. **Tildeling av utbedringsoppdrag:** Før Kari kan tildele et avvik til en felttekniker, skriver hun en tydelig **oppdragsbeskrivelse** (og laster eventuelt opp teknisk tegning/PDF eller bilde). Forsøk på tildeling uten beskrivelse blokkeres på serversiden (`400 Bad Request`).
   4. **Lukking og arkivering:** Lukker avvik etter kvalitetskontroll eller myk-arkiverer feilregistreringer med bevart historikk.
 
-### `UJ-03` — Feltingeniør: Teknisk analyse, tiltak og vedlegg på enkeltavvik
+### `UJ-03` — Feltingeniør: Teknisk analyse, oppdragsbeskrivelse og vedlegg på enkeltavvik
 - **Kravsporing:** `BR-4`, `BR-5`, `BR-6`, `END-01`, `END-03`, `FR-5`, `FR-6`, `FR-7`, `FR-11`, `FR-13`, `BH-03`
-- **Brukerreise:** Lander i fokusert teknisk arbeidsliste, vurderer avviket på komponenten, laster opp tekniske dokumenter/tegninger (PDF/bilde) og dokumenterer `Teknisk tiltak` i samme avvik. Kan også opprette beskrevne inspeksjonsoppdrag for oppfølgende feltkontroll.
+- **Brukerreise:** Lander i fokusert teknisk arbeidsliste, vurderer avviket på komponenten, laster opp tekniske dokumenter/tegninger (PDF/bilde), dokumenterer `Teknisk tiltak` og kan skrive/spisse selve **oppdragsbeskrivelsen** som felttekniker skal utføre. **Driftskoordinator** har alene ansvaret for utsendelse av både inspeksjons- og utbedringsoppdrag (slik at kapasitet og **WIP = 1 i felt** ikke brytes av konkurrerende bestillinger — konfigurerbart via sentral RBAC).
 
 ### `UJ-04` — Geolog: Geologisk risikovurdering på tvers av områder
 - **Kravsporing:** `BR-2`, `BR-5`, `END-01`, `FR-5`, `FR-6`, `FR-7`, `FR-11`, `BH-03`

@@ -6,18 +6,21 @@
 **Fag:** Programvareutvikling 2 — Samlingsuke 49 (30. november – 4. desember 2026), Fagskolen i Viken  
 **Repository:** [github.com/vardaasen/NordicBit-Consulting](https://github.com/vardaasen/NordicBit-Consulting)
 
-> **Merk om data:** Alle data, brukere, lokasjoner og avvik i dette prosjektet er 100 % fiktive (`@railtrack.example`, RFC 2606) og brukes kun til utdannings- og demonstrasjonsformål.
+> **Merk om data:** Alle data, brukere, komponenter, lokasjoner og avvik i dette prosjektet er 100 % fiktive (`@railtrack.example`, RFC 2606) og brukes kun til utdannings- og demonstrasjonsformål.
 
 ---
 
-## Prosjektstatus
+## Prosjektstatus (v2.0)
 
-**Versjon v1.2 (etter oppfølgingsmøte 2 og endringsbestillingene `END-01`–`END-03`) er ferdig bygget og verifisert:**
-- **Webutvikling (`01TD01C`):** Vaadin 25.2.8 Flow (`/web/*`) med Bane NORs fargeprofil (`#142B49`, `#005EB8`, `#E8F2FC`), WCAG AA-kontrast, triage-stripe, sorterbare kolonner, beskrevne inspeksjonsoppdrag, påkrevd oppdragsbeskrivelse, filopplasting/forhåndsvisning av bilder og PDF (`END-01`), komponentkobling (`END-02`) og interaktiv ledelsesoversikt med 12-måneders sesong × fagkategori (`/web/ledelse`).
-- **Apputvikling (`01TD01D`):** Frittstående mobil-PWA (`/felt/`) for feltarbeid mot samme REST API (`/api/*`) og sesjon, som starter i **«Mine oppdrag»** (beskrevne inspeksjons- og utbedringsoppdrag med bilder og dokumenter) + komponentregister med eksakt duplikatvarsel.
-- **Datastrukturer og databaser (`01TD01E`):** PostgreSQL 17 i 3NF (**9 normaliserte tabeller** via Flyway `V1`–`V7`, uforanderlighetstrigger på `avvik_historikk`), parameterisert SQL (`JdbcClient`), myk arkivering (`ON DELETE RESTRICT`) og **15 automatiserte integrasjonstester** (`TC-01`–`TC-16`, JUnit 5 + Testcontainers + MockMvc).
+**RailTrack v2.0** (rent domenebasert nybygg på `feat/clean-v2`, med fullført prototype trygt tagget som `prototype-v1.2`) er ferdig bygget og verifisert:
 
-Se [`docs/progress.md`](./docs/progress.md) for fremdriftskart (Hasse-diagram) og tidsstemplet arbeidslogg.
+- **Webutvikling (`01TD01C`):** Vaadin 25.2.10 Flow (`/web/*`) med Bane NORs fargeprofil (`#142B49`, `#005EB8`, `#E8F2FC`), WCAG AA-kontrast, **5-kolonners Flyttavle** ↔ **sorterbar tabell** med **side-ved-side detaljpanel** (uten blokkerende modaler), `✓ Godkjent av kvalitet`-merking, egen visning for **Inspeksjonsoppdrag** (`/web/inspeksjoner`), bilde-/PDF-vedlegg (`END-01`) og interaktiv 12-måneders sesong × fagkategori-oversikt for ledelsen (`/web/ledelse`).
+- **Apputvikling (`01TD01D`):** Frittstående, modulær **Mobil-PWA** (`/felt/`) mot samme REST API (`/api/*`) og sesjon, bygget rundt koordinatorstyrt **Fokuskort (`WIP = 1` visningsregel)** med deterministisk prioritering, eksplisitt *«Start utbedring» → «Dokumenter utført og send til kontroll»*, sammenleggbar *Neste i køen* og sekundært *Komponenter*-register (`END-02`, `END-03`).
+- **Datastrukturer og databaser (`01TD01E`):** PostgreSQL 17 i 3NF (**9 normaliserte tabeller** via konsoliderte Flyway `V1`+`V2`, uforanderlighetstrigger på `avvik_historikk`), parameterisert SQL (`JdbcClient`), myk arkivering (`ON DELETE RESTRICT`) og **20 automatiserte tester** (`TC-01`–`TC-21`: 3 raske domene-enhetstester + 17 JUnit 5/Testcontainers/MockMvc-integrasjonstester inkl. begge driftsmodeller).
+- **Arkitektur & konfigurerbar driftsmodell (`ADR-008`):** Package-by-feature (`avvik`, `inspeksjon`, `komponent`, `vedlegg`, `bruker`, `statistikk`, `felles`, `web`), *Parse, Don't Validate*-verdityper (`KomponentKode`, `Oppdragsbeskrivelse`, `VedleggFil`, `Tildeling`), to tydelige porter (`VedleggLagring`, `AvvikLager`), og konfigurerbart **Strategy Pattern** (`RAILTRACK_DRIFTSMODELL`) som lar Bane NOR velge mellom `KOORDINATOR_STYRT` (anbefalt standard) og `FELTINGENIOR_UTVIDET` uten kodeendring.
+- **Sikkerhet og kvalitet:** Native **GitHub Actions CI/Security** ([`.github/workflows/ci-security.yml`](./.github/workflows/ci-security.yml)) kjører automatisk **Maven-tester, Trivy (0 CVE), Semgrep SAST (0 funn) og Gitleaks (0 lekkasjer)** på hver push og Pull Request, supplert med **Dependabot** og uavhengige kryssmodell-revisjoner (`Checkpoint 1`–`4`).
+
+Se [`docs/progress.md`](./docs/progress.md) for fremdriftskart (Hasse-diagram) og tidsstemplet arbeidslogg, og [`docs/00b-begreps-og-kodekart.md`](./docs/00b-begreps-og-kodekart.md) for en enkel norsk leseguide til alle prosjektkoder og fagbegreper.
 
 ---
 
@@ -27,28 +30,33 @@ Se [`docs/progress.md`](./docs/progress.md) for fremdriftskart (Hasse-diagram) o
 - **Java 25+** (verifisert med Temurin OpenJDK 27; prosjektet bruker vedlagt Maven Wrapper `./mvnw`)
 - **Docker** (Docker Desktop / OrbStack) for PostgreSQL 17 og Testcontainers
 
-### 1. Start databasen (PostgreSQL 17)
+### 1. Start ren database (PostgreSQL 17)
 ```bash
-docker compose up -d
+docker compose down -v && docker compose up -d
 ```
-*(Valgfritt: kopier [`.env.example`](./.env.example) til `.env` dersom du ønsker egne lokale databaseparametre.)*
+*(Kopier eventuelt [`.env.example`](./.env.example) til `.env` for lokale parametere.)*
 
 ### 2. Start RailTrack (Backend + REST API + Vaadin Web + Mobil-PWA)
 ```bash
 ./mvnw spring-boot:run
 ```
-Flyway kjører automatisk samtlige migreringer (`V1`–`V7`) og oppretter 9 tabeller i 3NF samt syntetiske demodata (15 komponenter, inspeksjonsoppdrag, avvik og vedlegg) ved oppstart.
+For å starte med utvidet feltingeniør-fullmakt (Scenario B i `ADR-008`):
+```bash
+RAILTRACK_DRIFTSMODELL=FELTINGENIOR_UTVIDET ./mvnw spring-boot:run
+```
+Flyway kjører automatisk `V1__init_schema.sql` og `V2__seed_data.sql` og oppretter 9 tabeller i 3NF samt syntetiske demodata (15 komponenter, 4 inspeksjonsoppdrag, 58 avvik og 3 vedlegg).
 
-- **Webapplikasjon (Vaadin):** [http://localhost:8080/web/](http://localhost:8080/web/)
+- **Webapplikasjon (Vaadin — Flyttavle/Fagkø):** [http://localhost:8080/web/](http://localhost:8080/web/)
+- **Inspeksjonsoppdrag (Web):** [http://localhost:8080/web/inspeksjoner](http://localhost:8080/web/inspeksjoner)
 - **Ledelsesoversikt (Web):** [http://localhost:8080/web/ledelse](http://localhost:8080/web/ledelse)
-- **Mobil-PWA for felt:** [http://localhost:8080/felt/](http://localhost:8080/felt/)
+- **Mobil-PWA for felt (`WIP = 1` Fokuskort):** [http://localhost:8080/felt/](http://localhost:8080/felt/)
 - **REST API:** `http://localhost:8080/api/*` (se [`docs/04-api-dokumentasjon.md`](./docs/04-api-dokumentasjon.md))
 
-### 3. Kjør alle automatiserte integrasjonstester
+### 3. Kjør alle automatiserte tester
 ```bash
-./mvnw test
+./mvnw clean test
 ```
-Starter en ren, isolert PostgreSQL 17-container via Testcontainers og verifiserer autentisering, RBAC, validering, SQL-injeksjonsvern, duplikatvarsel, livssyklus, vurderinger, myk arkivering, historikk og statistikk.
+Kjører både `DomeneEnhetsTest` (`TC-17`–`TC-19`, Spring-frie verdityper og begge driftsmodeller) og `RailTrackIntegrationTest` (`TC-01`–`TC-16`, `TC-20`) mot isolert PostgreSQL 17 via Testcontainers.
 
 ### Syntetiske demokontoer (passord for alle: `railtrack2026`)
 | Rolle | E-postadresse |
@@ -67,15 +75,16 @@ Starter en ren, isolert PostgreSQL 17-container via Testcontainers og verifisere
 | Leveranse | Plassering | Status |
 | :--- | :--- | :--- |
 | Prosjektdokumentasjon (organisering, roller, fremdrift) | [`docs/00-prosjektorganisering.md`](./docs/00-prosjektorganisering.md) & [`docs/progress.md`](./docs/progress.md) | Etablert |
+| Begreps- og kodekart (leseguide til rapport og pitch) | [`docs/00b-begreps-og-kodekart.md`](./docs/00b-begreps-og-kodekart.md) | Ferdig |
 | Kundedokumentasjon (referat, Hasse-diagram & `BR-*`) | [`docs/01-kundemote.md`](./docs/01-kundemote.md) | Møte 1 ferdig |
-| Kravspesifikasjon (MoSCoW, `FR`/`NFR` & `BH-*`) | [`docs/02-kravspesifikasjon.md`](./docs/02-kravspesifikasjon.md) & [`docs/02b-brukerreiser.md`](./docs/02b-brukerreiser.md) | Ferdig (v1.2 + `UJ-01`–`UJ-06`) |
-| Systemdokumentasjon (arkitektur, 9-tabells ER-modell, RBAC, UU) | [`docs/03-systemdokumentasjon.md`](./docs/03-systemdokumentasjon.md) | Ferdig (v1.2) |
-| API-dokumentasjon (endepunkter, vedlegg, oppdrag & feilhåndtering) | [`docs/04-api-dokumentasjon.md`](./docs/04-api-dokumentasjon.md) | Ferdig (v1.2) |
+| Kravspesifikasjon (MoSCoW, `FR`/`NFR`, `BH-*` & `UJ-*`) | [`docs/02-kravspesifikasjon.md`](./docs/02-kravspesifikasjon.md) & [`docs/02b-brukerreiser.md`](./docs/02b-brukerreiser.md) | Ferdig (v2.0) |
+| Systemdokumentasjon (package-by-feature, 9-tabells ER-modell, RBAC, UU) | [`docs/03-systemdokumentasjon.md`](./docs/03-systemdokumentasjon.md) | Ferdig (v2.0) |
+| API-dokumentasjon (endepunkter, vedlegg, oppdrag & `Driftsmodell`) | [`docs/04-api-dokumentasjon.md`](./docs/04-api-dokumentasjon.md) | Ferdig (v2.0) |
 | Oppfølgingsmøte & endringshåndtering (`END-01`–`END-03`) | [`docs/05-oppfolgingsmote.md`](./docs/05-oppfolgingsmote.md) | Gjennomført & vedtatt |
-| Testdokumentasjon (`TC-01`–`TC-16` & resultater) | [`docs/06-testdokumentasjon.md`](./docs/06-testdokumentasjon.md) | Verifisert (15/15 PASS) |
-| Database (SQL-skjema, seed & Flyway `V1`–`V7`) | [`database/`](./database/) & [`src/main/resources/db/migration/`](./src/main/resources/db/migration/) | Ferdig (9 tabeller 3NF, PostgreSQL 17) |
-| Kildekode (Backend/API, Vaadin Web, Mobil-PWA, Tester) | [`src/main/java/no/nordicbit/railtrack/`](./src/main/java/no/nordicbit/railtrack/) & [`src/main/resources/static/felt/`](./src/main/resources/static/felt/) | v1.2 ferdig |
-| Presentasjon (Salgspitch & live demo) | `docs/07-salgspitch.*` *(opprettes torsdag 3. des.)* | Planlagt |
+| Testdokumentasjon (`TC-01`–`TC-21` & resultater) | [`docs/06-testdokumentasjon.md`](./docs/06-testdokumentasjon.md) | Verifisert (20/20 PASS) |
+| Database (SQL-skjema, seed & Flyway `V1`+`V2`) | [`database/`](./database/) & [`src/main/resources/db/migration/`](./src/main/resources/db/migration/) | Ferdig (9 tabeller 3NF, PostgreSQL 17) |
+| Kildekode (Backend/API, Vaadin Web, Mobil-PWA, Tester) | [`src/main/java/no/nordicbit/railtrack/`](./src/main/java/no/nordicbit/railtrack/) & [`src/main/resources/static/felt/`](./src/main/resources/static/felt/) | v2.0 ferdig |
+| Presentasjon (Salgspitch & 15-min live demo) | [`docs/07-salgspitch.md`](./docs/07-salgspitch.md) | Klar for torsdag |
 
 ### Støttedokumenter, agentisk metode og sporbarhetslogger
 - [`AGENTS.md`](./AGENTS.md) — Prosessregler og sporbarhetsstandard (`BR`, `FR/NFR`, `END`, `TC`, `ADR`, `AVV`, `KI`)

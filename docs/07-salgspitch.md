@@ -1,0 +1,137 @@
+# Salgspitch og demonstrasjonsmanus — RailTrack
+
+**Konsulentselskap:** NordicBit Consulting  
+**Kunde:** Bane NOR *(fiktiv driftsavdeling — 45 ansatte i Område 1, 2 og 3)*  
+**Løsning:** **RailTrack** — Digitalt system for teknisk avvikshåndtering  
+**Varighet:** 15 minutter *(ca. 6 min presentasjon + 7 min live demonstrasjon + 2 min avslutning/spørsmål)*  
+**Språkstil:** Rent, kundenært forretningsspråk — **ingen interne prosjektkoder** på lysbildene *(for intern sporbarhet mellom kundebehov, krav og tester, se [`docs/00b-begreps-og-kodekart.md`](./00b-begreps-og-kodekart.md)).*
+
+---
+
+## Del 01 · Introduksjon *(1 min)*
+
+**Hovedbudskap på lysbilde:**
+- **NordicBit Consulting** leverer **RailTrack** — én samlet plattform for teknisk avvikshåndtering i Bane NORs driftsavdeling.
+- Kobler sammen **alle 45 ansatte på tvers av Område 1, 2 og 3** og **6 samarbeidende roller** i sanntid — fra feltteknikeren ute i sporet til driftskoordinator, fagspesialister og ledelse.
+- Bygget stegvis gjennom to kundemøter, slik at løsningen speiler faktisk arbeidshverdag og er klar for videreutvikling etter uke 49.
+
+**Talepunkt:**
+> «God dag! Vi er NordicBit Consulting, og i dag viser vi hvordan RailTrack erstatter fragmenterte kanaler med én trygg, oversiktlig og sporbar arbeidsflyt for teknisk avvikshåndtering i Bane NOR.»
+
+---
+
+## Del 02 · Kundens utfordring *(1,5 min)*
+
+**Hovedbudskap på lysbilde (innsikt fra kundemøtene):**
+1. **Fragmentert flyt:** Avvik meldes og følges opp via e-post, telefon, papir og lokale skjemaer.
+2. **Dobbeltarbeid og manglende kontekst:** Samme feil på en sporveksel eller et signalskap meldes flere ganger, og feltteknikeren må bruke tid på å lete etter informasjon.
+3. **Siloer mellom fag og områder:** Feltingeniør, geolog og kvalitetsingeniør jobber på ulike flater — viktig fagkunnskap og bilder går tapt mellom overleveringer.
+4. **Svak sporbarhet og manglende styringsbilde:** Vanskelig å se hvem som har ansvar akkurat nå, hvor lenge kritiske avvik har ligget åpne, og hvordan sesongtopper (vinter-is, vårsmelting/ras, sommervarme, høststorm) treffer de tre driftsområdene.
+
+**Hvem som berøres:** Felttekniker i sporet, driftskoordinator i sentral styring, feltingeniør, geolog, kvalitetsingeniør og driftsledelsen.
+
+---
+
+## Del 03 · Løsningsforslag *(2 min)*
+
+**Hovedbudskap på lysbilde — én plattform, tilpasset hver rolle:**
+
+| Rolle | Primær arbeidsflate | Hva RailTrack gir i hverdagen |
+| :--- | :--- | :--- |
+| **Felttekniker** | **Mobil-PWA (`/felt/`)** | Starter rett på **ett aktivt oppdrag av gangen** (*Fokuskort*), tydelig oppdragsbeskrivelse, bilder/PDF rett på kortet og komponentregister med umiddelbart duplikatvarsel. |
+| **Driftskoordinator** | **Web — Flyttavle (`/web/`)** | Visuell 5-kolonners tavle (*Registrert → Til kontroll*) med antall og eldste alder, side-ved-side detaljpanel uten blokkerende sprettoppvinduer, og egen planlegging av inspeksjonsoppdrag. |
+| **Feltingeniør & Geolog** | **Web — Fagkø (`/web/`)** | Går rett til åpne fagavvik (f.eks. *Grunnforhold og ras* for geolog), skriver faglige vurderinger og teknisk oppdragsbeskrivelse på samme avvik — null duplikate skjemaer. |
+| **Kvalitetsingeniør** | **Web — Kontrollkø (`/web/`)** | Ser avvik som venter på godkjenning, sjekker før-/etter-bilder og målinger, godkjenner med tydelig merke (*«✓ Godkjent av kvalitet»*) eller returnerer til felt. |
+| **Ledelse** | **Web — Situasjonsbilde (`/web/ledelse`)** | Interaktiv 12-måneders sesonggraf fordelt på fagområde, områdefordeling (Område 1–3) og flaskehalsoversikt — aggregert uten individmåling. |
+
+**Direkte svar på tilbakemeldingene fra onsdagens oppfølgingsmøte:**
+- **Bilder og PDF-dokumenter:** Trygg opplasting og visning på både mobil og web.
+- **Fullstendig beskrevet anleggsregister:** Alle avvik kobles til en konkret anleggskomponent (f.eks. `SPV-104`, `BRU-318`, `KL-309`) — ingen frihånds-stedsnavn, og presis duplikatkontroll på komponenten.
+- **Beskrevne oppdrag:** Feltteknikeren sendes aldri ut uten en tydelig skriftlig oppdragsbeskrivelse — enten som planlagt inspeksjon eller utbedringsoppdrag.
+- **Konfigurerbar ansvarsdeling:** Dersom Bane NOR senere ønsker å skifte mellom *Koordinatorstyrt drift* (anbefalt standard) og *Utvidet feltingeniør-fullmakt* (der feltingeniør også kan tildele og lukke direkte), kan hele ansvarsmodellen byttes med én enkelt innstilling — uten omskriving av kode.
+
+---
+
+## Del 04 · Live demonstrasjon *(6–7 min)*
+
+**Fiktivt, sammenhengende scenario (Område 1 & 2 — 100 % syntetiske data):**  
+*Fra inspeksjonsoppdrag i sporet → avvik med bilde → koordinator-triage og tverrfaglig vurdering → utført utbedring → kvalitetskontroll og lukking → ledelsesbilde.*
+
+### Steg-for-steg kjøreplan (passord for alle demokontoer: `railtrack2026`)
+
+1. **Felttekniker på mobil (`/felt/` — `felttekniker@railtrack.example`):** *(1,5 min)*
+   - Vis at Henrik lander rett på **Aktivt oppdrag** (koordinatorstyrt Fokuskort — ett fokus av gangen, ingen støy).
+   - Vis sammenleggbar **Neste i køen** og bytt evt. til et aktivt inspeksjonsoppdrag (f.eks. `SPV-104`).
+   - Klikk **«+ Meld avvik på SPV-104»**: vis at område, fagkategori og sted arves automatisk fra komponenten, at **duplikatvarselet** slår ut umiddelbart på komponenten, og legg ved et syntetisk bilde/PDF. Send inn og vis at appen tar teknikeren rett tilbake til inspeksjonskortet.
+2. **Driftskoordinator på web (`/web/` — `koordinator@railtrack.example`):** *(2 min)*
+   - Vis **5-kolonners Flyttavle** (*Registrert → Til kontroll*) med antall, eldste alder og visuelt merke *«✓ Godkjent av kvalitet»* på kortet som er klart for lukking.
+   - Klikk på det nyregistrerte avviket — vis **side-ved-side detaljpanelet** (tavlen forblir synlig til venstre!).
+   - Demonstrer **innebygd forretningsvern**: prøv å tildele til Felttekniker *uten* oppdragsbeskrivelse → systemet avviser med tydelig norsk feilmelding. Skriv deretter en konkret oppdragsbeskrivelse, sett alvorlighet og tildel.
+   - Vis raskt fanen **Inspeksjonsoppdrag** (`/web/inspeksjoner`) for planlagte feltkontroller.
+3. **Tverrfaglig samarbeid — Geolog & Kvalitetsingeniør (`/web/`):** *(1,5 min)*
+   - Logg inn som **Geolog** (`geolog@railtrack.example`): vis at hun lander rett i geologisk fagkø (*Grunnforhold og ras*), legger inn en geologisk risikovurdering på samme avvik, og har begrenset tilgang (kan ikke tildele eller sende til kontroll).
+   - Logg inn som **Kvalitetsingeniør** (`kvalitet@railtrack.example`): vis kontrollkøen (*Til kontroll*), åpne før-/etter-bilde, og legg inn godkjenning (*Kvalitetskontroll*).
+4. **Fullført utbedring & Ledelsens situasjonsbilde (`/web/ledelse` — `ledelse@railtrack.example`):** *(1,5 min)*
+   - Vis at Felttekniker på mobil har **«Start utbedring» → «Dokumenter utført og send til kontroll»**, og at Driftskoordinator deretter ser *«✓ Godkjent av kvalitet»* og lukker avviket med komplett, uforanderlig endringshistorikk.
+   - Logg inn som **Ledelse** (`ledelse@railtrack.example`): vis at ledelsen går rett til **Situasjonsbildet** med 4 kontekst-KPI-er, interaktiv **12-måneders sesonggraf fordelt på fagområde** (klikk på *Spor* eller *Grunnforhold og ras* for å isolere sesongtoppene!), områdefordeling og skrivebeskyttet nedboring.
+
+> **Sikkerhetsdemonstrasjon (30 sek ved spørsmål):** Vis hvordan Ledelse kun har lesetilgang og ikke kan opprette/redigere avvik, og hvordan uautoriserte handlinger alltid stoppes på tjeneren.
+
+---
+
+## Del 05 · Teknisk løsning *(2 min)*
+
+**Hovedbudskap på lysbilde — solid, vedlikeholdbar og skalerbar arkitektur:**
+- **Felles backend og REST API:** Både webapplikasjonen (**Vaadin 25**) og mobilapplikasjonen (**Mobil-PWA**) snakker mot samme **Java 25 / Spring Boot 4**-tjener og samme **PostgreSQL 17**-database. Én kilde til sannhet.
+- **Normalisert relasjonsdatabase (9 tabeller i 3. normalform):** Egen komponenttabell, inspeksjonsoppdrag, binære vedlegg bak utbyttbar lagringsport (klar for skylagring som S3/Azure Blob), samt **databasetrigger som gjør endringshistorikken fysisk uforanderlig** (verken endring eller sletting tillates — avvik arkiveres mykt).
+- **Domenebasert kodebase og sikkerhet fra dag én:**
+  - Kode organisert etter forretningsområder (*avvik, inspeksjon, komponent, vedlegg, bruker, statistikk*), med streng validering ved systemgrensen.
+  - Passord hashet med BCrypt, sesjonsrotasjon ved innlogging, parameterisert SQL mot SQL-injeksjon, filsignaturkontroll (*magic bytes*) og MIME-hviteliste på opplastede bilder/PDF-er, samt automatisk sikkerhetsskanning (**Trivy, Semgrep og Gitleaks**) i GitHub Actions på hver endring.
+  - **20 automatiserte tester** (raske domenetester + ende-til-ende tester mot ekte PostgreSQL 17 i container, inkludert begge ansvarsmodellene) som verifiserer forretningsregler, roller og sikkerhet.
+- **Universell utforming:** Bane NORs profilfarger tilpasset kontrastkrav (WCAG AA), tydelige symboler i tillegg til farge på alvorlighetsgrad og tastaturnavigerbare arbeidsflater.
+
+---
+
+## Del 06 · Kundeverdi *(1,5 min)*
+
+**Dokumenterbare gevinster (uten udokumenterte løfter):**
+- **Mindre dobbeltarbeid:** Eksakt duplikatkontroll på hver komponent hindrer at samme feil meldes og behandles flere ganger.
+- **Høyere presisjon i felt:** Feltteknikeren møter ett tydelig beskrevet oppdrag av gangen med bilder og historikk rett i hånden — færre bomturer og telefonavklaringer.
+- **Sømløst tverrfaglig samarbeid:** Driftskoordinator, feltingeniør, geolog og kvalitetsingeniør deler én samlet avviks- og vurderingstråd på tvers av Område 1, 2 og 3.
+- **Full revisjonssporbarhet:** Hver statusendring, tildeling, fagvurdering og bildeopplasting logges automatisk med tidspunkt og person i uforanderlig historikk.
+- **Bedre beslutningsgrunnlag for ledelse:** 12-måneders sesongprofil per fagområde gjør det mulig å planlegge bemanning og forebyggende vedlikehold før vinter- og vårtoppene — uten overvåking av enkeltansatte.
+
+---
+
+## Del 07 · Avslutning og veien videre *(1 min)*
+
+**Hva som er ferdig og fungerer i dag:**
+- Komplett web- og mobilapplikasjon mot felles API og PostgreSQL 17-database.
+- Alle 6 roller, 3 driftsområder, 15 anleggskomponenter, bilder/PDF, beskrevne inspeksjons- og utbedringsoppdrag, Flyttavle, Fokuskort, uforanderlig historikk, ledelsesoversikt og 20 automatiserte tester.
+
+**Hva som er naturlig neste steg etter uke 49 (planlagt videreutvikling):**
+1. **Avklare endelig ansvarsmodell med Bane NORs linjeledelse:** Velge mellom *Koordinatorstyrt drift* (anbefalt standard) eller *Utvidet feltingeniør-fullmakt* — allerede klargjort via konfigurasjon.
+2. **Ekte offline-synkronisering i tunnel/fjellstrøk:** Lokal lagringskø (IndexedDB) på mobil når mobildekning mangler.
+3. **Skylagring og bedriftsinnlogging:** Bytte vedleggsporten fra PostgreSQL til S3/Azure Blob og koble på Bane NORs SSO (Entra ID / OIDC) samt integrasjon mot eksisterende anleggsregister (Banedata).
+4. **Automatiske varsler:** E-post/SMS-eskalering ved kritiske avvik som blir stående utildelt.
+
+**Avslutningsreplikk:**
+> «RailTrack er ikke bare en skisse — det er en testet, sikker og tilpasningsdyktig grunnmur som allerede støtter hele arbeidsflyten i Bane NORs driftsavdeling. Vi åpner gjerne for spørsmål!»
+
+---
+
+## Sjekkliste før presentasjonen (reserveplan & forberedelse)
+
+- [ ] **Reset fersk demobase før demo:** `docker compose down -v && docker compose up -d && ./mvnw spring-boot:run`
+- [ ] **Verifiser ren oppstart og to nettleservinduer:** Ett smalt mobilvindu (`/felt/`) og ett desktopvindu (`/web/`).
+- [ ] **Reserveplan (skjermbilder lagres lokalt før demo):**
+  1. Mobil-PWA: *Aktivt oppdrag* (Fokuskort med oppdragsbeskrivelse og bilde)
+  2. Mobil-PWA: *Komponenter* med eksakt duplikatvarsel
+  3. Web: *5-kolonners Flyttavle* + side-ved-side detaljpanel med `✓ Godkjent av kvalitet`
+  4. Web: *Inspeksjonsoppdrag* (`/web/inspeksjoner`)
+  5. Web: *Ledelsesoversikt* (`/web/ledelse`) med 12-måneders sesonggraf
+- [ ] **Forberedte svar på mulige kundespørsmål:**
+  - *«Hva hvis feltingeniøren hos oss også skal kunne tildele oppdrag direkte?»* → Vis at det er bygget inn som konfigurerbar strategi (`RAILTRACK_DRIFTSMODELL=FELTINGENIOR_UTVIDET`) og testet i begge varianter.
+  - *«Hva skjer hvis en felttekniker står ved et sperret spor og må ta neste oppdrag?»* → *WIP = 1* er en visningsregel som fjerner støy, ikke en tvangstrøye — teknikeren åpner bare *Neste i køen* og bytter aktivt kort med ett trykk.
+  - *«Hvordan sikrer dere at bilder ikke blir en sikkerhetsrisiko?»* → Autentisert nedlasting, MIME-hviteliste, filsignaturkontroll (*magic bytes*), 5 MB-grense, sanitert filnavn og `X-Content-Type-Options: nosniff`.
+  - *«Hvorfor bygget dere både prototype og ren v2?»* → Prototypen (`prototype-v1.2`) lot oss validere krav og endringer raskt med kunden; v2 bygget inn lærdommen med ren arkitektur, konfigurerbar driftsmodell og enklere arbeidsflater — samtidig som prototypen lå trygt som sikkerhetsnett.

@@ -8,6 +8,8 @@
   --bn-text: #202B38;
   --bn-muted: #465466;
   --bn-border: #D5DCE4;
+  --bn-green: #0D652D;
+  --bn-green-bg: #E6F4EA;
 }
 
 * { box-sizing: border-box; }
@@ -58,7 +60,7 @@ body {
 }
 
 .container {
-  max-width: 760px;
+  max-width: 720px;
   margin: 0 auto;
   padding: 1rem;
 }
@@ -71,21 +73,55 @@ body {
   box-shadow: 0 1px 3px rgba(20, 43, 73, 0.06);
 }
 
+.fokus-kort {
+  background: var(--bn-white);
+  border: 2px solid var(--bn-navy);
+  border-radius: 14px;
+  padding: 1.2rem;
+  box-shadow: 0 4px 12px rgba(20, 43, 73, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.fokus-topp {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.fokus-type-pill {
+  background: var(--bn-navy);
+  color: var(--bn-white);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 0.22rem 0.6rem;
+  border-radius: 6px;
+}
+
+.fokus-type-pill.insp {
+  background: var(--bn-blue);
+}
+
 h1, h2, h3 {
-  margin: 0 0 0.5rem 0;
+  margin: 0 0 0.45rem 0;
   color: var(--bn-navy);
 }
 
 .muted { color: var(--bn-muted); margin: 0 0 0.75rem 0; font-size: 0.92rem; }
 .hidden { display: none !important; }
 .mt { margin-top: 1rem; }
-.mt-sm { margin-top: 0.5rem; }
+.mt-sm { margin-top: 0.6rem; }
 
 .stack { display: flex; flex-direction: column; gap: 0.9rem; }
-.stack-sm { display: flex; flex-direction: column; gap: 0.6rem; }
-.stack-xs { display: flex; flex-direction: column; gap: 0.35rem; }
+.stack-sm { display: flex; flex-direction: column; gap: 0.65rem; }
+.stack-xs { display: flex; flex-direction: column; gap: 0.4rem; }
 .row-between { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.35rem; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.35rem; }
 
 .tabbar {
   display: grid;
@@ -171,18 +207,20 @@ input:focus, select:focus, textarea:focus {
   border-color: var(--bn-blue);
 }
 
-.btn-primary, .btn-secondary, .btn-outline-light {
-  min-height: 44px;
-  padding: 0.55rem 0.95rem;
+.btn-primary, .btn-success, .btn-secondary, .btn-outline-light {
+  min-height: 46px;
+  padding: 0.6rem 1rem;
   border-radius: 8px;
-  font-weight: 600;
-  font-size: 0.92rem;
+  font-weight: 700;
+  font-size: 0.94rem;
   cursor: pointer;
   border: none;
 }
 
 .btn-primary { background: var(--bn-blue); color: var(--bn-white); }
 .btn-primary:hover { background: var(--bn-blue-dark); }
+.btn-success { background: var(--bn-green); color: var(--bn-white); }
+.btn-success:hover { background: #094E22; }
 .btn-secondary { background: var(--bn-blue-light); color: var(--bn-navy); border: 1px solid #B7D4F4; }
 .btn-outline-light {
   min-height: 36px;
@@ -208,9 +246,9 @@ input:focus, select:focus, textarea:focus {
   border: 1px solid #B7D4F4;
   border-left: 4px solid var(--bn-navy);
   color: var(--bn-navy);
-  padding: 0.75rem 0.85rem;
+  padding: 0.85rem 0.95rem;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: 0.94rem;
 }
 
 .alert-error {
@@ -232,7 +270,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 .toast {
-  background: #0D652D;
+  background: var(--bn-green);
   color: var(--bn-white);
   padding: 0.8rem 1rem;
   border-radius: 8px;
@@ -240,24 +278,37 @@ input:focus, select:focus, textarea:focus {
   font-weight: 600;
 }
 
-.avvik-card, .oppdrag-card {
+.koe-rad {
+  border: 1px solid var(--bn-border);
+  border-radius: 9px;
+  padding: 0.75rem 0.85rem;
+  background: #FAFBFD;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.koe-rad:hover {
+  border-color: var(--bn-blue);
+  background: var(--bn-blue-light);
+}
+
+.avvik-card {
   background: var(--bn-white);
   border: 1px solid var(--bn-border);
   border-radius: 10px;
-  padding: 0.95rem;
+  padding: 0.9rem;
   text-align: left;
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.4rem;
+  cursor: pointer;
 }
 
-.avvik-card { cursor: pointer; }
 .avvik-card:hover { border-color: var(--bn-blue); }
-
-.oppdrag-card {
-  border-left: 4px solid var(--bn-blue);
-}
 
 .badge-row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 
@@ -276,20 +327,21 @@ input:focus, select:focus, textarea:focus {
 .sev-LAV     { background: #E6F4EA; color: #0D652D; border: 1px solid #B3DFC0; }
 .pill-status { background: #F3F5F7; color: #142B49; border: 1px solid #C5D0DC; }
 .pill-komp   { background: #142B49; color: #FFFFFF; }
+.pill-godkjent { background: var(--bn-green-bg); color: var(--bn-green); border: 1px solid #B3DFC0; }
 .pill-insp-PLANLAGT { background: #E8F2FC; color: #142B49; border: 1px solid #B7D4F4; }
 .pill-insp-PAGAAR   { background: #FEF3E0; color: #9A4D00; border: 1px solid #F6CE95; }
 .pill-insp-FULLFORT { background: #E6F4EA; color: #0D652D; border: 1px solid #B3DFC0; }
 
 .vedlegg-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 0.65rem;
 }
 
 .vedlegg-item {
   border: 1px solid var(--bn-border);
   border-radius: 8px;
-  padding: 0.55rem;
+  padding: 0.5rem;
   background: #F8FAFC;
   display: flex;
   flex-direction: column;
@@ -302,7 +354,7 @@ input:focus, select:focus, textarea:focus {
 
 .vedlegg-thumb {
   width: 100%;
-  height: 92px;
+  height: 86px;
   object-fit: cover;
   border-radius: 6px;
   border: 1px solid #D5DCE4;
@@ -310,7 +362,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 .vedlegg-doc-icon {
-  height: 92px;
+  height: 86px;
   border-radius: 6px;
   background: var(--bn-navy);
   color: var(--bn-white);
@@ -318,17 +370,17 @@ input:focus, select:focus, textarea:focus {
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
 }
 
 .vedlegg-name {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   word-break: break-word;
 }
 
 .vedlegg-meta {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--bn-muted);
 }
 
@@ -336,6 +388,7 @@ input:focus, select:focus, textarea:focus {
   cursor: pointer;
   font-weight: 700;
   color: var(--bn-navy);
+  font-size: 0.96rem;
 }
 
 .vurdering-item {

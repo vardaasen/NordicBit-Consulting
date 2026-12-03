@@ -457,6 +457,7 @@ class RailTrackIntegrationTest {
         // 4. Alle Vaadin-layout- og view-klasser har eksplisitt sikkerhetsannotasjon (Vaadin 25 parent-layout-sjekk)
         assertThat(no.nordicbit.railtrack.web.MainLayout.class.isAnnotationPresent(jakarta.annotation.security.PermitAll.class)).isTrue();
         assertThat(no.nordicbit.railtrack.web.AvvikOversiktView.class.isAnnotationPresent(jakarta.annotation.security.PermitAll.class)).isTrue();
+        assertThat(no.nordicbit.railtrack.web.InspeksjonView.class.isAnnotationPresent(jakarta.annotation.security.PermitAll.class)).isTrue();
         assertThat(no.nordicbit.railtrack.web.LedelseDashboardView.class.isAnnotationPresent(jakarta.annotation.security.RolesAllowed.class)).isTrue();
         assertThat(no.nordicbit.railtrack.web.LoginView.class.isAnnotationPresent(com.vaadin.flow.server.auth.AnonymousAllowed.class)).isTrue();
 
@@ -492,10 +493,19 @@ class RailTrackIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         long id = ekstraherAvvikId(opprettetJson);
 
-        // Felttekniker skal IKKE se dette avviket i sin liste ennå
+        // Felttekniker skal IKKE se dette avviket i sin liste, og heller ikke via direkte ID-oppslag (IDOR-vern)
         mvc.perform(get("/api/avvik").param("sok", "Kontorstasjon km 12").session(tekniker))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
+
+        mvc.perform(get("/api/avvik/" + id).session(tekniker))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(patch("/api/avvik/" + id)
+                        .session(tekniker)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"Til kontroll\"}"))
+                .andExpect(status().isForbidden());
 
         // Så snart koordinator tildeler oppdraget (med oppdragsbeskrivelse, END-03) til Henrik (bruker_id = 1), vises det i «Mine oppdrag»
         mvc.perform(patch("/api/avvik/" + id)
@@ -734,5 +744,79 @@ class RailTrackIntegrationTest {
                         .content("{\"status\":\"Fullført\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("FULLFORT"));
+    }
+
+    @Test
+    void tc20_v2_godkjentAvKvalitetDriftsmodellOgRolleavgrensning() throws Exception {
+        MockHttpSession koordinator = loggInnSom("koordinator@railtrack.example");
+        MockHttpSession feltingenior = loggInnSom("feltingenior@railtrack.example");
+        MockHttpSession geolog = loggInnSom("geolog@railtrack.example");
+
+        // 1. /api/me og /api/metadata eksponerer aktiv driftsmodell (standard KOORDINATOR_STYRT)
+        mvc.perform(get("/api/me").session(koordinator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.driftsmodell").value("KOORDINATOR_STYRT"));
+
+        mvc.perform(get("/api/metadata").session(koordinator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.driftsmodell").value("KOORDINATOR_STYRT"));
+
+        // 2. Avvik #4 (Til kontroll med Kvalitetskontroll-vurdering i V2 seed) returnerer godkjentAvKvalitet = true
+        mvc.perform(get("/api/avvik/4").session(koordinator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avvik.status").value("TIL_KONTROLL"))
+                .andExpect(jsonPath("$.avvik.godkjentAvKvalitet").value(true));
+
+        // 3. Geolog kan IKKE sette status til «Til kontroll» (403 — kun «Under vurdering» er tillatt)
+        mvc.perform(patch("/api/avvik/3")
+                        .session(geolog)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"Til kontroll\"}"))
+                .andExpect(status().isForbidden());
+
+        // 4. Feltingeniør kan skrive teknisk oppdragsbeskrivelse, men blokkeres (403) fra å tildele eller lukke i KOORDINATOR_STYRT
+        mvc.perform(patch("/api/avvik/3")
+                        .session(feltingenior)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"oppdragsbeskrivelse\":\"Skift skadet hengestag i mast 42 og mål linjehøyde etter montasje.\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avvik.oppdragsbeskrivelse", containsString("hengestag")));
+
+        mvc.perform(patch("/api/avvik/3")
+                        .session(feltingenior)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ansvarligId\":1}"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(patch("/api/avvik/4")
+                        .session(feltingenior)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"Lukket\"}"))
+                .andExpect(status().isForbidden());
+
+        // 5. Ingen andre enn Kvalitetsingeniør kan forfalske «Kvalitetskontroll», og Felttekniker kan ikke skrive «Teknisk tiltak»
+        MockHttpSession tekniker = loggInnSom("felttekniker@railtrack.example");
+        mvc.perform(post("/api/avvik/2/vurderinger")
+                        .session(tekniker)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"vurderingstype\":\"Kvalitetskontroll\",\"innhold\":\"Forsøk på å forfalske godkjenning\"}"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post("/api/avvik/2/vurderinger")
+                        .session(tekniker)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"vurderingstype\":\"Teknisk tiltak\",\"innhold\":\"Forsøk på å omgå oppdragsbeskrivelse\"}"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post("/api/avvik/3/vurderinger")
+                        .session(geolog)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"vurderingstype\":\"Kvalitetskontroll\",\"innhold\":\"Geolog skal ikke kunne godkjenne kvalitet\"}"))
+                .andExpect(status().isForbidden());
+
+        // 6. Ugyldig sti-parameter (/api/avvik/abc) gir ren 400 Bad Request, ikke 500
+        mvc.perform(get("/api/avvik/abc").session(koordinator))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.feil").exists());
     }
 }
