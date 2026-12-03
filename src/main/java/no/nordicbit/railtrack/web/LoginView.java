@@ -36,13 +36,18 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         Paragraph undertittel = new Paragraph("Digital avvikshåndtering for Område 1, 2 og 3 (100 % fiktive demodata)");
         undertittel.getStyle().set("color", "#465466").set("margin", "0 0 1rem 0");
 
-        LoginI18n i18n = LoginI18n.createDefault();
-        i18n.getForm().setTitle("Logg inn på arbeidsflaten");
-        i18n.getForm().setUsername("E-postadresse");
-        i18n.getForm().setPassword("Passord");
-        i18n.getForm().setSubmit("Logg inn");
-        i18n.getErrorMessage().setTitle("Innlogging feilet");
-        i18n.getErrorMessage().setMessage("Kontroller e-postadresse og passord.");
+        LoginI18n i18n = new LoginI18n();
+        LoginI18n.Form form = new LoginI18n.Form();
+        form.setTitle("Logg inn på arbeidsflaten");
+        form.setUsername("E-postadresse");
+        form.setPassword("Passord");
+        form.setSubmit("Logg inn");
+        i18n.setForm(form);
+
+        LoginI18n.ErrorMessage err = new LoginI18n.ErrorMessage();
+        err.setTitle("Innlogging feilet");
+        err.setMessage("Kontroller e-postadresse og passord.");
+        i18n.setErrorMessage(err);
         loginForm.setI18n(i18n);
         loginForm.setForgotPasswordButtonVisible(false);
         loginForm.setAction("/web/login");

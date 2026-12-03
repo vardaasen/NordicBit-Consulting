@@ -19,7 +19,7 @@
 
     <properties>
         <java.version>25</java.version>
-        <vaadin.version>25.2.14</vaadin.version>
+        <vaadin.version>25.3.7</vaadin.version>
         <log4j2.version>2.25.5</log4j2.version>
         <tomcat.version>11.0.27</tomcat.version>
         <testcontainers.version>2.0.1</testcontainers.version>
