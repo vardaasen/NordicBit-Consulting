@@ -198,11 +198,12 @@ flowchart BT
   - **Beslutningsguide + faner på Ledelsesoversikten (`/web/ledelse`):** Nytt toppkort «Hva bør ledelsen ta stilling til nå?» + 3 fokuserte faner (*Arbeidsflyt & risikomatrise*, *Banekart & driftsområder*, *Sesong & planlegging*).
 
 - **16:55** — **Kontrollert pause-handoff (fagsamtale gjennomført med karakter A):** Prosjektet settes på midlertidig pause på gren `feat/clean-v2` (`cf4667e`, `20/20` tester PASS, `0` Semgrep/Gitleaks-funn, `prototype-v1.2` urørt på `main`) mens kontrollflyt- og styringsverktøyet **`fate-of-man`** etableres i eget repo. Når `fate-of-man` har nådd nivået der den kan styre og verifisere arbeidsflyten, gjenopptas RailTrack herfra.
+- **21:07** — **Gjenopptok RailTrack — Punkt 1 (Kontrollflyt & kontraktsynk, `KI-014`):** Krympet `CLAUDE.md` til ren 3-linjers pekerfil, la inn `## Invarianter` (L1, med `CONTEXT.md` urørt på rot) og `Regel 11` (Stopp-port, L2) i `AGENTS.md`, og dokumenterte 5-lags kontrollflyt (`L1`–`L5`, bevisst uten Claude-spesifikke L4-hooks) i `docs/agentisk-metode.md`. Verifisert etter-måling med `fate scan .`: **`0` kontraktsdrift i `CLAUDE.md`**, L1 (`AGENTS.md` + invarianter) og L2 (`Stopp-port`) på plass, L5 `hard_port` via `.github/workflows/ci-security.yml` + `src/test/`.
 
 ---
 
 ## Pause-handoff (gjenopptakelsespunkt etter `fate-of-man`)
-1. **Kontrollflyt & kontraktsynk:** Synke `CLAUDE.md` (fjerne duplisert 8-skills-liste så den kun peker til `AGENTS.md`/`.agents/skills/`), legge inn `Regel 11` (Stopp-port) i `AGENTS.md`, og legge inn stram 5-lags/6-miljøers best-practice-seksjon i `docs/agentisk-metode.md` + `KI-014`.
+1. **✓ Kontrollflyt & kontraktsynk (ferdig 21:07):** Synket `CLAUDE.md` (ren 3-linjers pekerfil, `0` kontraktsdrift), lagt inn `## Invarianter` (L1) + `Regel 11` (Stopp-port, L2) i `AGENTS.md`, og lagt inn 5-lags kontrollflyt-seksjon i `docs/agentisk-metode.md` + `KI-014` (bevisst uten Claude-spesifikke L4-hooks).
 2. **Subtraktiv UX-sluttgjennomgang (ett godkjent steg av gangen):** Verifisere og stramme inn `/felt/`, `/web/` (tildelingsguide), fagkøer og `/web/ledelse` under ny kontrollflyt.
 3. **Egen refleksjon:** Fylle ut egne bidrag og refleksjoner for tirsdag–fredag + del 2–4 i `docs/refleksjonslogg.md`.
 4. **Endelig leveranse på GitHub:** `gh auth refresh -s workflow` → `git push -u origin feat/clean-v2` → opprette og flette PR mot `main` når GitHub Actions (**Maven 20/20 + Trivy + Semgrep + Gitleaks**) er grønn, og flytte ferdige Kanban-kort.

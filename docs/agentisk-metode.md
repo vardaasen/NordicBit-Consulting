@@ -84,3 +84,17 @@ For å unngå både koordineringsstøy og *alignment bias* (at en agent bekrefte
 
 - Alle vesentlige KI-bidrag og gjennomførte kryssmodell-sjekkpunkter føres fortløpende i [`docs/ki-logg.md`](./ki-logg.md) (`KI-*`) og [`docs/progress.md`](./progress.md).
 - Ingen kode eller arkitekturbeslutning tas inn i `main` uten at den er lest, forstått, verifisert med tester og koblet til kundebehov (`BR-*` / `FR-*` / `NFR-*`).
+
+---
+
+## 6. 5-lags kontrollflyt (L1–L5)
+
+For å sikre forutsigbar, etterprøvbar og verktøyuavhengig styring på tvers av alle harnesser og kjøremiljøer (`agy`, `claude`, `copilot`, lokal utvikling, Docker/Testcontainers og GitHub Actions CI) er arbeidsflyten organisert i fem lag:
+
+| Lag | Formål | Implementasjon i RailTrack | Styrke / type |
+| :--- | :--- | :--- | :--- |
+| **L1 — Invarianter og kontekst** | Ufravikelige regler og felles fagspråk | [`AGENTS.md`](../AGENTS.md) (`## Invarianter`), kanonisk domeneordliste i [`CONTEXT.md`](../CONTEXT.md), [`docs/decisions.md`](./decisions.md) og [`docs/deviations.md`](./deviations.md) | Kontrakt + domenekjerne |
+| **L2 — Prosesskontrakt og Stopp-port** | Felles arbeidsavtale og stopp før endringer | [`AGENTS.md`](../AGENTS.md) (Regel 1–11 inkl. Stopp-port) + rene 3-linjers pekerfiler ([`CLAUDE.md`](../CLAUDE.md), [`.github/copilot-instructions.md`](../.github/copilot-instructions.md)) med `0` kontraktsdrift | Myk regel på tvers av alle harnesser |
+| **L3 — Progressiv metodikk (Skills)** | Fasebestemte arbeidsprosedyrer ved behov | 13 kuraterte, portable skills i [`.agents/skills/`](../.agents/skills/) etter `agentskills.io`-standarden | Myk regel (progressiv lasting) |
+| **L4 — Lokale vakter / hooks** | Deterministiske verktøyvakter ved redigering | **Bevisst utelatt i RailTrack** for å holde repoet lett og 100 % harness-agnostisk (hook-protokoller varierer i dag mellom `claude` og `agy`). Sikkerhets- og stisjekk dekkes av `public-repo-security` (L3) og L5. | Valgfri (utelatt) |
+| **L5 — Harde porter (CI & tester)** | Maskinell, uavhengig verifisering før merge | [`.github/workflows/ci-security.yml`](../.github/workflows/ci-security.yml) (**Maven `20/20`** enhets- og integrasjonstester i `src/test/` mot PostgreSQL 17, **Trivy**, **Semgrep**, **Gitleaks**) + skrivebeskyttet kryssmodell-revisjon (`two-axis-review`) | Hard port (harness-uavhengig) |
