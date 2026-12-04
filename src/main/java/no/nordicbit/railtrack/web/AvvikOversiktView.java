@@ -58,7 +58,7 @@ import java.util.Objects;
 
 /**
  * Hovedarbeidsflate (/web/ — v2.0):
- * Driftskoordinator starter i interaktivt Banekart (Kartverket + OpenRailwayMap) over alle 15 beskrevne
+ * Driftskoordinator starter i interaktivt Banekart (OpenStreetMap + Kartverket NLOD) over alle 15 beskrevne
  * anleggskomponenter med ett-klikks veksling til Flyttavle eller Tabell og side-ved-side detaljpanel.
  */
 @Route(value = "", layout = MainLayout.class)
@@ -280,6 +280,10 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
             kunAapne = true;
             statusFilter.clear();
         }
+        if (nyModus != VisningsModus.BANEKART) {
+            valgtKomponentId = null;
+            komponentFokusBoks.setVisible(false);
+        }
         oppdaterVisningsModus();
         oppdaterAlt();
         if (nyModus == VisningsModus.BANEKART) {
@@ -412,6 +416,8 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
                     nullstillFiltre();
                     alvorFilter.setValue(Alvorlighetsgrad.KRITISK);
                     kunAapne = true;
+                    valgtKomponentId = null;
+                    komponentFokusBoks.setVisible(false);
                     oppdaterAlt();
                     velgForsteTreff();
                 }),
@@ -419,6 +425,9 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
                         statusFilter.getValue() == AvvikStatus.TIL_KONTROLL, () -> {
                     nullstillFiltre();
                     statusFilter.setValue(AvvikStatus.TIL_KONTROLL);
+                    modus = VisningsModus.TABELL;
+                    valgtKomponentId = null;
+                    komponentFokusBoks.setVisible(false);
                     oppdaterVisningsModus();
                     oppdaterAlt();
                     velgForsteTreff();

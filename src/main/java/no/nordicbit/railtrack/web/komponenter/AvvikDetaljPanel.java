@@ -327,7 +327,7 @@ public class AvvikDetaljPanel extends Div {
                 });
         guideBoks.add(guideTittel, guideTekst, hurtigValg);
 
-        TextArea beskrFelt = new TextArea("Oppdragsbeskrivelse (påkrevd ved Felttekniker)");
+        TextArea beskrFelt = new TextArea("Oppdragsbeskrivelse / føringer (valgfritt for fagrolle)");
         beskrFelt.setWidthFull();
         beskrFelt.setValueChangeMode(com.vaadin.flow.data.value.ValueChangeMode.EAGER);
         beskrFelt.setPlaceholder("Beskriv tiltak, kontrollpunkt og dokumentasjonskrav...");
@@ -335,7 +335,7 @@ public class AvvikDetaljPanel extends Div {
             beskrFelt.setValue(a.oppdragsbeskrivelse());
         }
 
-        // 3-stegs deterministisk kvalitetsindikator (Handling -> Komponent -> Dokumentasjon)
+        // 3-stegs deterministisk kvalitetsindikator + malbrikker vises kun ved tildeling til Felttekniker (END-03)
         FlexLayout kvalitetsDiagram = new FlexLayout();
         kvalitetsDiagram.setFlexWrap(FlexLayout.FlexWrap.WRAP);
         kvalitetsDiagram.getStyle().set("gap", "0.35rem").set("margin", "0.25rem 0").set("align-items", "center");
@@ -344,7 +344,6 @@ public class AvvikDetaljPanel extends Div {
         beskrFelt.addValueChangeListener(ev -> oppdaterKvalitet.run());
         oppdaterKvalitet.run();
 
-        // 1-klikks malbrikker som gjør det raskere å skrive en god instruksjon enn en dårlig
         FlexLayout maler = new FlexLayout();
         maler.setFlexWrap(FlexLayout.FlexWrap.WRAP);
         maler.getStyle().set("gap", "0.3rem").set("margin", "0.2rem 0 0.35rem 0");
@@ -356,6 +355,17 @@ public class AvvikDetaljPanel extends Div {
                 lagMalChip("+ Midlertidig sikring", () -> beskrFelt.setValue(
                         "Etabler midlertidig sikring ved " + kompRef + ", vurder trafikkpåvirkning og dokumenter med foto."))
         );
+
+        Runnable oppdaterFeltHjelp = () -> {
+            boolean erFelt = ansvValg.getValue() != null && ansvValg.getValue().rolle() == Rolle.FELTTEKNIKER;
+            beskrFelt.setLabel(erFelt
+                    ? "Oppdragsbeskrivelse (påkrevd for Felttekniker) *"
+                    : "Oppdragsbeskrivelse / føringer (valgfritt for fagrolle)");
+            kvalitetsDiagram.setVisible(erFelt);
+            maler.setVisible(erFelt);
+        };
+        ansvValg.addValueChangeListener(ev -> oppdaterFeltHjelp.run());
+        oppdaterFeltHjelp.run();
 
         Button tildelKnapp = new Button("Tildel nå →", e -> {
             if (ansvValg.getValue() == null) {
