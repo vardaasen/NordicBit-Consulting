@@ -197,9 +197,12 @@ flowchart BT
   - **Fokusert tildelingsmodus for Driftskoordinator (`/web/`):** `! Må tildeles` legger kart og komponentramme til side, kollapser sekundære seksjoner bak `Details`, og viser kategoribasert **faggruppe-guide** (f.eks. *Grunnforhold og ras → Geolog*) med 1-klikks valg.
   - **Beslutningsguide + faner på Ledelsesoversikten (`/web/ledelse`):** Nytt toppkort «Hva bør ledelsen ta stilling til nå?» + 3 fokuserte faner (*Arbeidsflyt & risikomatrise*, *Banekart & driftsområder*, *Sesong & planlegging*).
 
+- **16:55** — **Kontrollert pause-handoff (fagsamtale gjennomført med karakter A):** Prosjektet settes på midlertidig pause på gren `feat/clean-v2` (`cf4667e`, `20/20` tester PASS, `0` Semgrep/Gitleaks-funn, `prototype-v1.2` urørt på `main`) mens kontrollflyt- og styringsverktøyet **`fate-of-man`** etableres i eget repo. Når `fate-of-man` har nådd nivået der den kan styre og verifisere arbeidsflyten, gjenopptas RailTrack herfra.
+
 ---
 
-## Neste steg
-1. Gjennomgå og slå sammen Pull Request (`feat/clean-v2` → `main`) når GitHub Actions (**Maven + Trivy + Semgrep + Gitleaks**) er grønn.
-2. Visuell kontroll i Chrome av `/web/`, `/web/inspeksjoner`, `/web/ledelse` og `/felt/` + ta 5–6 skjermbilder som reserve til torsdagens presentasjon.
-3. Fylle ut egen individuell refleksjon i `docs/refleksjonslogg.md` og flytte ferdige kort på Kanban-tavlen.
+## Pause-handoff (gjenopptakelsespunkt etter `fate-of-man`)
+1. **Kontrollflyt & kontraktsynk:** Synke `CLAUDE.md` (fjerne duplisert 8-skills-liste så den kun peker til `AGENTS.md`/`.agents/skills/`), legge inn `Regel 11` (Stopp-port) i `AGENTS.md`, og legge inn stram 5-lags/6-miljøers best-practice-seksjon i `docs/agentisk-metode.md` + `KI-014`.
+2. **Subtraktiv UX-sluttgjennomgang (ett godkjent steg av gangen):** Verifisere og stramme inn `/felt/`, `/web/` (tildelingsguide), fagkøer og `/web/ledelse` under ny kontrollflyt.
+3. **Egen refleksjon:** Fylle ut egne bidrag og refleksjoner for tirsdag–fredag + del 2–4 i `docs/refleksjonslogg.md`.
+4. **Endelig leveranse på GitHub:** `gh auth refresh -s workflow` → `git push -u origin feat/clean-v2` → opprette og flette PR mot `main` når GitHub Actions (**Maven 20/20 + Trivy + Semgrep + Gitleaks**) er grønn, og flytte ferdige Kanban-kort.
