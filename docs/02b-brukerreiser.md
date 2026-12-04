@@ -94,9 +94,9 @@ flowchart LR
     FI -->|"Teknisk tiltak + oppdragsbeskrivelse"| DK
     GEO -->|"Risikovurdering i samme avvik"| FI
     DK -->|"4. Tildeler utbedring med<br/>PÅKREVD oppdragsbeskrivelse"| FT
-    FT -->|"5. Dokumenterer utførelse + foto<br/>(Til kontroll)"| KI
+    FT -->|"5. Utførelse + foto<br/>(Til kontroll)"| KI
     KI -->|"Godkjent dokumentasjon"| DK
-    KI -.->|"Mangler → Under utbedring"| FT
+    KI -.->|"Retur →<br/>Under utbedring"| FT
     DK -->|"6. Lukker avvik"| LED
     DK -.->|"Aggregert ved oppslag (SQL)"| LED
 ```

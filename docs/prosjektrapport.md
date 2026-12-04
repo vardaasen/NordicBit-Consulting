@@ -41,6 +41,8 @@ Prosjektet er gjennomført individuelt (solo-konsulent, logget i [`AVV-003`](./d
 
 **Risiko- og avvikshåndtering:** Alle 8 prosess- og tekniske avvik (`AVV-001`–`AVV-008`) er dokumentert med tiltak i [`docs/deviations.md`](./deviations.md).
 
+![Figur 1: Fremdrifts-Hasse for RailTrack — avhengighetsgraf fra prosjektorganisering til v2.0 og sluttinnlevering.](./figurer/figur-1-fremdrift-hasse.png)
+
 ---
 
 ## 03. Kundemøte 1 og behovskartlegging
@@ -75,6 +77,8 @@ RailTrack v2.0 er bygget som en modulær klient-server-applikasjon med én kilde
   - Konfigurerbar driftsmodell (`RAILTRACK_DRIFTSMODELL`: `KOORDINATOR_STYRT` vs. `FELTINGENIOR_UTVIDET`) implementert som en `EnumMap`-matrise i `TilgangsKontroll` (`O(1)`-oppslag) uten kodeendring.
 - **Vedlegg:** Full arkitektur, ER-diagram og sikkerhetsdesign i [`docs/03-systemdokumentasjon.md`](./03-systemdokumentasjon.md), REST-kontrakt i [`docs/04-api-dokumentasjon.md`](./04-api-dokumentasjon.md) og arkitekturbeslutninger i [`docs/decisions.md`](./decisions.md).
 
+![Figur 2: Overordnet systemarkitektur i v2.0 — klientlag, 6 feature-pakker, målrettede lagringsporter og PostgreSQL 17.](./figurer/figur-2-systemarkitektur.png)
+
 ---
 
 ## 06. Web- og applikasjonsutvikling
@@ -91,6 +95,8 @@ Begge klientene bruker felles forretningsregler, sesjon og database, men er skre
   - Koordinatorstyrt **Fokuskort (`WIP = 1` visningsregel)** med OpenStreetMap-minikart, km-posisjon, oppdragsbeskrivelse, bilder/PDF og én tydelig primærhandling per steg (*Start utbedring → Dokumenter utført og send til kontroll*).
   - **Låst feltflyt (`AVV-007`):** Toppfanen «Komponenter» er skjult for `Felttekniker` slik at avvik meldes direkte fra det tildelte inspeksjonsoppdraget med låst komponent og eksakt duplikatvarsel.
 
+![Figur 3: Helhetsbrukerflyt mellom alle seks samarbeidende roller fra beskrevet inspeksjonsoppdrag til lukket avvik.](./figurer/figur-3-brukerflyt.png)
+
 ---
 
 ## 07. Datastrukturer og databaser
@@ -100,6 +106,8 @@ Databasen (`01TD01E`) kjører i **PostgreSQL 17** og er normalisert til **3. nor
 - **Tabeller:** `omrader`, `kategorier`, `brukere`, `komponenter`, `inspeksjonsoppdrag`, `avvik`, `faglige_vurderinger`, `avvik_historikk` og `avvik_vedlegg` (`BYTEA`).
 - **Relasjonsintegritet:** Fremmednøkler med `ON DELETE RESTRICT`, `CHECK`-begrensninger på status/alvorlighetsgrad/rolle, myk arkivering (`arkivert = TRUE`), samt **PostgreSQL-trigger (`avvik_historikk_kun_tillegg`)** som blokkerer `UPDATE` og `DELETE` på historikktabellen direkte i databasen (`FR-7`, verifisert i `TC-12`).
 - **Datastrukturer og algoritmer:** `EnumMap`/`EnumSet` gir `O(1)`-oppslag i statusgrafen og RBAC-matrisen; prioritetssortering skjer deterministisk i SQL med `CASE`-uttrykk uten transitivt avhengige rang-kolonner; statistikk aggregeres i PostgreSQL med `GROUP BY` og `COALESCE` uten kartesisk duplisering (`TC-13`).
+
+![Figur 4: Normalisert ER-datamodell i 3. normalform (9 tabeller i PostgreSQL 17 med fremmednøkler og immutability-trigger).](./figurer/figur-4-er-modell-3nf.png)
 
 ---
 
@@ -156,7 +164,7 @@ Prosjektet utviklet seg fra tirsdag til fredag i praksis som én sammenhengende 
 2. **To-fase-strategi (`prototype-v1.2` → `v2.0`):** Å låse en fungerende prototype som git-tag fjernet risiko da domenekjernen ble bygget rent fra bunnen av.
 3. **Hard kodefrys og praktisk UX-testing før demo (`AVV-007`):** Automatiske backend-tester oppdager ikke delt nettlesersesjon, UX-støy eller kontrastbrudd i grafer.
 4. **Streng grensevakt også i UI-laget:** Domenekjernen holdt høy kodekvalitet, men tre Vaadin-klasser vokste til 700–880 linjer under innspurten.
-5. **Agentisk utvikling og kontrollflyt → initiativet til `fate-of-man` (`AVV-008`, `KI-001`–`KI-014`):** Multiagent-oppsettet og uavhengige checkpoints (`docs/agentisk-metode.md`) ga stor verdi og fanget reelle sikkerhetshull, men praksis avdekket også svakheter ved myke regler: kontraktsdrift i `CLAUDE.md`, overivrige agenter i subtraktive oppdrag, gjetting fremfor avklaring og udokumenterte UU-påstander. Dette ble direkte drivkraft for å starte eget kontrollflyt-verktøy (**`fate-of-man`**) for hardere, etterprøvbar styring i fremtidige prosjekter.
+5. **Agentisk utvikling og kontrollflyt → initiativet til `fate-of-man` (`AVV-008`, `KI-001`–`KI-015`):** Multiagent-oppsettet og uavhengige checkpoints (`docs/agentisk-metode.md`) ga stor verdi og fanget reelle sikkerhetshull, men praksis avdekket også svakheter ved myke regler: kontraktsdrift i `CLAUDE.md`, overivrige agenter i subtraktive oppdrag, gjetting fremfor avklaring og udokumenterte UU-påstander. Dette ble direkte drivkraft for å starte eget kontrollflyt-verktøy (**`fate-of-man`**) for hardere, etterprøvbar styring i fremtidige prosjekter.
 
 - **Vedlegg:** Komplett refleksjon i [`docs/refleksjonslogg.md`](./refleksjonslogg.md), KI-logg i [`docs/ki-logg.md`](./ki-logg.md) og 5-lags agentisk metode i [`docs/agentisk-metode.md`](./agentisk-metode.md).
 
