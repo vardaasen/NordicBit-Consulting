@@ -188,6 +188,10 @@ public class AvvikDetaljPanel extends Div {
 
         if (a.status() == AvvikStatus.TIL_KONTROLL && a.godkjentAvKvalitet() && security.harTilgang(Handling.LUKK_AVVIK)) {
             innhold.add(lagHurtigLukkKort(a, aktor));
+        } else if (aktor.rolle() == Rolle.KVALITETSINGENIOR
+                && a.status() == AvvikStatus.TIL_KONTROLL
+                && !a.godkjentAvKvalitet()) {
+            innhold.add(lagHurtigKvalitetsKort(a, aktor));
         }
 
         if (a.oppdragsbeskrivelse() != null && !a.oppdragsbeskrivelse().isBlank()) {
@@ -463,6 +467,58 @@ public class AvvikDetaljPanel extends Div {
         lukkKnapp.getStyle().set("margin-top", "0.45rem");
 
         kort.add(h, lukkKnapp);
+        return kort;
+    }
+
+    private Div lagHurtigKvalitetsKort(AvvikOversikt a, BrukerInfo aktor) {
+        Div kort = new Div();
+        kort.addClassName("rt-hurtig-kort");
+
+        Span h = new Span("Dokumentasjonskontroll før lukking");
+        h.getStyle().set("font-weight", "700").set("color", "#142B49").set("font-size", "0.9rem").set("display", "block");
+
+        TextField kommentarFelt = new TextField("Kontrollnotat / begrunnelse");
+        kommentarFelt.setWidthFull();
+        kommentarFelt.setPlaceholder("F.eks. Foto og målinger verifisert — klar for lukking (påkrevd ved retur)");
+
+        Button godkjenn = new Button("✓ Godkjenn dokumentasjon", e -> {
+            String tekst = kommentarFelt.getValue() == null || kommentarFelt.getValue().isBlank()
+                    ? "Dokumentasjon og vedlegg kontrollert — godkjent for lukking."
+                    : kommentarFelt.getValue().trim();
+            try {
+                avvikTjeneste.leggTilVurdering(aktor, a.id(),
+                        new OpprettVurderingKommando(Vurderingstype.KVALITETSKONTROLL.dbVerdi(), tekst));
+                visSuksess("Avvik #" + a.id() + " er godkjent av kvalitet og klart for lukking.");
+                visAvvik(a.id());
+                vedEndring.run();
+            } catch (DomeneUnntak ex) {
+                visFeil(ex.getMessage());
+            }
+        });
+        godkjenn.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SUCCESS);
+
+        Button returner = new Button("↩ Returner til utbedring", e -> {
+            String begrunnelse = kommentarFelt.getValue() == null ? "" : kommentarFelt.getValue().trim();
+            if (begrunnelse.length() < 3) {
+                visFeil("Oppgi kort begrunnelse for hva som mangler før retur til utbedring.");
+                return;
+            }
+            try {
+                avvikTjeneste.oppdaterAvvik(aktor, a.id(),
+                        new OppdaterAvvikKommando(AvvikStatus.UNDER_UTBEDRING.dbVerdi(), null, null, null, null, begrunnelse));
+                visSuksess("Avvik #" + a.id() + " returnert til Under utbedring.");
+                visAvvik(a.id());
+                vedEndring.run();
+            } catch (DomeneUnntak ex) {
+                visFeil(ex.getMessage());
+            }
+        });
+        returner.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
+
+        HorizontalLayout knapper = new HorizontalLayout(godkjenn, returner);
+        knapper.getStyle().set("flex-wrap", "wrap").set("margin-top", "0.35rem");
+
+        kort.add(h, kommentarFelt, knapper);
         return kort;
     }
 

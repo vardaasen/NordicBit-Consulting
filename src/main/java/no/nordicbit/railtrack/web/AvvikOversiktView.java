@@ -227,9 +227,15 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
         H2 h = new H2(overskrift);
         h.getStyle().set("margin", "0").set("color", "#142B49");
 
-        Paragraph sub = new Paragraph(bruker.rolle() == Rolle.DRIFTSKOORDINATOR
-                ? "Samtlige 15 beskrevne anleggskomponenter langs Område 1–3. Klikk en markør på sporet for å se avvik, beskrive oppdrag eller lukke."
-                : "Klikk på et avvik eller bytt til Banekart for å se geografisk fordeling på tvers av Område 1–3.");
+        String undertekst = switch (bruker.rolle()) {
+            case DRIFTSKOORDINATOR -> "Samtlige 15 beskrevne anleggskomponenter langs Område 1–3. Klikk en markør på sporet for å se avvik, beskrive oppdrag eller lukke.";
+            case FELTINGENIOR -> "Åpne tekniske avvik på tvers av Område 1–3. Velg et avvik for å legge inn teknisk tiltak, oppdragsbeskrivelse eller dokumenter.";
+            case GEOLOG -> "Fokusert på Grunnforhold og ras. Velg et avvik for å inspisere feltbilder og dokumentere geologisk risikovurdering.";
+            case KVALITETSINGENIOR -> "Avvik klare for dokumentasjonskontroll (Til kontroll). Verifiser vedlegg, vurderinger og historikk, og godkjenn eller returner.";
+            case FELTTEKNIKER -> "Oversikt over dine tildelte oppdrag. Bruk Mobil-PWA (/felt/) for fokusert feltflyt.";
+            case LEDELSE -> "Skrivebeskyttet nedboring i enkeltavvik på tvers av Område 1–3.";
+        };
+        Paragraph sub = new Paragraph(undertekst);
         sub.getStyle().set("margin", "0.2rem 0 0 0").set("color", "#465466").set("font-size", "0.9rem");
 
         VerticalLayout venstre = new VerticalLayout(h, sub);
