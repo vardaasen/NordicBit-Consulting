@@ -12,7 +12,7 @@
 
 ## Prosjektstatus (v2.0)
 
-**RailTrack v2.0** (rent domenebasert nybygg på `feat/clean-v2`, med fullført prototype trygt tagget som `prototype-v1.2`) er ferdig bygget og verifisert:
+**RailTrack v2.0** (rent domenebasert nybygg, med tidligere prototype trygt tagget som `prototype-v1.2`) er ferdig bygget og verifisert:
 
 - **Webutvikling (`01TD01C`):** Vaadin 25.3.7 Flow (`/web/*`) med splittet Bane NOR driftsportal på innlogging, **interaktivt Banekart** (lokalt vendoret Leaflet 1.9.4 over **OpenStreetMap** som standard + **Kartverket NLOD** i lagvelger, med tydelige områdegrenser for Område 1–3) som hovedflate for Driftskoordinator med 15 kartfestede anleggskomponenter, ett-klikks veksling til **5-kolonners Flyttavle** og **sorterbar tabell**, **side-ved-side detaljpanel** med **Hurtigtildeling + 3-stegs instruksjonsveileder**, `Navn (Stilling)` overalt, `✓ Godkjent av kvalitet`-merking, egen visning for **Inspeksjonsoppdrag** (`/web/inspeksjoner`), bilde-/PDF-vedlegg (`END-01`) og ledelsesoversikt (`/web/ledelse`) med koblet Banekart, horisontalt **arbeidsflyt-veikart** (liggetid/flaskehals), **3×3 risikomatrise** og interaktiv 12-måneders sesong × fagkategori-graf.
 - **Apputvikling (`01TD01D`):** Frittstående, modulær **Mobil-PWA** (`/felt/`) mot samme REST API (`/api/*`) og sesjon, bygget rundt koordinatorstyrt **Fokuskort (`WIP = 1` visningsregel)** med kompakt **OpenStreetMap-minikart**, km-posisjon og 1-klikks navigasjon, eksplisitt *«Start utbedring» → «Dokumenter utført og send til kontroll»*, sammenleggbar *Neste i køen*, 3×3 risikomatrise ved innmelding og låst oppdragsflyt for `Felttekniker` (`END-02`, `END-03`, `AVV-007`; øvrige fagroller beholder tilgang til *Komponenter*-fanen).
@@ -27,7 +27,7 @@ Se [`docs/progress.md`](./docs/progress.md) for fremdriftskart (Hasse-diagram) o
 ## Installasjon, oppstart og testing
 
 ### Forutsetninger
-- **Java 25+** (verifisert med Temurin OpenJDK 27; prosjektet bruker vedlagt Maven Wrapper `./mvnw`)
+- **Java 25+** (kompilert til Java 25; kjørt lokalt på Temurin OpenJDK 27 og i CI på Java 25; prosjektet bruker vedlagt Maven Wrapper `./mvnw`)
 - **Docker** (Docker Desktop / OrbStack) for PostgreSQL 17 og Testcontainers
 
 ### 1. Start ren database (PostgreSQL 17)
@@ -46,7 +46,7 @@ RAILTRACK_DRIFTSMODELL=FELTINGENIOR_UTVIDET ./mvnw spring-boot:run
 ```
 Flyway kjører automatisk `V1__init_schema.sql` og `V2__seed_data.sql` og oppretter 9 tabeller i 3NF samt syntetiske demodata (15 komponenter, 4 inspeksjonsoppdrag, 58 avvik og 3 vedlegg).
 
-- **Webapplikasjon (Vaadin — Flyttavle/Fagkø):** [http://localhost:8080/web/](http://localhost:8080/web/)
+- **Webapplikasjon (Vaadin — Banekart / Flyttavle / Fagkø):** [http://localhost:8080/web/](http://localhost:8080/web/)
 - **Inspeksjonsoppdrag (Web):** [http://localhost:8080/web/inspeksjoner](http://localhost:8080/web/inspeksjoner)
 - **Ledelsesoversikt (Web):** [http://localhost:8080/web/ledelse](http://localhost:8080/web/ledelse)
 - **Mobil-PWA for felt (`WIP = 1` Fokuskort):** [http://localhost:8080/felt/](http://localhost:8080/felt/)
@@ -56,9 +56,9 @@ Flyway kjører automatisk `V1__init_schema.sql` og `V2__seed_data.sql` og oppret
 ```bash
 ./mvnw clean test
 ```
-Kjører både `DomeneEnhetsTest` (`TC-17`–`TC-19`, Spring-frie verdityper og begge driftsmodeller) og `RailTrackIntegrationTest` (`TC-01`–`TC-16`, `TC-20`) mot isolert PostgreSQL 17 via Testcontainers.
+Kjører `DomeneEnhetsTest` (`TC-17`–`TC-19`, Spring-frie verdityper og begge driftsmodeller), `RailTrackIntegrationTest` (`TC-01`–`TC-16`, `TC-20`) og `DriftsmodellUtvidetIntegrationTest` (`TC-21`, utvidet feltingeniør-modell) mot isolert PostgreSQL 17 via Testcontainers.
 
-### Syntetiske demokontoer (passord for alle: `railtrack2026`)
+### Syntetiske demokontoer (passord for alle: `railtrack2026` — kun lokalt demomiljø)
 | Rolle | E-postadresse |
 | :--- | :--- |
 | Driftskoordinator | `koordinator@railtrack.example` |
@@ -74,7 +74,7 @@ Kjører både `DomeneEnhetsTest` (`TC-17`–`TC-19`, Spring-frie verdityper og b
 
 | Leveranse | Plassering | Status |
 | :--- | :--- | :--- |
-| Samlet prosjektrapport (kap. 01–12 + A4-PDF) | [`docs/prosjektrapport.md`](./docs/prosjektrapport.md) & [`docs/RailTrack-Prosjektrapport.pdf`](./docs/RailTrack-Prosjektrapport.pdf) | Ferdig (v2.0) |
+| Samlet prosjektrapport (kap. 01–12, 4 diagrammer + A4-PDF) | [`docs/prosjektrapport.md`](./docs/prosjektrapport.md), [`docs/figurer/`](./docs/figurer/) & [`docs/RailTrack-Prosjektrapport.pdf`](./docs/RailTrack-Prosjektrapport.pdf) | Ferdig (v2.0) |
 | Prosjektdokumentasjon (organisering, roller, fremdrift) | [`docs/00-prosjektorganisering.md`](./docs/00-prosjektorganisering.md) & [`docs/progress.md`](./docs/progress.md) | Etablert |
 | Begreps- og kodekart (leseguide til rapport og pitch) | [`docs/00b-begreps-og-kodekart.md`](./docs/00b-begreps-og-kodekart.md) | Ferdig |
 | Kundedokumentasjon (referat, Hasse-diagram & `BR-*`) | [`docs/01-kundemote.md`](./docs/01-kundemote.md) & [`docs/05-oppfolgingsmote.md`](./docs/05-oppfolgingsmote.md) | Møte 1 & 2 ferdig |
@@ -88,7 +88,7 @@ Kjører både `DomeneEnhetsTest` (`TC-17`–`TC-19`, Spring-frie verdityper og b
 | Presentasjon (Salgspitch & 2-skjerms HTML-presentasjon) | [`docs/07-salgspitch.md`](./docs/07-salgspitch.md) & [`docs/RailTrack-Salgspitch.html`](./docs/RailTrack-Salgspitch.html) | Ferdig & ryddet |
 
 ### Støttedokumenter, agentisk metode og sporbarhetslogger
-- [`AGENTS.md`](./AGENTS.md) — Prosessregler og sporbarhetsstandard (`BR`, `FR/NFR`, `END`, `TC`, `ADR`, `AVV`, `KI`)
+- [`AGENTS.md`](./AGENTS.md) — Invarianter, prosessregler (inkl. Stopp-port) og sporbarhetsstandard (`BR`, `FR/NFR`, `END`, `TC`, `ADR`, `AVV`, `KI`)
 - [`CONTEXT.md`](./CONTEXT.md) — Domeneordliste for RailTrack / Bane NOR
 - [`docs/agentisk-metode.md`](./docs/agentisk-metode.md) & [`.agents/skills/`](./.agents/skills/) — Agentisk arbeidsmetode, portable skills og kryssmodell-kvalitetssikring (`agy`, `claude`, `copilot`)
 - [`docs/decisions.md`](./docs/decisions.md) — Arkitektur- og prosessbeslutninger (`ADR-*`)
