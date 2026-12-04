@@ -1,7 +1,5 @@
 # Individuell refleksjon — RailTrack (Bane NOR)
 
-*Stram mal basert på fagskolens offisielle mal (`Individuell refleksjon`, Dokument 3/05). Hold hvert felt til 1–2 konkrete setninger med referanse til fil, commit, krav-ID eller test.*
-
 | Felt | Verdi |
 | :--- | :--- |
 | **Navn / gruppe** | Willads Storm-Ritter (Solo — NordicBit Consulting) |
@@ -10,7 +8,7 @@
 
 ---
 
-## 1. Egne bidrag (fylles ut av meg fortløpende, maks 1–2 rader per dag)
+## 1. Egne bidrag og erfaringslogg
 
 | Dag | Eget bidrag / beslutning | Sporbarhet (fil / commit / ID) | Faglig vurdering / erfaring |
 | :--- | :--- | :--- | :--- |
@@ -24,7 +22,7 @@
 
 ## 2. Tekniske valg og alternativer
 
-*Hvilke tekniske valg tok jeg selv, og hvilke alternativer vurderte jeg?* *(Full begrunnelse i [`docs/decisions.md`](./decisions.md))*
+*(Full begrunnelse i [`docs/decisions.md`](./decisions.md))*
 - **Java 25 + Spring Boot 4.2 + Vaadin 25 + Mobil-PWA (`/felt/`) + PostgreSQL 17 (`ADR-004`):** Valgt fremfor Node/Python + SQLite for streng typing i både kode og database, ekte `FOREIGN KEY`/`CHECK`/trigger-håndheving og tydelig klient-server-arkitektur der Mobil-PWA og Vaadin Web deler samme REST API og database.
 - **9-tabells 3NF-datamodell med `BYTEA`-vedlegg bak `VedleggLagring`-port (`ADR-005`, `ADR-007`):** Valgt fremfor lokal diskmappe (`./uploads/`) for atomisk lagring og enkel migrering til S3/Azure Blob etter uke 49.
 - **Få, målrettede interfaces og `enum`-basert domenekjerne (`ADR-008`):** Unngikk 1:1 `Service`/`ServiceImpl`-interfaces (*shallow abstractions*) og beholdt kun to lagringsporter (`VedleggLagring`, `AvvikLager`). Brukte `enum` + `EnumMap`/`EnumSet` for lukkede regelsett (`AvvikStatus`, `Rolle`, `Handling`, `Driftsmodell`), mens `Omrade` og `Kategori` ligger i databasen som utvidbare grunndata.
@@ -34,7 +32,7 @@
 
 ## 3. Bruk av KI og egen kontroll
 
-*Hvordan brukte jeg KI, og hvordan kontrollerte jeg resultatet?* *(Full logg: [`docs/ki-logg.md`](./ki-logg.md), metode: [`docs/agentisk-metode.md`](./agentisk-metode.md))*
+*(Full logg: [`docs/ki-logg.md`](./ki-logg.md), metode: [`docs/agentisk-metode.md`](./agentisk-metode.md))*
 - **Multiagent og uavhengige checkpoints (`KI-001`–`KI-014`):** Brukte `agy` som hovedagent og skrivebeskyttet `claude` (null delt samtalehistorikk) + `copilot` til uavhengige revisjoner (`Checkpoint 1`–`4`). Checkpoint 4 fanget konkrete sikkerhetshull (bl.a. IDOR for `Felttekniker` og forfalskning av `Kvalitetskontroll`) som ble rettet og dekket med integrasjonstester (`TC-20`, `TC-21`).
 - **Egen kontroll og begrensninger avdekket underveis (`AVV-008`):** Alle krav, arkitekturvalg og endringer er verifisert med 20/20 automatiserte tester, Trivy/Semgrep/Gitleaks og manuell gjennomgang. Samtidig viste praksis at myke regler ikke alltid hindrer kontraktsdrift (`CLAUDE.md`), overivrige agenter som legger til UI i subtraktive oppdrag, gjetting fremfor avklaring, eller ukritisk gjentatte påstander (f.eks. «WCAG AA overalt» uten måling). Dette ble direkte initiativ til mitt neste prosjekt, **`fate-of-man`**, for strammere og etterprøvbar kontrollflyt.
 
