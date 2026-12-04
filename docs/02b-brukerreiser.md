@@ -59,13 +59,13 @@ Oppfølgingsmøte 2 og faglig designgjennomgang forankrer RailTrack i kjente dri
 ### Konsekvens for felt- og kontorflyt (`END-01`–`END-03`, lukker `AVV-005`):
 1. **Hele systemet er beskrevet:** Det finnes ingen ad-hoc-lokasjoner i fritekst. Hvert avvik peker alltid til en konkret **komponent** (`komponenter`) som inspiseres, og arver område, fagkategori og sted derfra.
 2. **Felttekniker styres av driftskoordinator (deterministisk fokuskø):** Mobilapplikasjonen (`/felt/`) viser **ett aktivt oppdrag i fokus** prioritert deterministisk: **1) Utbedringsoppdrag** (alvorlighetsgrad → eldst først), **2) Inspeksjonsoppdrag** (`Pågår` før `Planlagt`, deretter `planlagt_dato`). Kommende oppdrag ligger sammenlagt i *Neste i køen* slik at tekniker kan bytte dersom aktivt oppdrag er blokkert.
-3. **Komponentregister i felt (sekundær vei):** Felttekniker kan ved behov slå opp en beskrevet komponent i fanen **«Komponenter»** og melde avvik direkte med umiddelbar eksakt duplikatkontroll på komponenten.
+3. **Låst oppdragsflyt i felt (`AVV-007`):** For `Felttekniker` er toppfanen «Komponenter» skjult slik at avvik alltid meldes direkte fra det tildelte, beskrevne inspeksjonsoppdraget med låst komponent og eksakt duplikatkontroll (øvrige fagroller har fortsatt tilgang til komponentregisteret).
 
-### Oversikt: Signal vs. støy per rolle (v1.2)
+### Oversikt: Signal vs. støy per rolle (v2.0)
 
 | Reise-ID | Rolle | Primær kanal | Startflate | Signal (skal vises tydelig) | Støy / risiko (skjermes som standard) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **UJ-01** | **Felttekniker** | Mobil-PWA (`/felt/`) | **Aktivt oppdrag nå** *(koordinatordrevet — kun ett oppdrag i fokus)* | Det ene gjeldende oppdraget (Inspeksjon eller Utbedring) med komponentkode, **oppdragsbeskrivelse**, **bilder/dokumenter** og én-hånds primærhandlinger; kommende oppdrag skjult bak «Neste i køen»; sekundær fane for komponentregister med eksakt duplikatkontroll | Lange lister, frie søke-/områdefiltre, tomme ad-hoc-skjemaer, lukket historikk og avdelingsstatistikk |
+| **UJ-01** | **Felttekniker** | Mobil-PWA (`/felt/`) | **Aktivt oppdrag nå** *(koordinatordrevet — kun ett oppdrag i fokus)* | Det ene gjeldende oppdraget (Inspeksjon eller Utbedring) med komponentkode, **oppdragsbeskrivelse**, **bilder/dokumenter** og én tydelig primærhandling per steg; kommende oppdrag skjult bak «Neste i køen» | Lange lister, fri komponent-fane, frie søke-/områdefiltre, tomme ad-hoc-skjemaer, lukket historikk og avdelingsstatistikk |
 | **UJ-02** | **Driftskoordinator** | Web (`/web/` & `/web/inspeksjoner`) | **Banekart (Område 1–3)** + *Krever beslutning* + sidepanel *(sekundært: Flyttavle / Tabell)* | Interaktivt **Banekart** (Kartverket gråtone + OpenRailwayMap sporlag) som viser alle 15 beskrevne komponenter med sanntids statusfarge, område-zoom (Område 1–3) og fysisk nærhet på sporet; fokusert beslutningsstripe (*Må tildeles* + *Klar for lukking*), ett-klikks bytte til **Flyttavle** eller **Tabell**, sidestilt detaljvisning med påkrevd **oppdragsbeskrivelse** og bilder/PDF, samt `/web/inspeksjoner` | Lukkede/arkiverte avvik (kun ved aktivt filter), blokkerende modale popups og generisk saksbehandler-tabell som hovedbilde |
 | **UJ-03** | **Feltingeniør** | Web (`/web/`) | Fokusert teknisk arbeidsliste | Egne og tekniske avvik med komponentinfo, bilder/dokumenter, tekniske tiltak og mulighet til å bestille inspeksjonsoppdrag | Styringsgrafer og urelaterte lukkede avvik |
 | **UJ-04** | **Geolog** | Web (`/web/`) | Fokusert geologisk fagkø | Avvik i *Grunnforhold og ras* / egne tildelte avvik med komponent, bilder/PDF og geologisk vurdering | Urelaterte fagkategorier og overordnede driftstall |
@@ -121,7 +121,6 @@ flowchart TD
     Dok --> Neste["Neste oppdrag i køen overtar fokus"]
 
     Start -.->|"Sammenleggbar (ved blokkering)"| Ko["Neste i køen (N)<br/>(bytt fokus hvis aktivt oppdrag er blokkert)"]
-    Start -.->|"Sekundær fane"| Komp["Komponentregister<br/>(kun beskrevet komponent →<br/>eksakt duplikatsjekk → meld avvik)"]
 ```
 
 ### 3.3 Detaljert brukerflyt — Kontor, Fag og Ledelse (`UJ-02`–`UJ-06`, Web `/web/`, v2 — Flyttavle & fokuserte køer)
@@ -172,9 +171,8 @@ flowchart TD
 - **Situasjon:** Henrik (felttekniker) starter skiftet ute langs sporet. Han sendes aldri ut på et ubeskrevet oppdrag — alle oppdrag har en konkret komponent og tydelig beskrivelse.
 - **Brukerreise:**
   1. **Startflate (`Mine oppdrag`):** Logger inn i `/felt/` og lander direkte på sine aktive **Inspeksjonsoppdrag** og **Utbedringsoppdrag** (dataminimert på serversiden — ingen lukket støy eller andres køer).
-  2. **Hvordan et avvik blir til (vei 1 — fra inspeksjonsoppdrag):** Åpner inspeksjonsoppdraget *«Kontroll av sporveksel SPV-104 (Stasjon Nord)»*, leser oppdragsbeskrivelsen og trykker **«Meld avvik på komponenten»**. Komponent, område, kategori og sted fylles inn automatisk — uten fritekst-gjetting.
-  3. **Hvordan et avvik blir til (vei 2 — fra komponentregisteret):** Under fanen **«Komponenter & meld avvik»** kan Henrik velge enhver beskrevet komponent i Område 1–3, se eksakt duplikatvarsel for komponenten, og melde avvik direkte med opplastet bilde/PDF.
-  4. **Utbedring med bilder og dokumenter:** På tildelte utbedringsoppdrag leser Henrik den obligatoriske **oppdragsbeskrivelsen**, åpner vedlagte bilder/PDF-dokumenter fra ingeniør/koordinator, laster opp dokumentasjonsbilde etter utført arbeid og setter status til `Til kontroll`.
+  2. **Hvordan et avvik blir til (låst til inspeksjonsoppdraget, `AVV-007`):** Åpner inspeksjonsoppdraget *«Kontroll av sporveksel SPV-104 (Stasjon Nord)»*, leser oppdragsbeskrivelsen og trykker **«+ Meld avvik på SPV-104»**. Komponent, område, kategori og sted er 100 % låst til oppdraget (toppfanen «Komponenter» er skjult for `Felttekniker`), med umiddelbart eksakt duplikatvarsel og valgfri opplasting av bilde/PDF.
+  3. **Utbedring med bilder og dokumenter:** På tildelte utbedringsoppdrag leser Henrik den obligatoriske **oppdragsbeskrivelsen** og eksisterende bilder/PDF, trykker **«Start utbedring →»** (`Tildelt → Under utbedring`), laster opp dokumentasjonsbilde etter utført arbeid og sender til `Til kontroll`.
 
 ### `UJ-02` — Driftskoordinator: Full oversikt, inspeksjonsoppdrag og beskrevne utbedringer
 - **Kravsporing:** `BR-2`, `BR-4`, `BR-6`, `END-01`, `END-02`, `END-03`, `FR-2`, `FR-4`, `FR-6`, `FR-7`, `FR-10`, `FR-11`, `FR-13`, `BH-02`, `BH-06`

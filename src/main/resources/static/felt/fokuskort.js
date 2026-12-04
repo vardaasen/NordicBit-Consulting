@@ -52,7 +52,7 @@ export function opprettFokusVisning({
       const p = document.createElement('p');
       p.className = 'muted';
       p.textContent = user.rolle === 'FELTTEKNIKER'
-        ? 'Bruk fanen «Komponenter» hvis du oppdager et nytt avvik på en anleggskomponent under befaring.'
+        ? 'Alle tildelte oppdrag er fullført. Nye beskrevne oppdrag fra driftskoordinator vises her automatisk.'
         : 'Se oversikten nedenfor eller bruk webflaten (/web/) for flyttavle og fagkø.';
       tom.append(h, p);
       fokusHolderEl.appendChild(tom);
@@ -69,7 +69,7 @@ export function opprettFokusVisning({
       statusTekstEl.textContent = `Aktivt oppdrag 1 av ${koe.length} · Koordinatorstyrt prioritet`;
       fokusHolderEl.innerHTML = '';
       if (aktiv.type === 'UTBEDRING') {
-        await renderUtbedringFokus(aktiv.data, user, resten.length > 0 ? resten[0].key : null, finnKomponent(aktiv.data.komponentId));
+        await renderUtbedringFokus(aktiv.data, resten.length > 0 ? resten[0].key : null, finnKomponent(aktiv.data.komponentId));
       } else {
         renderInspeksjonFokus(aktiv.data, resten.length > 0 ? resten[0].key : null, finnKomponent(aktiv.data.komponentId));
       }
@@ -172,7 +172,7 @@ export function opprettFokusVisning({
     return wrap;
   }
 
-  async function renderUtbedringFokus(avvikRad, user, nesteKey, komp) {
+  async function renderUtbedringFokus(avvikRad, nesteKey, komp) {
     const kort = document.createElement('article');
     kort.className = 'fokus-kort';
 
@@ -342,35 +342,6 @@ export function opprettFokusVisning({
         vp.textContent = siste.innhold;
         vBoks.append(vh, vp);
         detaljHolder.appendChild(vBoks);
-      }
-
-      // Hurtigopplasting når status fortsatt er TILDELT
-      if (avvikRad.status === 'TILDELT' && user.rolle !== 'LEDELSE') {
-        const uploadRow = document.createElement('form');
-        uploadRow.className = 'row-actions';
-        const fInput = document.createElement('input');
-        fInput.type = 'file';
-        fInput.accept = 'image/jpeg,image/png,image/webp,application/pdf';
-        fInput.required = true;
-        const uBtn = document.createElement('button');
-        uBtn.type = 'submit';
-        uBtn.className = 'btn-secondary';
-        uBtn.textContent = 'Last opp bilde/PDF';
-        uploadRow.append(fInput, uBtn);
-        uploadRow.addEventListener('submit', async (ev) => {
-          ev.preventDefault();
-          if (!fInput.files?.[0]) return;
-          uBtn.disabled = true;
-          try {
-            await lastOppVedlegg(avvikRad.id, fInput.files[0]);
-            visToast('Vedlegg lastet opp.');
-            await onOppdaterData();
-          } catch (err) {
-            visToast(err.message, true);
-            uBtn.disabled = false;
-          }
-        });
-        detaljHolder.appendChild(uploadRow);
       }
     } catch {
       detaljHolder.innerHTML = '';
