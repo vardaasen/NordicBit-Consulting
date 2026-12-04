@@ -74,6 +74,7 @@ Kjører både `DomeneEnhetsTest` (`TC-17`–`TC-19`, Spring-frie verdityper og b
 
 | Leveranse | Plassering | Status |
 | :--- | :--- | :--- |
+| Samlet prosjektrapport (kap. 01–12 + A4-PDF) | [`docs/prosjektrapport.md`](./docs/prosjektrapport.md) & [`docs/RailTrack-Prosjektrapport.pdf`](./docs/RailTrack-Prosjektrapport.pdf) | Ferdig (v2.0) |
 | Prosjektdokumentasjon (organisering, roller, fremdrift) | [`docs/00-prosjektorganisering.md`](./docs/00-prosjektorganisering.md) & [`docs/progress.md`](./docs/progress.md) | Etablert |
 | Begreps- og kodekart (leseguide til rapport og pitch) | [`docs/00b-begreps-og-kodekart.md`](./docs/00b-begreps-og-kodekart.md) | Ferdig |
 | Kundedokumentasjon (referat, Hasse-diagram & `BR-*`) | [`docs/01-kundemote.md`](./docs/01-kundemote.md) | Møte 1 ferdig |
@@ -84,7 +85,7 @@ Kjører både `DomeneEnhetsTest` (`TC-17`–`TC-19`, Spring-frie verdityper og b
 | Testdokumentasjon (`TC-01`–`TC-21` & resultater) | [`docs/06-testdokumentasjon.md`](./docs/06-testdokumentasjon.md) | Verifisert (20/20 PASS) |
 | Database (SQL-skjema, seed & Flyway `V1`+`V2`) | [`database/`](./database/) & [`src/main/resources/db/migration/`](./src/main/resources/db/migration/) | Ferdig (9 tabeller 3NF, PostgreSQL 17) |
 | Kildekode (Backend/API, Vaadin Web, Mobil-PWA, Tester) | [`src/main/java/no/nordicbit/railtrack/`](./src/main/java/no/nordicbit/railtrack/) & [`src/main/resources/static/felt/`](./src/main/resources/static/felt/) | v2.0 ferdig |
-| Presentasjon (Salgspitch & 15-min live demo) | [`docs/07-salgspitch.md`](./docs/07-salgspitch.md) | Klar for torsdag |
+| Presentasjon (Salgspitch & 2-skjerms HTML-presentasjon) | [`docs/07-salgspitch.md`](./docs/07-salgspitch.md) & [`docs/RailTrack-Salgspitch.html`](./docs/RailTrack-Salgspitch.html) | Ferdig & ryddet |
 
 ### Støttedokumenter, agentisk metode og sporbarhetslogger
 - [`AGENTS.md`](./AGENTS.md) — Prosessregler og sporbarhetsstandard (`BR`, `FR/NFR`, `END`, `TC`, `ADR`, `AVV`, `KI`)
