@@ -54,7 +54,7 @@ NordicBit-Consulting/
 ├── AGENTS.md                     # Prosessregler og sporbarhetskonvensjoner
 ├── CLAUDE.md                     # Tynn harness-peker til AGENTS.md og .agents/skills/
 ├── CONTEXT.md                    # Domeneordliste for RailTrack / Bane NOR
-├── .agents/skills/               # 8 portable, RailTrack-tilpassede prosjektskills
+├── .agents/skills/               # 13 portable, RailTrack-tilpassede prosjektskills
 ├── .github/                      # Copilot-instruksjoner (peker til AGENTS.md)
 ├── docs/
 │   ├── 00-prosjektorganisering.md# Organisering, roller, fremdrift og rutiner

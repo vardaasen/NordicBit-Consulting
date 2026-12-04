@@ -32,7 +32,7 @@ flowchart BT
     Mote2["✓ Oppfølgingsmøte onsdag og endringshåndtering (END-01–03)"]
     CleanV2["✓ Rent domenenybygg v2.0 (Lean UX, Driftsmodell, 20/20 tester)"]
     Sluttest["✓ Checkpoint 4, Trivy/Semgrep/Gitleaks & PR klar"]
-    Pitch["▶ Visuell kontroll, skjermbilder og salgspitch (torsdag)"]
+    Pitch["✓ Salgspitch, live-demo, fagsamtale & sluttinnlevering"]
 
     Org --- Mote1
     Mote1 --- Krav
@@ -64,8 +64,7 @@ flowchart BT
     classDef front fill:#E8F2FC,stroke:#005EB8,color:#142B49,stroke-width:2px;
     classDef todo fill:#FFFFFF,stroke:#9AA0A6,color:#202B38;
 
-    class Org,Mote1,Krav,Design,DB,UX,Profil,API,Web,Mobil,Tester,Mote2,CleanV2,Sluttest done;
-    class Pitch front;
+    class Org,Mote1,Krav,Design,DB,UX,Profil,API,Web,Mobil,Tester,Mote2,CleanV2,Sluttest,Pitch done;
 ```
 
 ---
@@ -89,10 +88,10 @@ flowchart BT
 
 | Vurderingsområde | Vekt (forslag) | Status |
 | :--- | :---: | :--- |
-| Webutvikling | 20 % | v2.0 ferdig (Vaadin 25, 5-kolonners Flyttavle + side-ved-side detaljpanel, `/web/inspeksjoner`, `/web/ledelse`, Bane NOR fargeprofil, WCAG AA) |
-| Apputvikling | 20 % | v2.0 ferdig (Modulær Mobil-PWA `/felt/` med koordinatorstyrt `WIP = 1` Fokuskort og komponentregister) |
+| Webutvikling | 20 % | v2.0 ferdig (Vaadin 25, Banekart, 5-kolonners Flyttavle + side-ved-side detaljpanel, `/web/inspeksjoner`, `/web/ledelse`, Bane NOR fargeprofil; kjente UU-/typografiavvik dokumentert i `06-testdokumentasjon.md`) |
+| Apputvikling | 20 % | v2.0 ferdig (Modulær Mobil-PWA `/felt/` med koordinatorstyrt `WIP = 1` Fokuskort og låst feltflyt) |
 | Datastrukturer og databaser | 20 % | v2.0 ferdig (PostgreSQL 17, 9 tabeller 3NF, konsolidert `V1`+`V2`, immutability-trigger, parameterisert SQL) |
-| Systemintegrasjon og sikkerhet | 15 % | v2.0 ferdig (BCrypt, sesjonsrotasjon, konfigurerbar `Driftsmodell` RBAC, magic-bytes filvalidering, SQLi-vern, Aikido PR-skanning) |
+| Systemintegrasjon og sikkerhet | 15 % | v2.0 ferdig (BCrypt, sesjonsrotasjon, konfigurerbar `Driftsmodell` RBAC, magic-bytes filvalidering, SQLi-vern, GitHub Actions CI/Security med Trivy/Semgrep/Gitleaks) |
 | Kundedialog og prosjektprosess | 10 % | Møte 1 og 2 dokumentert (`BR-1`–`BR-8`, `END-01`–`END-03`), tydelig faseovergang Prototype (`prototype-v1.2`) → Rent nybygg v2.0 |
 | Testing og dokumentasjon | 10 % | 20/20 automatiserte tester grønne (`TC-01`–`TC-21`, inkl. 6-rolle `AvvikOversiktView` + `LedelseDashboardView`), begreps- og kodekart, oppdatert API-, system- og testdok |
 | Salgspitch og demonstrasjon | 5 % | 7-delt salgspitch-manus og 15-min demoplan klar i `docs/07-salgspitch.md` |

@@ -280,6 +280,6 @@ Begge grensesnitt (Vaadin-web og mobil-PWA) deler eksakte CSS-tokens fra `BaneNO
 | `--bn-gray-bg` | Lys grå | `#F3F5F7` | Sekundær bakgrunn | 13,1 : 1 mot `#202B38` (AAA) |
 | `--bn-text` | Mørk tekst | `#202B38` | Brødtekst og etiketter | 14,5 : 1 mot `#FFFFFF` (AAA) |
 
-- **WCAG AA (≥ 4,5:1):** Alle tekstkombinasjoner oppfyller minst AA (de fleste AAA).
+- **WCAG AA-kontrast (målt 04.12):** Hovedprofilen over (`14,3:1`, `6,4:1`, `12,8:1`, `13,1:1`, `14,3:1`) samt alle alvorlighets- og status-badges (`5,6:1`–`6,7:1`) oppfyller WCAG AA (`≥ 4,5:1`). En ærlig sluttrevisjon avdekket likevel 5 sekundære graf-/veikart-kombinasjoner i `LedelseDashboardView`/`styles.css` under `4,5:1`, 3 klikkbare `Div`-elementer uten tastaturhåndtering og ujevn typografisk skala — dokumentert som kjente UU-forbedringspunkter i [`docs/06-testdokumentasjon.md`](./06-testdokumentasjon.md#4-uu--kontrast--og-testbegrensninger-ærlig-revisjon-0412).
 - **Fargeuavhengig formidling:** Alvorlighetsgrad og status vises alltid med **eksplisitt tekst og ikon/symbol**, ikke bare farge.
 - **Tilstandshåndtering:** Alle visninger håndterer `Initial`, `Loading`, `Success`, `Empty` og `Error` tydelig.

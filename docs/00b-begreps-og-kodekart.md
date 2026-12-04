@@ -34,7 +34,7 @@ Dette dokumentet er en leseguide for **sensor, kunde og utvikler**. Interne pros
 | **PWA** | *Progressive Web App* | Mobilapplikasjon (`/felt/`) som kjører rett i mobilnettleseren og kan installeres på hjemskjermen uten app-butikk. |
 | **UUID / FK / PK** | Primær- og fremmednøkler | Tekniske databasenøkler som sikrer at et avvik aldri kan peke til et ikke-eksisterende område, bruker eller komponent. |
 | **WCAG AA** | *Web Content Accessibility Guidelines (nivå AA)* | Internasjonal standard for universell utforming (bl.a. minstekrav til tekstkontrast ≥ 4,5:1, tastaturnavigasjon og merking uavhengig av farge). |
-| **SAST / Aikido** | *Static Application Security Testing* | Automatisert sikkerhetsskanning (koblet via **Aikido Security** på GitHub PR-er) som ser etter sårbarheter, usikre avhengigheter og hemmeligheter før kode flettes inn i `main`. |
+| **SAST / CI-sikkerhet** | *Static Application Security Testing* | Automatisert sikkerhetsskanning via GitHub Actions ([`.github/workflows/ci-security.yml`](../.github/workflows/ci-security.yml): **Trivy**, **Semgrep** og **Gitleaks**) som ser etter sårbarheter, usikre avhengigheter og hemmeligheter før kode flettes inn i `main`. |
 | **TDD** | *Test-Driven Development* | Skrive test for ønsket atferd/feiltilfelle først, implementere minste rene løsning, og verifisere at alt forblir grønt. |
 | **DDD** | *Domain-Driven Design* | Programvarestruktur som speiler virksomhetens eget fagspråk (`CONTEXT.md`) og forretningsregler fremfor tekniske databasetabeller. |
 | **ISO 55000 / ITIL** | Standarder for anleggsforvaltning og drift | Faglig forankring for at ethvert avvik knyttes til en beskrevet anleggskomponent med kontrollert livssyklus og sporbar historikk. |

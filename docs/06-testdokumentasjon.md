@@ -26,7 +26,7 @@ I tråd med [`codebase-design`](../.agents/skills/codebase-design/SKILL.md) og [
 
 ## 2. Automatisert testprotokoll (`TC-01`–`TC-21`)
 
-Sist kjørt: **2026-12-03** med `./mvnw clean test` — **20 av 20 testmetoder bestått (0 feil, 0 hoppet over, 0 kompilatoradvarsler)**.
+Sist kjørt: **2026-12-04** med `./mvnw test` — **20 av 20 testmetoder bestått (0 feil, 0 hoppet over, 0 kompilatoradvarsler)**.
 
 | Test-ID | Kravsporing | Testmetode | Hva som testes | Forventet resultat | Faktisk resultat | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :---: |
@@ -65,3 +65,21 @@ Sist kjørt: **2026-12-03** med `./mvnw clean test` — **20 av 20 testmetoder b
 | Semgrep (SAST Java & JavaScript) | `semgrep/semgrep` (`p/java`, `p/javascript`, `p/security-audit`) | **PASS** — 176 regler på 76 filer: **0 funn** |
 | Gitleaks (Hemmeligheter i git-historikk) | `zricethezav/gitleaks` over samtlige commits | **PASS** — **0 lekkasjer** |
 | Uavhengig kryssmodell-revisjon (**Checkpoint 4**) | Hele repoet (`claude` + `two-axis-review` + `public-repo-security`) | **PASS WITH MINOR FIXES → utbedret** (`S1`–`S6`, `S8`, `K1`–`K8`, inkl. IDOR-vern, anti-forfalskning av `Kvalitetskontroll` og `TC-21`) |
+
+---
+
+## 4. UU-, kontrast- og testbegrensninger (ærlig revisjon 04.12)
+
+For full sporbarhet og etterprøvbarhet skiller vi tydelig mellom hva som faktisk er maskinelt verifisert, og hva som er kjente begrensninger ved leveransen etter kodefrys:
+
+1. **Testdekning — hva som IKKE er automatisert:**
+   - **Ingen nettleser-E2E (Playwright/Selenium):** Mobil-PWA JavaScript (`felt.js`, `fokuskort.js`, `komponentView.js`) er verifisert med syntakskontroll (`node --check`), HTTP `200 OK`-smoke og manuell bruk, ikke automatiserte klikktester i nettleser.
+   - **Ingen automatisert UU-skanner (Axe/Lighthouse) eller skjermlesertest:** Visuell kontroll er gjort manuelt av utvikler; CLI-agentene har ikke tatt nettleser-skjermbilder.
+2. **Eksakt målt WCAG 2.1-kontrast (`04.12`):**
+   - **Bestått (`≥ 4,5:1`):** Hele Bane NOR-hovedprofilen (`#202B38/#FFFFFF` = `14,34:1`, `#FFFFFF/#005EB8` = `6,38:1`, `#465466/#FFFFFF` = `7,72:1`) og samtlige alvorlighets-/status-badges (`5,56:1`–`6,68:1`).
+   - **Kjente kontrastavvik under `4,5:1` (prioritert etter samlingsuken):**
+     - `0`-tall i veikart-stasjoner (`#94A3B8` på `#FFFFFF` = `2,56:1`) og piler mellom stasjoner (`#8A9BAE` på `#FFFFFF` = `2,85:1`) i `LedelseDashboardView` / `styles.css`.
+     - Liten hvit tekst (`0.76rem`) inni tre fargede stolpesegmenter i `LedelseDashboardView`: *Høy* (`#E37400` = `3,10:1`), *Inntak & fordeling* (`#D97706` = `3,19:1`) og *Lav* (`#1E8E3E` = `4,21:1`).
+3. **Tastaturnavigasjon og typografi (kjente forbedringspunkter):**
+   - Skjemaer, knapper, tabeller og Mobil-PWA-kort er semantiske HTML-kontroller, men tre klikkbare `Div`-elementer i Vaadin (`LedelseDashboardView` områdeblokker og veikart-stasjoner, samt kort i `FlyttavleKomponent`) mangler `tabindex="0"`, `role="button"` og Enter/Space-håndtering.
+   - `LedelseDashboardView` (879 l), `AvvikDetaljPanel` (756 l) og `AvvikOversiktView` (708 l) vokste over målgrensen i `ADR-008` (`< ~200` linjer) under UX-innspurten og har mange ulike inline `font-size`-verdier (12–17 størrelser) som bør konsolideres til et stramt 4–5-stegs typografisystem i neste iterasjon.
