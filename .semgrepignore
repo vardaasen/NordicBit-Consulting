@@ -1,0 +1,2 @@
+# Ekskluder kun tredjeparts minimerte biblioteker (Leaflet 1.9.4) fra egen SAST-skanning
+src/main/resources/static/vendor/leaflet/

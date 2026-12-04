@@ -7,7 +7,9 @@
   <title>RailTrack Felt — Mobil arbeidsflate</title>
   <link rel="manifest" href="/felt/manifest.webmanifest">
   <link rel="icon" href="/felt/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/felt/felt.css">
+  <script defer src="/vendor/leaflet/leaflet.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -15,7 +17,7 @@
       <img src="/felt/icon.svg" alt="" class="brand-icon" width="28" height="28">
       <div>
         <div class="brand-title">RailTrack Felt</div>
-        <div class="brand-sub">Bane NOR • Beskrevne oppdrag &amp; komponenter</div>
+        <div class="brand-sub">Bane NOR · Beskrevne feltoppdrag</div>
       </div>
     </div>
     <div id="userControls" class="topbar-user hidden">
@@ -30,7 +32,7 @@
     <!-- Innlogging -->
     <section id="loginSection" class="card">
       <h1>Logg inn i RailTrack Felt</h1>
-      <p class="muted">Mobil arbeidsflate koblet til samme REST API og relasjonsdatabase som webflaten.</p>
+      <p class="muted">Koordinatorstyrt mobilløsning koblet til samme REST API og database som webflaten.</p>
 
       <form id="loginForm" class="stack">
         <label class="field">
@@ -60,57 +62,102 @@
       <p class="mt"><a href="/web/" class="link">Gå til full web-arbeidsflate (/web/) →</a></p>
     </section>
 
-    <!-- Innlogget app -->
+    <!-- Innlogget mobil-app -->
     <section id="appSection" class="hidden">
       <nav class="tabbar" aria-label="Hovednavigasjon">
-        <button id="tabOppdrag" type="button" class="tab-btn active">Mine oppdrag</button>
-        <button id="tabKomponent" type="button" class="tab-btn">Komponenter &amp; meld</button>
+        <button id="tabFokus" type="button" class="tab-btn active">Aktivt oppdrag</button>
+        <button id="tabKomponent" type="button" class="tab-btn">Komponenter</button>
         <a href="/web/" class="tab-link">Web</a>
       </nav>
 
-      <!-- Fane 1 (Standard): Mine beskrevne oppdrag (Inspeksjonsoppdrag + Utbedringsoppdrag) -->
-      <section id="oppdragSection" class="stack">
-        <div class="card stack-sm">
-          <div class="row-between">
-            <h2 id="listeOverskrift">Mine beskrevne oppdrag</h2>
-            <button id="refreshBtn" type="button" class="btn-secondary">Oppdater</button>
-          </div>
-          <p id="listeUndertekst" class="muted" style="margin:0;"></p>
-          <div id="filterOmrader" class="chip-group"></div>
-          <input id="sokInput" type="search" placeholder="Søk på komponentkode, sted eller tittel...">
+      <!-- Fane 1 (Standard): Aktivt oppdrag (WIP = 1 Fokuskort + sammenleggbar kø) -->
+      <section id="fokusSection" class="stack">
+        <div class="row-between">
+          <span id="koeStatusTekst" class="muted" style="margin:0;font-weight:600;"></span>
+          <button id="refreshBtn" type="button" class="btn-secondary">Oppdater</button>
         </div>
 
-        <div id="inspeksjonListe" class="stack-sm"></div>
-        <div id="avvikListe" class="stack-sm"></div>
+        <div id="fokusKortHolder" class="stack-sm"></div>
+
+        <details id="nesteKoeBoks" class="card hidden">
+          <summary id="nesteKoeSummary" class="summary-title">Neste i køen</summary>
+          <div id="nesteKoeListe" class="stack-xs mt-sm"></div>
+        </details>
+
+        <details id="andreAvvikBoks" class="card hidden">
+          <summary id="andreAvvikSummary" class="summary-title">Andre avvik (til kontroll / innmeldt)</summary>
+          <div id="andreAvvikListe" class="stack-xs mt-sm"></div>
+        </details>
       </section>
 
-      <!-- Fane 2: Komponentregister & meld avvik på inspisert komponent -->
+      <!-- Fane 2: Komponentregister & meld avvik på beskrevet komponent -->
       <section id="komponentSection" class="card hidden stack">
-        <h2>Meld avvik på beskrevet komponent</h2>
+        <div class="row-between">
+          <h2 style="margin:0;">Meld avvik på komponent</h2>
+          <button id="avbrytInspeksjonBtn" type="button" class="btn-secondary hidden">← Tilbake til oppdrag</button>
+        </div>
         <p id="kanIkkeRegistrere" class="alert-info hidden">
-          Rollen din har lesetilgang. Bruk fanen «Aktive avvik» eller ledelsesoversikten på web.
+          Rollen din har lesetilgang. Bruk oversikten eller ledelsesvisningen på web.
         </p>
 
         <div id="oppdragKontekstBanner" class="oppdrag-callout hidden"></div>
 
         <form id="opprettForm" class="stack">
-          <div class="field">
+          <div id="kompFilterFelt" class="field">
             <span>Filtrer komponenter etter område</span>
             <div id="kompOmradeKnapper" class="chip-group" role="radiogroup" aria-label="Filtrer område"></div>
           </div>
 
-          <label class="field">
+          <label id="kompSelectFelt" class="field">
             <span>Komponent som inspiseres *</span>
             <select id="nyKomponent" required></select>
           </label>
 
           <div id="komponentInfoBoks" class="info-banner hidden"></div>
-
           <div id="duplikatBoks" class="dup-warning hidden" role="alert"></div>
 
           <div class="field">
             <span>Alvorlighetsgrad *</span>
             <div id="alvorKnapper" class="chip-group" role="radiogroup" aria-label="Alvorlighetsgrad"></div>
+            <details style="margin-top:0.4rem;background:#F8FAFC;border:1px solid #D5DFE9;border-radius:8px;padding:0.45rem 0.6rem;font-size:0.78rem;">
+              <summary style="cursor:pointer;font-weight:700;color:#142B49;">Vis risikomatrise (Konsekvens × Sannsynlighet)</summary>
+              <table style="width:100%;border-collapse:collapse;margin-top:0.45rem;font-size:0.73rem;text-align:center;">
+                <thead>
+                  <tr style="background:#142B49;color:#fff;">
+                    <th style="padding:4px;text-align:left;">Konsekvens \ Sannsynl.</th>
+                    <th style="padding:4px;">Lav</th>
+                    <th style="padding:4px;">Middels</th>
+                    <th style="padding:4px;">Høy</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style="padding:4px;text-align:left;font-weight:700;background:#F1F5F9;">Alvorlig (sikkerhet/stans)</td>
+                    <td style="padding:4px;background:#FEF3E0;color:#9A4D00;font-weight:700;">▲ Høy</td>
+                    <td style="padding:4px;background:#FCE8E6;color:#A50E0E;font-weight:700;">■ Kritisk</td>
+                    <td style="padding:4px;background:#FCE8E6;color:#A50E0E;font-weight:700;">■ Kritisk</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:4px;text-align:left;font-weight:700;background:#F1F5F9;">Moderat (margin/forsink.)</td>
+                    <td style="padding:4px;background:#E8F2FC;color:#00468B;font-weight:700;">◆ Middels</td>
+                    <td style="padding:4px;background:#FEF3E0;color:#9A4D00;font-weight:700;">▲ Høy</td>
+                    <td style="padding:4px;background:#FCE8E6;color:#A50E0E;font-weight:700;">■ Kritisk</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:4px;text-align:left;font-weight:700;background:#F1F5F9;">Begrenset (lokal slitasje)</td>
+                    <td style="padding:4px;background:#E6F4EA;color:#0D652D;font-weight:700;">● Lav</td>
+                    <td style="padding:4px;background:#E8F2FC;color:#00468B;font-weight:700;">◆ Middels</td>
+                    <td style="padding:4px;background:#FEF3E0;color:#9A4D00;font-weight:700;">▲ Høy</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div style="margin-top:0.4rem;color:#334155;line-height:1.35;">
+                <strong>■ Kritisk:</strong> Strakstiltak / akutt sikkerhetsfare eller trafikkstans.<br>
+                <strong>▲ Høy:</strong> Prioritert innen 24–48 t (redusert sikkerhetsmargin).<br>
+                <strong>◆ Middels:</strong> Planlagt utbedring i ordinær driftsplan.<br>
+                <strong>● Lav:</strong> Forebyggende ved neste rutinevedlikehold.
+              </div>
+            </details>
           </div>
 
           <label class="field">
@@ -135,12 +182,11 @@
         </form>
       </section>
 
-      <!-- Detaljvisning for ett avvik -->
+      <!-- Detaljvisning (for sekundær inspeksjon av andre avvik eller andre roller på mobil) -->
       <section id="detaljSection" class="hidden stack">
         <button id="tilbakeBtn" type="button" class="btn-secondary">← Tilbake til oppdrag</button>
         <div id="detaljKort" class="card stack-sm"></div>
 
-        <!-- Bilder og dokumenter (END-01) -->
         <div id="vedleggKort" class="card stack-sm">
           <h3>Bilder og dokumenter</h3>
           <div id="vedleggListe" class="vedlegg-grid"></div>

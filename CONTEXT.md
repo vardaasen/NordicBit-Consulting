@@ -21,8 +21,12 @@ Konkret strekningspunkt, anlegg eller lokasjon innenfor et område — i RailTra
 _Avoid_: Adresse, punkt, plass
 
 **Komponent**:
-En forhåndsbeskrevet fysisk del av jernbaneinfrastrukturen i anleggsregisteret (med unik kode, navn, område, fagkategori og sted). Hele systemet er beskrevet, og ethvert teknisk avvik peker alltid til en konkret komponent som inspiseres.
+En forhåndsbeskrevet fysisk del av jernbaneinfrastrukturen i anleggsregisteret (med unik kode, navn, område, fagkategori, sted, kilometerposisjon og geografiske koordinater for banekart). Hele systemet er beskrevet, og ethvert teknisk avvik peker alltid til en konkret komponent som inspiseres.
 _Avoid_: Objekt, enhet, ting, utstyrspost
+
+**Banekart**:
+Geografisk og strekningsbasert driftsoversikt for driftskoordinator som viser alle beskrevne anleggskomponenter langs jernbanenettet (Område 1, 2 og 3) med fargekodet status for åpne avvik og aktive inspeksjonsoppdrag.
+_Avoid_: Kartmodul, GIS-widget, pin-kart
 
 ### Brukere og roller (felles arbeidsflate)
 
@@ -99,3 +103,19 @@ _Avoid_: Fritekstnotat, beskjed
 **Vedlegg**:
 Bilder (JPG, PNG, WebP) og tekniske dokumenter (PDF) knyttet til et avvik, slik at felttekniker og øvrige fagroller har nødvendig visuell og teknisk dokumentasjon før, under og etter arbeid i felt.
 _Avoid_: Filboks, mappe, e-postvedlegg
+
+**Utbedringsoppdrag**:
+Et tildelt avvik som skal utbedres ute i felt på en konkret komponent, alltid utstyrt med obligatorisk **oppdragsbeskrivelse** før utsendelse til felttekniker.
+_Avoid_: Reparasjonssak, arbeidsordre
+
+**Flyttavle**:
+Visuell statusoversikt i webflaten (5 aktive kolonner: *Registrert*, *Tildelt*, *Under vurdering*, *Under utbedring*, *Til kontroll*) med antall og eldste alder per kolonne, inspirert av Lean/Kanban for å synliggjøre flaskehalser.
+_Avoid_: Tavlesak, board
+
+**Fokuskort**:
+Visningsprinsippet i mobilapplikasjonen (`/felt/`) der felttekniker kun ser **ett prioritert oppdrag i fokus** om gangen (visningsregel `WIP = 1` for å hindre feillogging og duplikater), med øvrige tildelte oppdrag sammenlagt i *Neste i køen*.
+_Avoid_: Dashboard, oppgaveliste
+
+**Fagkø** og **Kontrollkø**:
+Rolletilpassede arbeidsutsnitt i webflaten: *Fagkø* filtrerer åpne avvik for fagspesialist (*Feltingeniør* eller *Geolog* på *Grunnforhold og ras*), mens *Kontrollkø* viser avvik med status `Til kontroll` for *Kvalitetsingeniør*.
+_Avoid_: Innboks, saksliste

@@ -1,44 +1,77 @@
 # Systemdokumentasjon — RailTrack (Bane NOR)
 
 **Konsulentselskap:** NordicBit Consulting  
-**Versjon:** 1.2 (02.12.2026 — utvidet etter oppfølgingsmøte 2 med 9-tabells 3NF-modell for komponentregister, beskrevne inspeksjonsoppdrag og sikker vedleggslagring: `END-01`–`END-03`)  
-**Sporbarhet:** [`docs/02-kravspesifikasjon.md`](./02-kravspesifikasjon.md) (v1.2), [`docs/05-oppfolgingsmote.md`](./05-oppfolgingsmote.md), [`docs/02b-brukerreiser.md`](./02b-brukerreiser.md) (`UJ-01`–`UJ-06`), [`docs/decisions.md`](./decisions.md) (`ADR-004`, `ADR-005`, `ADR-006`, `ADR-007`)
+**Versjon:** 2.0 (04.12.2026 — synkronisert med rent domenenybygg `v2.0` på `feat/clean-v2`, 9-tabells 3NF-modell, `END-01`–`END-03` og `ADR-008`)  
+**Sporbarhet:** [`docs/02-kravspesifikasjon.md`](./02-kravspesifikasjon.md) (v2.0), [`docs/05-oppfolgingsmote.md`](./05-oppfolgingsmote.md), [`docs/02b-brukerreiser.md`](./02b-brukerreiser.md) (`UJ-01`–`UJ-06`), [`docs/decisions.md`](./decisions.md) (`ADR-004`–`ADR-008`)
 
 ---
 
-## 1. Overordnet systemarkitektur
+## 1. Overordnet systemarkitektur (målarkitektur v2 på `feat/clean-v2` — Package-by-feature & type-drevet domenekjerne, `ADR-008`)
 
-RailTrack er bygget som en **modulær monolitt i Java 25 (Spring Boot 4.1.1)** med tydelig *Separation of Concerns*. Både **webapplikasjonen (Vaadin 25 Flow)** og **mobilapplikasjonen (selvstendig PWA under `/felt/`)** benytter samme backend-tjenestelag, samme sikkerhetsregler (RBAC) og samme **PostgreSQL 17**-relasjonsdatabase. Mobil-PWA-en og eksterne klienter/tester kommuniserer via det dokumenterte **REST API-et (`/api/*`, HTTP/JSON + multipart vedlegg)**.
+RailTrack struktureres som en **domene- og type-drevet modulær monolitt i Java 25 (Spring Boot 4.2.0)** med **package-by-feature** og målrettede **lagringsporter** (`VedleggLagring` og `AvvikLager` — uten grunne 1:1-porter der én konkret klasse holder). Både **webapplikasjonen (Vaadin 25.3.7 Flow)** og **mobilapplikasjonen (selvstendig PWA under `/felt/` med koordinatordrevet Fokuskort)** bruker samme domenekjerne, samme serverside RBAC og samme **PostgreSQL 17**-database (9 tabeller i 3NF).
 
 ```mermaid
 flowchart TD
-    subgraph Klienter
-        WEB["Webapplikasjon (Vaadin 25 Flow)<br/>Driftskoordinator · Fagpersoner · Ledelse"]
-        APP["Mobilapplikasjon (PWA /felt/)<br/>Felttekniker: Mine oppdrag · Komponenter · Vedlegg"]
+    subgraph Klienter["Klientlag (tynne skall)"]
+        WEB["Vaadin 25 Web (/web/*)<br/>Flyttavle ↔ Tabell + Sidestilt panel<br/>/web/inspeksjoner · /web/ledelse"]
+        APP["Mobil-PWA (/felt/)<br/>Fokuskort (WIP = 1) · Neste i køen<br/>Komponentregister · Foto/PDF"]
     end
 
-    subgraph SpringBoot["Backend — Spring Boot 4.1.1 (Java 25)"]
-        API["REST API (/api/* · JSON & Multipart)<br/>Validering · Statuskoder · Session-cookie"]
-        SEC["Sikkerhet (Spring Security + BCrypt)<br/>Autentisering · Sesjonsrotasjon · Serverside RBAC (6 roller)"]
-        DOM["Domenetjeneste (AvvikService)<br/>Komponentkobling · Oppdragsguard (END-03) · Vedlegg (END-01) · Historikk · Statistikk"]
-        REPO["Datalag (JdbcClient · parameterisert SQL)<br/>AvvikRepository · OppslagRepository · InspeksjonsoppdragRepository · VedleggRepository"]
+    subgraph Features["Feature-moduler (no.nordicbit.railtrack.*)"]
+        BRUK["bruker<br/>Autentisering · BCrypt · TilgangsKontroll (RBAC)"]
+        KOMP["komponent<br/>KomponentKode · KomponentLager"]
+        INSP["inspeksjon<br/>Inspeksjonsoppdrag · Oppdragsbeskrivelse"]
+        AVV["avvik (Type-drevet kjerne)<br/>AvvikStatus · Statusovergang · Tildeling · AvvikLager (port)"]
+        VED["vedlegg<br/>VedleggFil (MIME + magic bytes) · VedleggLagring (port)"]
+        STAT["statistikk<br/>12-mnd sesong × fag (COUNT DISTINCT)"]
     end
 
-    DB[("PostgreSQL 17<br/>9 tabeller (3NF) · Strenge typer · Trigger · Flyway V1–V7")]
+    subgraph Adaptere["Infrastruktur & persistering"]
+        API["REST API (/api/* · JSON & Multipart)<br/>Tynne kontrollere per feature · ApiExceptionHandler"]
+        JDBC["PostgreSQL JdbcClient-adaptere<br/>100 % parameterisert SQL"]
+        DB[("PostgreSQL 17 (ren V1 + V2)<br/>9 tabeller (3NF) · CHECK · Immutability-trigger")]
+    end
 
-    APP -->|"HTTP / JSON & Multipart (fetch)"| API
-    API --> SEC
-    WEB --> SEC
-    SEC --> DOM
-    DOM --> REPO
-    REPO -->|"Parameterisert SQL"| DB
+    APP -->|"HTTP / JSON & Multipart"| API
+    API --> BRUK
+    WEB --> BRUK
+    BRUK --> AVV
+    BRUK --> INSP
+    BRUK --> VED
+    BRUK --> STAT
+    AVV --> KOMP
+    INSP --> KOMP
+    AVV --> JDBC
+    INSP --> JDBC
+    VED --> JDBC
+    KOMP --> JDBC
+    STAT --> JDBC
+    JDBC -->|"Parameterisert SQL"| DB
+```
+
+### Type-drevet statusflyt og tildelingsvern (`AvvikStatus` + `Statusovergang` + `Tildeling`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Registrert : Meld avvik på beskrevet Komponent\n(fra Inspeksjonsoppdrag eller Komponentregister)
+    Registrert --> Tildelt : Driftskoordinator oppretter Tildeling\n[Tildeling krever gyldig Oppdragsbeskrivelse ved Felttekniker]
+    Registrert --> UnderVurdering : Tverrfaglig vurdering startet
+    Tildelt --> UnderVurdering : Feltingeniør / Geolog vurderer
+    Tildelt --> UnderUtbedring : Felttekniker trykker 'Start utbedring'
+    UnderVurdering --> UnderUtbedring : Tiltak & Oppdragsbeskrivelse klar
+    UnderVurdering --> TilKontroll : Direkte dokumentasjon klar
+    UnderUtbedring --> UnderVurdering : Behov for ny fagavklaring
+    UnderUtbedring --> TilKontroll : Utført arbeid + foto/PDF dokumentert
+    TilKontroll --> UnderUtbedring : Kvalitetsingeniør returnerer med begrunnelse
+    TilKontroll --> Lukket : Driftskoordinator lukker (etter Kvalitetskontroll)
+    Lukket --> [*]
 ```
 
 ### Dataflyt ved eksempel («Felttekniker melder avvik fra inspeksjonsoppdrag med bilde»)
 1. Driftskoordinator oppretter et beskrevet **inspeksjonsoppdrag** (`POST /api/inspeksjonsoppdrag`) på en konkret **komponent** (f.eks. `SPV-104`) tildelt felttekniker.
 2. Felttekniker åpner `/felt/`, ser oppdraget under **Mine oppdrag**, velger **«Meld avvik på komponenten»**, og PWA kaller `GET /api/avvik/duplikater?komponentId=...` for eksakt duplikatkontroll på den komponenten.
-3. Ved innsending sender PWA `POST /api/avvik` med `komponentId` og `inspeksjonsoppdragId` (område, kategori og sted utledes deterministisk fra komponenten i `AvvikService`), og laster deretter opp bilde/PDF via `POST /api/avvik/{id}/vedlegg` (multipart).
-4. `AvvikService` lagrer avvik, initial historikk og eventuelt validert vedlegg innenfor SQL-transaksjoner i PostgreSQL. Avviket er umiddelbart synlig for driftskoordinator, fagpersoner og ledelse i `/web/`.
+3. Ved innsending sender PWA `POST /api/avvik` med `komponentId` og `inspeksjonsoppdragId` (område, kategori og sted utledes deterministisk fra komponenten i `AvvikTjeneste`), og laster deretter opp bilde/PDF via `POST /api/avvik/{id}/vedlegg` (multipart).
+4. `AvvikTjeneste` lagrer avvik, initial historikk og eventuelt validert vedlegg innenfor SQL-transaksjoner i PostgreSQL. Avviket er umiddelbart synlig for driftskoordinator, fagpersoner og ledelse i `/web/`.
 
 ---
 
@@ -46,18 +79,18 @@ flowchart TD
 
 | Lag | Valgt teknologi | Faglig begrunnelse |
 | :--- | :--- | :--- |
-| **Språk & kjøretid** | **Java 25** (kjører på Temurin OpenJDK 27) | Sterk statisk typing, høy lesbarhet og standard i norsk samfunnskritisk infrastruktur (inkludert Bane NOR). |
-| **Backend & REST API** | **Spring Boot 4.1.1** (Spring Web, Security, Validation, JDBC) | Produksjonsmoden arkitektur, innebygd BCrypt-hashing, sesjonsrotasjon og tydelig lagdeling. |
-| **Webapplikasjon** | **Vaadin 25.2.8 (Flow)** | Komponentrikt, responsivt og universelt utformet webgrensesnitt med Bane NORs fargeprofil, direkte filopplasting og inline SVG-grafer. |
+| **Språk & kjøretid** | **Java 25** *(kompilert til release 25; kjørt lokalt på Temurin OpenJDK 27 / CI Java 25)* | Sterk statisk typing, høy lesbarhet og god egnethet for tydelige domenetypesjekker og langsiktig forvaltning. |
+| **Backend & REST API** | **Spring Boot 4.2.0** (Spring Web, Security, Validation, JDBC) | Strukturert lagdeling, innebygd BCrypt-hashing, sesjonsrotasjon og ren REST-/sikkerhetskonfigurasjon. |
+| **Webapplikasjon** | **Vaadin 25.3.7 (Flow)** | Komponentrikt og responsivt webgrensesnitt med Bane NORs fargeprofil, direkte filopplasting og inline SVG-grafer. |
 | **Mobilapplikasjon** | **Egen selvstendig PWA (`/felt/`)** (HTML5, CSS3, ES-moduler, `manifest.webmanifest`, Service Worker) | Skreddersydd oppdrags- og komponentflyt for felttekniker som kaller `/api/*` direkte over HTTP/JSON og multipart. |
-| **Database** | **PostgreSQL 17** (Docker Compose + **Flyway V1–V7**) | Ekte, strenge datatyper (`BIGINT`, `VARCHAR`, `BYTEA`, `DATE`, `TIMESTAMPTZ`, `CHECK`, `FOREIGN KEY`), uforanderlighetstrigger og portabel lagring. |
+| **Database** | **PostgreSQL 17** (Docker Compose + konsoliderte **Flyway `V1`+`V2`**) | Ekte, strenge datatyper (`BIGINT`, `VARCHAR`, `BYTEA`, `DATE`, `TIMESTAMPTZ`, `CHECK`, `FOREIGN KEY`), uforanderlighetstrigger og portabel lagring. |
 | **Testing** | **JUnit 5 + Spring MockMvc + Testcontainers (PostgreSQL 17)** | Kjører automatiske integrasjons-, RBAC-, sikkerhets- og regresjonstester mot en ekte, isolert PostgreSQL-instans. |
 
 ---
 
-## 3. Normalisert ER-datamodell (3NF — 9 tabeller, `ADR-005` & `ADR-007`)
+## 3. Normalisert ER-datamodell (3NF — 9 tabeller, `ADR-005`, `ADR-007` & `ADR-008`)
 
-Datamodellen er utvidet kontrollert fra 6 til **9 normaliserte tabeller i 3NF** etter oppfølgingsmøte 2 (Flyway `V7`):
+Datamodellen er konsolidert i v2.0 til **9 normaliserte tabeller i 3NF** (Flyway `V1__init_schema.sql` + `V2__seed_data.sql`; historisk utviklet via `V1`–`V7` i `prototype-v1.2`):
 - **`omrader`** lagrer de tre faste geografiske områdene (`Område 1`, `Område 2`, `Område 3`).
 - **`kategorier`** lagrer de fem kundebekreftede fagkategoriene (*Spor*, *Signal*, *Kontaktledning*, *Grunnforhold og ras*, *Sikkerhet og anlegg*).
 - **`brukere`** lagrer autentiseringsdata (`epost` unik, `passord_hash` med BCrypt) og `rolle` (`CHECK`-begrenset til de 6 rollene).
@@ -186,7 +219,7 @@ erDiagram
 - Prioritetssortering skjer deterministisk med `CASE` i SQL (ingen transitivt avhengig rang-kolonne).
 - Alle sesong- og periodeaggregeringer benytter `COUNT(DISTINCT ...)` for å utelukke kartesisk duplisering ved `JOIN` mot dataserier (verifisert ved regresjonstest i `TC-13`).
 - `ON DELETE RESTRICT` + PostgreSQL-trigger på `avvik_historikk` garanterer uforanderlig sporbarhet.
-- `avvik_vedlegg` ligger bak `VedleggRepository`, slik at binærdata sømløst kan flyttes til objektlagring (S3/Azure Blob) i videreutviklingen etter uke 49 uten å endre API eller klienter.
+- `avvik_vedlegg` ligger bak porten `VedleggLagring` (`PostgresVedleggLagring`), slik at binærdata sømløst kan flyttes til objektlagring (S3/Azure Blob) i videreutviklingen etter uke 49 uten å endre API eller klienter.
 
 ---
 
@@ -210,24 +243,27 @@ Sikkerhet håndheves på serversiden (aldri kun skjult i UI):
   - Filnavn saniteres (fjerner sti-separatorer og kontrolltegn).
   - Nedlasting krever autentisert sesjon + RBAC-kontroll, og returnerer `X-Content-Type-Options: nosniff` og trygg `Content-Disposition`.
 - **Serverside dataminimering:** `FELTTEKNIKER` mottar kun egne aktive oppdrag og egne åpne avvik fra `GET /api/avvik` og `GET /api/inspeksjonsoppdrag`.
+- **Kontinuerlig sikkerhetsskanning (GitHub Actions CI/Security + Dependabot):** Repoet kjører automatisert sikkerhets- og kvalitetspipeline i [`.github/workflows/ci-security.yml`](../.github/workflows/ci-security.yml) ved hver push og Pull Request: **Maven-tester** (PostgreSQL 17 Testcontainers), **Trivy** (CVE- og konfigurasjonsskanning av `pom.xml` og oppsett), **Semgrep** (SAST for Java og JavaScript) og **Gitleaks** (skanning av hele git-historikken for hemmeligheter), supplert med **Dependabot** ([`.github/dependabot.yml`](../.github/dependabot.yml)) og uavhengige kryssmodell-revisjoner (`Checkpoint 1`–`4`).
 - **Trygg feilhåndtering:** Sentral `@RestControllerAdvice` returnerer konsistente JSON-feil (`400`, `401`, `403`, `404`, `413`, `500`) uten stack traces.
 
-### RBAC-matrise (v1.2 — bekreftet etter oppfølgingsmøte 2)
+### RBAC-matrise (v2 — samstemt etter oppfølgingsmøte 2 og designport-triagering)
 
 | Handling | Felttekniker | Feltingeniør | Geolog | Kvalitetsingeniør | Driftskoordinator | Ledelse |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | Se avviksliste, detaljer & historikk | Egne åpne/tildelte | ✓ | ✓ | ✓ | ✓ (full oversikt) | ✓ (lesemodus) |
 | Se inspeksjonsoppdrag | Egne | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Opprette inspeksjonsoppdrag (`END-03`) | – | ✓ | – | – | ✓ | – |
+| Opprette og sende ut inspeksjonsoppdrag (`END-03`) | – | – | – | – | ✓ | – |
 | Registrere avvik på komponent + duplikatsjekk | ✓ | ✓ | ✓ | ✓ | ✓ | – |
 | Laste opp bilder og dokumenter (`END-01`) | ✓ | ✓ | ✓ | ✓ | ✓ | – |
 | Åpne/laste ned vedlegg på tilgjengelig avvik | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Legge inn faglig vurdering / utført arbeid | ✓ *(utført)* | ✓ *(teknisk)* | ✓ *(geologisk)* | ✓ *(kontroll)* | ✓ | – |
-| Endre status til *Under utbedring / Til kontroll* | ✓ | ✓ | ✓ | ✓ | ✓ | – |
-| Endre alvorlighet, oppdragsbeskrivelse & tildele | – | – | – | – | ✓ | – |
-| Lukke avvik | – | ✓ *(konfig.)* | – | – | ✓ | – |
+| Skrive/spisse teknisk oppdragsbeskrivelse | – | ✓ | – | – | ✓ | – |
+| Endre status til *Under vurdering* | – | ✓ | ✓ | – | ✓ | – |
+| Endre status til *Under utbedring / Til kontroll* | ✓ | ✓ | – | ✓ *(retur til utbedring)* | ✓ | – |
+| Endre alvorlighet & tildele ansvarlig (`Tildeling`) | – | – | – | – | ✓ | – |
+| Lukke avvik (`A3` — konfigurerbar i `TilgangsKontroll`) | – | – | – | – | ✓ | – |
 | Myk-arkivere feilregistrering (`DELETE`) | – | – | – | – | ✓ | – |
-| Se ledelses-dashboard & 12-mnd sesongstatistikk | – | – | – | ✓ | ✓ | ✓ |
+| Se ledelsesoversikt & 12-mnd sesongstatistikk | – | – | – | ✓ | ✓ | ✓ |
 
 ---
 
@@ -244,6 +280,6 @@ Begge grensesnitt (Vaadin-web og mobil-PWA) deler eksakte CSS-tokens fra `BaneNO
 | `--bn-gray-bg` | Lys grå | `#F3F5F7` | Sekundær bakgrunn | 13,1 : 1 mot `#202B38` (AAA) |
 | `--bn-text` | Mørk tekst | `#202B38` | Brødtekst og etiketter | 14,5 : 1 mot `#FFFFFF` (AAA) |
 
-- **WCAG AA (≥ 4,5:1):** Alle tekstkombinasjoner oppfyller minst AA (de fleste AAA).
+- **WCAG AA-kontrast (målt 04.12):** Hovedprofilen over (`14,3:1`, `6,4:1`, `12,8:1`, `13,1:1`, `14,3:1`) samt alle alvorlighets- og status-badges (`5,6:1`–`6,7:1`) oppfyller WCAG AA (`≥ 4,5:1`). En ærlig sluttrevisjon avdekket likevel 5 sekundære graf-/veikart-kombinasjoner i `LedelseDashboardView`/`styles.css` under `4,5:1`, 3 klikkbare `Div`-elementer uten tastaturhåndtering og ujevn typografisk skala — dokumentert som kjente UU-forbedringspunkter i [`docs/06-testdokumentasjon.md`](./06-testdokumentasjon.md#4-uu--kontrast--og-testbegrensninger-ærlig-revisjon-0412).
 - **Fargeuavhengig formidling:** Alvorlighetsgrad og status vises alltid med **eksplisitt tekst og ikon/symbol**, ikke bare farge.
 - **Tilstandshåndtering:** Alle visninger håndterer `Initial`, `Loading`, `Success`, `Empty` og `Error` tydelig.

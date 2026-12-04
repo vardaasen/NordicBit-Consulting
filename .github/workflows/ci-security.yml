@@ -1,0 +1,62 @@
+name: CI & Security (Tests, Trivy, Semgrep, Gitleaks)
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Maven Build & Test (PostgreSQL 17)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+
+      - name: Kjør enhets- og integrasjonstester
+        run: ./mvnw -B clean test
+
+      - name: Skann avhengigheter og konfigurasjon med Trivy (bruker lokal ~/.m2-cache)
+        run: |
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}:/repo:ro" \
+            -v "${HOME}/.m2:/root/.m2:ro" \
+            aquasec/trivy:latest \
+            fs --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 /repo
+
+  semgrep-sast:
+    name: Semgrep (SAST Java & JS)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Skann Java- og JS-kildekode med Semgrep
+        run: |
+          docker run --rm -v "${GITHUB_WORKSPACE}:/src:ro" semgrep/semgrep:latest \
+            semgrep scan --config p/java --config p/javascript --config p/security-audit --error /src/src
+
+  gitleaks-secrets:
+    name: Gitleaks (Hemmeligheter i repo)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full historikk)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Skann git-historikk med Gitleaks
+        run: |
+          docker run --rm -v "${GITHUB_WORKSPACE}:/repo:ro" zricethezav/gitleaks:latest \
+            detect --source="/repo" --redact --verbose

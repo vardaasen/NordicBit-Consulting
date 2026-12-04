@@ -1,5 +1,7 @@
--- Speil av komplett Flyway-skjema v1.2 (V1 + V3 + V7: 9 tabeller i 3NF, PostgreSQL 17)
--- Kan kjøres direkte mot en ren PostgreSQL 17-database.
+-- RailTrack v2 (Bane NOR) — Samlet, normalisert relasjonsskjema i 3NF (PostgreSQL 17)
+-- 9 tabeller: omrader, kategorier, brukere, komponenter (END-02), inspeksjonsoppdrag (END-03),
+-- avvik, faglige_vurderinger, avvik_vedlegg (END-01), avvik_historikk (uforanderlig trigger).
+-- Sporbarhet til v1-prototypens V1..V7 er bevart i git tag prototype-v1.2 (ADR-008).
 
 CREATE TABLE omrader (
     omrade_id    BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -29,17 +31,22 @@ CREATE TABLE brukere (
     opprettet_tid TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
+-- END-02: Hele jernbanesystemet er beskrevet; lokasjon, område, fagkategori og kartkoordinater er faste egenskaper på komponenten
 CREATE TABLE komponenter (
     komponent_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    kode         VARCHAR(32)  NOT NULL UNIQUE,
-    navn         VARCHAR(120) NOT NULL,
-    omrade_id    BIGINT       NOT NULL REFERENCES omrader(omrade_id) ON DELETE RESTRICT,
-    kategori_id  BIGINT       NOT NULL REFERENCES kategorier(kategori_id) ON DELETE RESTRICT,
-    sted         VARCHAR(140) NOT NULL,
-    beskrivelse  TEXT         NOT NULL DEFAULT '',
-    aktiv        BOOLEAN      NOT NULL DEFAULT TRUE
+    kode         VARCHAR(32)       NOT NULL UNIQUE,
+    navn         VARCHAR(120)      NOT NULL,
+    omrade_id    BIGINT            NOT NULL REFERENCES omrader(omrade_id) ON DELETE RESTRICT,
+    kategori_id  BIGINT            NOT NULL REFERENCES kategorier(kategori_id) ON DELETE RESTRICT,
+    sted         VARCHAR(140)      NOT NULL,
+    breddegrad   DOUBLE PRECISION  NOT NULL,
+    lengdegrad   DOUBLE PRECISION  NOT NULL,
+    km_posisjon  NUMERIC(6, 2)     NOT NULL DEFAULT 0,
+    beskrivelse  TEXT              NOT NULL DEFAULT '',
+    aktiv        BOOLEAN           NOT NULL DEFAULT TRUE
 );
 
+-- END-03: Felttekniker sendes aldri ut på et ubeskrevet inspeksjonsoppdrag
 CREATE TABLE inspeksjonsoppdrag (
     oppdrag_id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     komponent_id    BIGINT       NOT NULL REFERENCES komponenter(komponent_id) ON DELETE RESTRICT,
@@ -95,6 +102,7 @@ CREATE TABLE faglige_vurderinger (
     opprettet_tid   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- END-01: Bilder (JPG/PNG/WebP) og dokumenter (PDF) knyttet til avvik (maks 5 MB)
 CREATE TABLE avvik_vedlegg (
     vedlegg_id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     avvik_id        BIGINT       NOT NULL REFERENCES avvik(avvik_id) ON DELETE RESTRICT,
@@ -130,6 +138,7 @@ CREATE TABLE avvik_historikk (
     endret_tid     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
+-- Indekser for O(log n) oppslag på køer, komponenter, oppdrag og historikk
 CREATE INDEX idx_komponenter_omrade         ON komponenter (omrade_id, kategori_id);
 CREATE INDEX idx_inspeksjonsoppdrag_tildelt ON inspeksjonsoppdrag (tildelt_til_id, status, planlagt_dato);
 CREATE INDEX idx_avvik_omrade_status        ON avvik (omrade_id, status, arkivert);
@@ -139,7 +148,7 @@ CREATE INDEX idx_vurderinger_avvik          ON faglige_vurderinger (avvik_id, op
 CREATE INDEX idx_avvik_vedlegg_avvik        ON avvik_vedlegg (avvik_id, opprettet_tid ASC);
 CREATE INDEX idx_historikk_avvik            ON avvik_historikk (avvik_id, endret_tid ASC);
 
--- Uforanderlighet på avvik_historikk (speiler V3__historikk_immutability_trigger.sql)
+-- Uforanderlighet på avvik_historikk (FR-7): blokkerer UPDATE og DELETE direkte i PostgreSQL
 CREATE OR REPLACE FUNCTION blokker_endring_i_avvik_historikk()
 RETURNS TRIGGER AS $$
 BEGIN
