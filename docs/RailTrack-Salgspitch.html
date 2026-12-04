@@ -257,7 +257,7 @@
           <text x="40" y="135" fill="#93C5FD" font-size="18" font-weight="800" letter-spacing="3">NORDICBIT CONSULTING  ·  BANE NOR</text>
           <text x="40" y="245" fill="#FFFFFF" font-size="92" font-weight="900">RailTrack</text>
           <text x="40" y="305" fill="#E2E8F0" font-size="28" font-weight="500">Digital teknisk avvikshåndtering</text>
-          <text x="40" y="345" fill="#94A3B8" font-size="22">Fra felttekniker i sporet til driftsledelse i sanntid</text>
+          <text x="40" y="345" fill="#94A3B8" font-size="22">Fra felttekniker i sporet til driftsledelse i én felles plattform</text>
 
           <!-- 3 enkle nøkkeltall-pills -->
           <rect x="40" y="405" width="190" height="84" rx="14" fill="rgba(255,255,255,0.08)" stroke="rgba(147,197,253,0.35)"/>
@@ -515,7 +515,7 @@
 
 • Prosessløpet vises som et klikkbart veikart fra Registrert til Lukket med prosentfordeling, flaskehals-markering og gjennomsnittlig liggetid per steg mot historisk behandlingstid.
 • Områdevalg (Område 1, 2 eller 3) i kartet eller områdegrafen filtrerer veikart og risikomatrise synkront.">
-      <div class="kicker">Styringsbilde i sanntid</div>
+      <div class="kicker">Styringsbilde · Felles database</div>
       <h2>Hvor i arbeidsflyten står driften akkurat nå?</h2>
       <div class="stage">
         <svg viewBox="0 0 1200 440" role="img" aria-label="6-stegs horisontalt arbeidsflyt-veikart fra Registrert til Lukket">
@@ -705,10 +705,10 @@
   - BCrypt, sesjonsrotasjon, server-side RBAC/IDOR-vern og magic-bytes-sjekk på vedlegg.
   - Bane NORs fargeprofil med symboler (■ ▲ ◆ ●) i tillegg til farge; kjente UU-forbedringspunkter er logget i testdokumentasjonen.
 
-• Gjenstående før produksjon:
-  - Demomiljøet kjører lokalt uten SSO/MFA og produksjons-HTTPS; før produksjon kreves Bane NOR Entra ID (OIDC), HTTPS/TLS, skylagring (S3/Blob), offline-synk i tunnel og slutt-revisjon av UU-kontrast/tastatur i grafer.">
+• Gjenstående ved eventuell produksjonssetting:
+  - Demomiljøet kjører lokalt uten ekstern bedriftsinnlogging og uten produksjons-HTTPS; ved eventuell videreføring kreves virksomhetens autentisering, HTTPS/TLS, ekstern fillagring ved behov, offline-støtte og UU-sluttjustering på grafer.">
       <div class="kicker">Sikkerhet &amp; kvalitetssikring</div>
-      <h2>Verifisert på hver eneste endring</h2>
+      <h2>Verifisert lokalt og klargjort for CI</h2>
       <div class="stage">
         <div class="shield-grid">
           <div class="shield" style="border-top-color:#137333;">
@@ -735,46 +735,45 @@
       </div>
     </section>
 
-    <!-- SLIDE 9: VEIEN VIDERE (FASEPLAN & VEILEDENDE BUDSJETT) + SPØRSMÅL -->
-    <section class="slide dark" data-notes="VEIEN TIL PRODUKSJON & VEILEDENDE RAMME
+    <!-- SLIDE 9: MULIG VIDEREUTVIKLING & SPØRSMÅL -->
+    <section class="slide dark" data-notes="MULIG VIDEREUTVIKLING (EKSEMPEL PÅ VEIEN VIDERE)
 
-• Tydelig skille mellom levert grunnmur i dag og arbeid før produksjon:
-  1. Fase 1 · Pilot (Uke 1–4, ~120 t · veiledende 160–200 k NOK): Bane NOR SSO/MFA (Entra ID), produksjons-HTTPS, skylagring (S3/Azure Blob bak ferdig port), UU-sluttjustering og pilot på Område 1–3.
-  2. Fase 2 · Felt & Banedata (Uke 5–10, ~180 t · veiledende 240–300 k NOK): Ekte offline-kø (IndexedDB) i tunnel, Banedata/PostGIS-synk og SMS-eskalering.
-  3. Fase 3 · Drift (Løpende · 15–25 k NOK/mnd): Skyhosting og vedlikehold — 0 kr i kommersielle kart-, database- eller rammeverkslisenser (åpen kildekode + NLOD/ODbL).
-• Tallene er veiledende konsulentestimater (ikke fastpris før endelig omfangsavklaring med Bane NORs IT/sikkerhet).">
-      <div class="kicker">Plan for fullføring · Veiledende ramme</div>
-      <h2>Veien til produksjon med Bane NOR</h2>
+• Tydelig skille mellom levert grunnmur i uke 49 og valgfri videreutvikling (FR-12):
+  1. Pilot & sikkerhet: Koble til virksomhetens egen innlogging, produksjons-HTTPS, eventuelt ekstern fillagring bak VedleggLagring-porten, UU-sluttjustering og valgt driftsmodell.
+  2. Felt & integrasjon: Offline-støtte i tunnel, synk mot eksisterende anleggsregister og automatisk varsling ved kritiske utildelte avvik.
+  3. Drift & forvaltning: Drift, overvåking og vedlikehold (basert på åpne rammeverk; produksjonskart krever egen kartleverandør/flisavtale).">
+      <div class="kicker">Mulig videreføring etter uke 49</div>
+      <h2>Grunnmur klar — mulig veien videre</h2>
       <div class="stage">
-        <svg viewBox="0 0 1200 470" role="img" aria-label="3-faset plan til produksjon med veiledende estimat og spørsmålsrunde">
+        <svg viewBox="0 0 1200 470" role="img" aria-label="Mulig videreutvikling etter samlingsuke 49 og spørsmålsrunde">
           <!-- Fase 1 -->
           <rect x="40" y="20" width="340" height="215" rx="20" fill="rgba(255,255,255,0.08)" stroke="rgba(147,197,253,0.4)" stroke-width="1.5"/>
-          <rect x="65" y="40" width="128" height="28" rx="14" fill="#005EB8"/><text x="129" y="59" fill="#FFFFFF" font-size="13" font-weight="900" text-anchor="middle">FASE 1 · UKE 1–4</text>
+          <rect x="65" y="40" width="128" height="28" rx="14" fill="#005EB8"/><text x="129" y="59" fill="#FFFFFF" font-size="13" font-weight="900" text-anchor="middle">STEG 1 · PILOT</text>
           <text x="65" y="102" fill="#FFFFFF" font-size="23" font-weight="900">Pilot &amp; sikkerhet</text>
-          <text x="65" y="132" fill="#CBD5E1" font-size="15">Entra ID (SSO/MFA) · HTTPS</text>
-          <text x="65" y="156" fill="#CBD5E1" font-size="15">S3/Blob-port · Valgt driftsmodell</text>
-          <text x="65" y="206" fill="#93C5FD" font-size="19" font-weight="900">~120 t · 160–200 k NOK</text>
+          <text x="65" y="132" fill="#CBD5E1" font-size="15">Bedriftsinnlogging · HTTPS/TLS</text>
+          <text x="65" y="156" fill="#CBD5E1" font-size="15">Valgt driftsmodell · UU-sluttjustering</text>
+          <text x="65" y="206" fill="#93C5FD" font-size="16" font-weight="800">Avklares med kunden</text>
 
           <!-- Fase 2 -->
           <rect x="430" y="20" width="340" height="215" rx="20" fill="rgba(255,255,255,0.08)" stroke="rgba(147,197,253,0.4)" stroke-width="1.5"/>
-          <rect x="455" y="40" width="136" height="28" rx="14" fill="#005EB8"/><text x="523" y="59" fill="#FFFFFF" font-size="13" font-weight="900" text-anchor="middle">FASE 2 · UKE 5–10</text>
+          <rect x="455" y="40" width="150" height="28" rx="14" fill="#005EB8"/><text x="530" y="59" fill="#FFFFFF" font-size="13" font-weight="900" text-anchor="middle">STEG 2 · UTVIDELSE</text>
           <text x="455" y="102" fill="#FFFFFF" font-size="23" font-weight="900">Felt &amp; integrasjon</text>
-          <text x="455" y="132" fill="#CBD5E1" font-size="15">Offline-kø (IndexedDB) i tunnel</text>
-          <text x="455" y="156" fill="#CBD5E1" font-size="15">Banedata / PostGIS · SMS-varsling</text>
-          <text x="455" y="206" fill="#93C5FD" font-size="19" font-weight="900">~180 t · 240–300 k NOK</text>
+          <text x="455" y="132" fill="#CBD5E1" font-size="15">Offline-støtte ved manglende dekning</text>
+          <text x="455" y="156" fill="#CBD5E1" font-size="15">Anleggsregister-synk · Varsling</text>
+          <text x="455" y="206" fill="#93C5FD" font-size="16" font-weight="800">Avgrenset i uke 49 (FR-12)</text>
 
           <!-- Fase 3 -->
           <rect x="820" y="20" width="340" height="215" rx="20" fill="rgba(19,115,51,0.22)" stroke="#4ADE80" stroke-width="1.5"/>
-          <rect x="845" y="40" width="144" height="28" rx="14" fill="#137333"/><text x="917" y="59" fill="#FFFFFF" font-size="13" font-weight="900" text-anchor="middle">FASE 3 · LØPENDE</text>
+          <rect x="845" y="40" width="144" height="28" rx="14" fill="#137333"/><text x="917" y="59" fill="#FFFFFF" font-size="13" font-weight="900" text-anchor="middle">STEG 3 · DRIFT</text>
           <text x="845" y="102" fill="#FFFFFF" font-size="23" font-weight="900">Drift &amp; forvaltning</text>
-          <text x="845" y="132" fill="#DCFCE7" font-size="15">Skyhosting, overvåking &amp; sikkerhet</text>
-          <text x="845" y="156" fill="#86EFAC" font-size="15" font-weight="800">0 kr i kart-/rammeverkslisenser</text>
-          <text x="845" y="206" fill="#4ADE80" font-size="19" font-weight="900">15–25 k NOK / mnd</text>
+          <text x="845" y="132" fill="#DCFCE7" font-size="15">Hosting, backup &amp; sikkerhetsoppdatering</text>
+          <text x="845" y="156" fill="#86EFAC" font-size="15" font-weight="800">Åpen kildekode-stakk (Java/PG/Vaadin)</text>
+          <text x="845" y="206" fill="#4ADE80" font-size="16" font-weight="800">Utvidbar 9-tabells 3NF-grunnmur</text>
 
           <!-- Stort Q&A-felt -->
           <rect x="40" y="268" width="1120" height="170" rx="22" fill="#005EB8"/>
           <text x="600" y="346" fill="#FFFFFF" font-size="50" font-weight="900" text-anchor="middle">Takk — spørsmål?</text>
-          <text x="600" y="396" fill="#DBEAFE" font-size="19" font-weight="600" text-anchor="middle">NordicBit Consulting  ·  RailTrack for Bane NOR  ·  Veiledende estimater eks. mva</text>
+          <text x="600" y="396" fill="#DBEAFE" font-size="19" font-weight="600" text-anchor="middle">NordicBit Consulting  ·  RailTrack for Bane NOR  ·  Samlingsuke 49</text>
         </svg>
       </div>
     </section>
@@ -806,7 +805,7 @@
       },
       {
         q: "Hva skjer når feltteknikeren mister mobildekning i tunnel eller på fjellet?",
-        a: "Mobil-PWA har allerede Service Worker for app-skallet. Neste planlagte steg etter uke 49 er lokal lagringskø i IndexedDB + Background Sync, slik at avvik og bilder lagres lokalt på mobilen og sendes automatisk så snart dekningen er tilbake."
+        a: "Mobil-PWA har Service Worker (sw.js v11) for app-skallet. Full offline-lagring med konfliktløsning er bevisst avgrenset fra uke 49-leveransen (FR-12) og planlagt ved eventuell videreutvikling."
       },
       {
         q: "Hvordan hindrer dere at en felttekniker ser eller endrer andres oppdrag?",
@@ -817,7 +816,7 @@
         a: "Vi stoler aldri på filendelsen: vedlegg valideres med streng MIME-hviteliste (PNG, JPEG, WebP, PDF), filsignaturkontroll (magic bytes) på de første bytene, 5 MB maksgrense, sanitert filnavn, autentisert nedlasting og X-Content-Type-Options: nosniff."
       },
       {
-        q: "Hvordan kan ledelsen og revisorer stole på at endringshistorikken ikke endres?",
+        q: "Hvordan kan ledelsen og kvalitetsansvarlige stole på at endringshistorikken ikke endres?",
         a: "Vi har lagt en PostgreSQL-trigger direkte på avvik_historikk som fysisk blokkerer både UPDATE og DELETE i databasen. Avvik slettes heller aldri fysisk — feilregistreringer arkiveres mykt (arkivert = TRUE)."
       },
       {
@@ -825,20 +824,20 @@
         a: "Av hensyn til arbeidsmiljøloven (AML) og GDPR: ledelsesoversikten aggregerer kun på driftsområde (Område 1–3), fagkategori, status og gjennomsnittlig behandlingstid — slik at ledelsen ser flaskehalser og sesongtopper uten å overvåke enkeltpersoner."
       },
       {
-        q: "Hvor kommer kartdataene fra — koster det lisens?",
-        a: "Kartgrunnlaget bruker åpne, lisensfrie fliser: OpenStreetMap (ODbL med synlig kildehenvisning) som standard for høy oppetid på alle nettverk, med Kartverket Topografisk og Gråtone (NLOD) i lagvelgeren — vist med lokalt vendoret Leaflet 1.9.4 (BSD-2). Null kommersiell lisenslås, og klar for PostGIS + Geonorge / Banedata i neste fase."
+        q: "Hvor kommer kartdataene fra?",
+        a: "Demoløsningen bruker åpne kartfliser fra OpenStreetMap (ODbL med synlig kildehenvisning) som standard og Kartverket Topografisk/Gråtone i lagvelgeren, vist med lokalt vendoret Leaflet 1.9.4 (BSD-2). Ved eventuell produksjonssetting avklares egen kartflistjeneste i tråd med leverandørenes bruksvilkår."
       },
       {
         q: "Hvilke begrensninger og sikkerhetsrisikoer gjenstår før produksjonssetting?",
-        a: "Vi er helt åpne om fire ting før produksjon: 1) Demopassord og lokal innlogging erstattes av Bane NOR Entra ID (OIDC/MFA); 2) Produksjons-HTTPS/TLS og ekstern skylagring (S3/Azure Blob) bak vår eksisterende VedleggLagring-port; 3) Ekte offline-kø i IndexedDB for tunneler uten dekning; 4) CSRF-herding og rate-limiting på /api/* hvis eksterne klienter kobles på."
+        a: "Fire tydelige punkter: 1) Syntetiske demokontoer og lokal innlogging erstattes av virksomhetens egen autentisering; 2) Lokal HTTP erstattes av HTTPS/TLS, og vedlegg kan ved behov flyttes fra PostgreSQL til ekstern fillagring bak VedleggLagring-porten; 3) Full offline-synk er avgrenset fra uke 49 (FR-12); 4) Fem sekundære kontrastavvik og tre klikkbare Div-elementer uten tastaturstøtte er dokumentert i testdokumentasjonen."
       },
       {
         q: "Hvorfor ser feltteknikeren bare ett oppdrag av gangen (WIP = 1)?",
         a: "Det er en visningsregel for å redusere kognitiv belastning ute i sporet, ikke en tvangstrøye. Hvis et spor er sperret, åpner teknikeren bare «Neste i køen» rett under Fokuskortet og bytter aktivt oppdrag med ett trykk."
       },
       {
-        q: "Hva koster det å ta RailTrack fra pilot til produksjon (budsjett og tidsplan)?",
-        a: "Veiledende estimat er to tydelige faser på totalt ~10 uker (400–500 k NOK eks. mva): Fase 1 Pilot (4 uker, ~120 t / 160–200 k) for Entra ID SSO, HTTPS og skylagring; Fase 2 Felt & Integrasjon (6 uker, ~180 t / 240–300 k) for IndexedDB offline-kø, Banedata/PostGIS-synk og SMS-varsling. Løpende drift og forvaltning estimeres til 15–25 k/mnd — med 0 kr i kommersielle rammeverks- og kartlisenser (Java/Spring/Vaadin Core Apache 2.0, PostgreSQL, OSM/Kartverket NLOD)."
+        q: "Hvordan er løsningen tilrettelagt for videreutvikling etter uke 49?",
+        a: "Løsningen leveres med normalisert 9-tabells 3NF-database, konfigurerbar driftsmodell uten kodeendring, målrettet VedleggLagring-port og 20/20 automatiserte tester. Eventuelt omfang for integrasjoner, varsling og offline-støtte (FR-12) avklares med kunden før videre arbeid."
       },
       {
         q: "Hvorfor bygget dere først en prototype og deretter et rent v2-nybygg?",

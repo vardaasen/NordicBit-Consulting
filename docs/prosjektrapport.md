@@ -5,7 +5,7 @@
 **Konsulentselskap / deltaker:** NordicBit Consulting — Willads Storm-Ritter *(solo-leveranse, samlingsuke 49)*  
 **Emner:** Programvareutvikling 2 — `01TD01C` Webutvikling · `01TD01D` Apputvikling · `01TD01E` Datastrukturer og databaser  
 **Versjon og dato:** v2.0 — 4. desember 2026  
-**Git-repositorium:** `https://github.com/vardaasen/NordicBit-Consulting` *(prototype låst på tag `prototype-v1.2`; v2.0 levert på `feat/clean-v2` → `main`)*
+**Git-repositorium:** `https://github.com/vardaasen/NordicBit-Consulting` *(prototype låst på tag `prototype-v1.2`; v2.0 klargjort på `feat/clean-v2` for PR mot `main`)*
 
 > **Om denne rapporten:** Denne samlede sluttrapporten følger strukturen i fagskolens prosjektmal (*Prosjekt fra A–Å*, kapittel 01–12) og binder sammen alle deldokumenter i `docs/` uten unødvendig duplisering. Alle data, brukere, komponenter og avvik er **100 % fiktive** (`@railtrack.example`, `AVV-002`).
 
@@ -37,7 +37,7 @@ Prosjektet er gjennomført individuelt (solo-konsulent, logget i [`AVV-003`](./d
 | Vertikal MVP v1.0 (PostgreSQL, API, Web, PWA, 11/11 tester) | Tir 01.12 | Ferdig (`b39bb91`, `Checkpoint 3`) |
 | Rolletilpassede brukerreiser, Oppfølgingsmøte 2 & `END-01`–`03` | Ons 02.12 | Ferdig (`ADR-006`/`007`, tag `prototype-v1.2`, 15/15 tester) |
 | Rent domenenybygg v2.0, Banekart, CI/Security & salgspitch | Tor 03.12 | Ferdig (`ADR-008`, `AVV-006`, `Checkpoint 4`, 20/20 tester) |
-| Fagsamtale (karakter A), UX-post-mortem, kontrollflyt & sluttrapport | Fre 04.12 | Ferdig (`AVV-007`/`008`, `KI-014`, kodefrys) |
+| Fagsamtale, UX-post-mortem, kontrollflyt & sluttrapport | Fre 04.12 | Ferdig (`AVV-007`/`008`, `KI-014`, kodefrys) |
 
 **Risiko- og avvikshåndtering:** Alle 8 prosess- og tekniske avvik (`AVV-001`–`AVV-008`) er dokumentert med tiltak i [`docs/deviations.md`](./deviations.md).
 
@@ -108,7 +108,7 @@ Databasen (`01TD01E`) kjører i **PostgreSQL 17** og er normalisert til **3. nor
 - **Autentisering og tilgangsstyring:** Passord hashet med **BCrypt**, sesjons-ID-rotasjon ved innlogging (`changeSessionId()`), sentralisert server-side RBAC (`TilgangsKontroll`) og IDOR-vern (`AvvikTjeneste.krevInnsyn`) som hindrer at `Felttekniker` henter eller endrer andres avvik eller vedlegg (`403`).
 - **Inndatavalidering og filkontroll:** Parameterisert SQL (`JdbcClient`), sentral `ApiExceptionHandler` uten stacktrace-lekkasje, streng MIME-hviteliste (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`), filsignaturkontroll (*magic bytes*), 5 MB-grense, sanitert filnavn og `X-Content-Type-Options: nosniff`.
 - **Personvern og fiktive data:** 100 % fiktive demodata (`@railtrack.example`, RFC 2606), dataminimering i felt og aggregert ledelsesstatistikk uten individmåling (AML/GDPR).
-- **DevSecOps:** GitHub Actions (`.github/workflows/ci-security.yml`) kjører Maven-tester, **Trivy** (0 høye/kritiske CVE), **Semgrep** (0 funn) og **Gitleaks** (0 lekkasjer) på push/PR, supplert med Dependabot.
+- **DevSecOps:** GitHub Actions (`.github/workflows/ci-security.yml`) er konfigurert for Maven-tester, **Trivy** (0 høye/kritiske CVE lokalt), **Semgrep** (0 funn lokalt) og **Gitleaks** (0 lekkasjer lokalt) ved push/PR, supplert med Dependabot.
 - **Kjente tekniske begrensninger:** Løsningen er bygget som en frittstående leveranse med lokale demokontoer og HTTP lokalt (`localhost:8080`), vedlegg lagret i PostgreSQL (`BYTEA`) og Service Worker kun for app-skallet (uten offline-synk). I tillegg vokste tre Vaadin-klasser (`LedelseDashboardView` 879 l, `AvvikDetaljPanel` 756 l, `AvvikOversiktView` 708 l) over målgrensen i `ADR-008` og bør deles opp ved videreutvikling.
 
 ---
@@ -150,7 +150,7 @@ I oppfølgingsmøtet onsdag 2. desember ble prototypen demonstrert live og tre f
 
 ## 12. Refleksjon, KI-bruk og konklusjon
 
-Prosjektet utviklet seg fra tirsdag til fredag i praksis som én sammenhengende arbeidsøkt med løse overganger mellom dagene. Det ga svært høy teknisk fremdrift og komplett eierskap over kodebasen (bekreftet i fagsamtale med karakter A), samtidig som det ga fem konkrete lærdommer for videre praksis:
+Prosjektet utviklet seg fra tirsdag til fredag i praksis som én sammenhengende arbeidsøkt med løse overganger mellom dagene. Det ga svært høy teknisk fremdrift og komplett eierskap over kodebasen (gjennomgått i individuell fagsamtale), samtidig som det ga fem konkrete lærdommer for videre praksis:
 
 1. **Kundemøte først, aldri utsett:** Å skyve kundemøte 1 fra mandag (`AVV-004`) ga unødig press tirsdag, men å vente med å låse skjema og stakk ga ren sporbarhet.
 2. **To-fase-strategi (`prototype-v1.2` → `v2.0`):** Å låse en fungerende prototype som git-tag fjernet risiko da domenekjernen ble bygget rent fra bunnen av.
@@ -161,4 +161,4 @@ Prosjektet utviklet seg fra tirsdag til fredag i praksis som én sammenhengende 
 - **Vedlegg:** Komplett refleksjon i [`docs/refleksjonslogg.md`](./refleksjonslogg.md), KI-logg i [`docs/ki-logg.md`](./ki-logg.md) og 5-lags agentisk metode i [`docs/agentisk-metode.md`](./agentisk-metode.md).
 
 ### Konklusjon
-**RailTrack v2.0** leverer en helhetlig, sikker, testet og godt dokumentert løsning som kombinerer webutvikling, apputvikling og relasjonsdatabaser i én felles plattform for Bane NORs driftsavdeling. Løsningen oppfyller samtlige `Must`- og `Should`-krav fra kundemøtene, har 20/20 grønne automatiserte tester og 0 funn i sikkerhetsskanning, og leveres med en åpen og sporbar dokumentasjon over både oppnådde resultater og prioriterte forbedringspunkter før produksjonssetting.
+**RailTrack v2.0** leverer en helhetlig, sikker, testet og godt dokumentert løsning som kombinerer webutvikling, apputvikling og relasjonsdatabaser i én felles plattform for Bane NORs driftsavdeling. Løsningen oppfyller samtlige funksjonelle `Must`- og `Should`-krav fra kundemøtene (mens kjente UU-avvik mot `NFR-5` er målt og dokumentert åpent), har 20/20 grønne automatiserte tester og 0 funn i lokal sikkerhetsskanning, og leveres med åpen og sporbar dokumentasjon over både oppnådde resultater og prioriterte forbedringspunkter.

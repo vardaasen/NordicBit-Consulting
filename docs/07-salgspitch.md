@@ -12,7 +12,7 @@
 
 **Hovedbudskap på lysbilde:**
 - **NordicBit Consulting** leverer **RailTrack** — én samlet plattform for teknisk avvikshåndtering i Bane NORs driftsavdeling.
-- Kobler sammen **alle 45 ansatte på tvers av Område 1, 2 og 3** og **6 samarbeidende roller** i sanntid — fra feltteknikeren ute i sporet til driftskoordinator, fagspesialister og ledelse.
+- Kobler sammen **alle 45 ansatte på tvers av Område 1, 2 og 3** og **6 samarbeidende roller** mot én felles database — fra feltteknikeren ute i sporet til driftskoordinator, fagspesialister og ledelse.
 - Bygget stegvis gjennom to kundemøter, slik at løsningen speiler faktisk arbeidshverdag og er klar for videreutvikling etter uke 49.
 
 **Talepunkt:**
@@ -69,7 +69,7 @@
    - Klikk **«! Må tildeles»** eller en utildelt markør → vis **Hurtigtildeling** øverst i sidepanelet (null scrolling) med **3-stegs kvalitetsdiagram (`Handling → Komponent → Dokumentasjon`)** og 1-klikks malknapper — prøv å tildele uten instruksjon for å vise innebygd forretningsvern, fyll deretter ut og tildel.
    - Vis med ett klikk at **Flyttavle** (med *«✓ Godkjent av kvalitet»*-merket) og **Tabell** ligger rett ved siden av **Banekart**, 1-klikks **«+ Send på inspeksjon»**, og **Driftsmodell (live)**-velgeren i sidemenyen (bytt fra *Koordinatorstyrt* til *Feltingeniør utvidet* uten omstart!).
 3. **Tverrfaglig samarbeid — Geolog & Kvalitetsingeniør (`/web/`):** *(1,5 min)*
-   - Logg inn som **Geolog** (`geolog@railtrack.example`): vis at hun lander rett i geologisk fagkø (*Grunnforhold og ras*), legger inn en geologisk risikovurdering på samme avvik, og har begrenset tilgang (kan ikke tildele eller sende til kontroll).
+   - Logg inn som **Geolog** (`geolog@railtrack.example`): vis at geologen lander rett i geologisk fagkø (*Grunnforhold og ras*), legger inn en geologisk risikovurdering på samme avvik, og har begrenset tilgang (kan ikke tildele eller sende til kontroll).
    - Logg inn som **Kvalitetsingeniør** (`kvalitet@railtrack.example`): vis kontrollkøen (*Til kontroll*), åpne før-/etter-bilde, og legg inn godkjenning (*Kvalitetskontroll*).
 4. **Fullført utbedring & Ledelsens situasjonsbilde (`/web/ledelse` — `ledelse@railtrack.example`):** *(1,5 min)*
    - Vis at Felttekniker på mobil har **«Start utbedring» → «Dokumenter utført og send til kontroll»**, og at Driftskoordinator deretter ser *«✓ Godkjent av kvalitet»* og lukker avviket med komplett, uforanderlig endringshistorikk.
@@ -134,15 +134,16 @@
 
 ### Kravoppfyllelse og dokumentasjon (MoSCoW)
 
-| Kravområde | Prioritet | Status | Testbevis / demonstrasjon | Begrensning før produksjon |
+| Kravområde | Prioritet | Status | Testbevis / demonstrasjon | Begrensning før eventuell produksjon |
 | :--- | :---: | :---: | :--- | :--- |
-| Registrering av avvik på beskrevet anleggskomponent + duplikatkontroll (`FR-1`, `END-02`) | **Must** | Oppfylt | `TC-01`, `TC-02`, `TC-15` (PASS) · vises i `/felt/` på `SPV-104` | 15 syntetiske komponenter; ekstern register-synk er avgrenset (`FR-12`) |
-| Rolle- og tilgangsstyring for alle 6 roller + IDOR-vern (`FR-2`, `NFR-1`) | **Must** | Oppfylt | `TC-03`, `TC-04`, `TC-13`, `TC-20`, `TC-21` (PASS) | Syntetiske demokontoer lokalt (ingen ekstern SSO) |
-| Beskrevne inspeksjons- og utbedringsoppdrag (`END-03`, `FR-4`) | **Must** | Oppfylt | `TC-16`, `TC-17`, `TC-19` (PASS) · sperre vises live i Hurtigtildeling | Automatisk varsling er avgrenset (`FR-12`) |
-| Bilde- og PDF-vedlegg med sikker filkontroll (`END-01`) | **Must** | Oppfylt | `TC-14`, `TC-18` (PASS) · MIME + magic bytes + `nosniff` | Lagret i PostgreSQL bak `VedleggLagring`-port |
-| Tverrfaglig samarbeid, kvalitetsgodkjenning og uforanderlig historikk (`FR-5`, `FR-7`, `FR-10`) | **Must** | Oppfylt | `TC-05`, `TC-06`, `TC-07`, `TC-12` (PASS) · PostgreSQL-trigger | Krever ekstern backup-/arkivpolicy i drift |
-| Geografisk Banekart, arbeidsflyt-veikart, 3×3 risikomatrise og 12-mnd sesonggraf (`FR-8`, `FR-9`) | **Should** | Oppfylt | `TC-09`, `TC-15`, `TC-20` (PASS) · OpenStreetMap + Kartverket NLOD | Krever nettilgang for eksterne kartfliser |
-| Ekte offline-kø ved manglende mobildekning i tunnel (`NFR-5`) | **Could** | Delvis (app-skall) | Service Worker (`sw.js` v11) aktiv | Full offline-synk er avgrenset (`FR-12`) |
+| Registrering av avvik på beskrevet anleggskomponent + duplikatkontroll (`FR-1`, `FR-3`, `END-02`) | **Must** | Oppfylt | `TC-03`, `TC-05`, `TC-15` (PASS) · vises i `/felt/` på `SPV-104` | 15 syntetiske komponenter; ekstern register-synk er avgrenset (`FR-12`) |
+| Rolle- og tilgangsstyring for alle 6 roller, søk/filter + IDOR-vern (`FR-2`, `NFR-1`, `NFR-2`) | **Must** | Oppfylt | `TC-01`, `TC-02`, `TC-04`, `TC-06`, `TC-13`, `TC-20`, `TC-21` (PASS) | Syntetiske demokontoer lokalt (ingen ekstern SSO) |
+| Beskrevne inspeksjons- og utbedringsoppdrag (`FR-4`, `FR-13`, `END-03`) | **Must** | Oppfylt | `TC-16`, `TC-18` (PASS) · sperre vises live i Hurtigtildeling | Automatisk varsling er avgrenset (`FR-12`) |
+| Bilde- og PDF-vedlegg med sikker filkontroll (`FR-11`, `END-01`, `NFR-2`) | **Must** | Oppfylt | `TC-14`, `TC-17` (PASS) · MIME + magic bytes + `nosniff` | Lagret i PostgreSQL bak `VedleggLagring`-port |
+| Tverrfaglig samarbeid, livssyklus, arkivering og uforanderlig historikk (`FR-5`, `FR-6`, `FR-7`, `FR-10`, `NFR-3`) | **Must / Should** | Oppfylt | `TC-07`, `TC-08`, `TC-09`, `TC-12`, `TC-19` (PASS) · PostgreSQL-trigger | Krever ekstern backup-/arkivpolicy i drift |
+| Ledelsesoversikt (12-mnd sesonggraf, Banekart) og Mobil-PWA (`FR-8`, `FR-9`) | **Must** | Oppfylt | `TC-10`, `TC-11`, `TC-13`, `TC-15` (PASS) · OpenStreetMap + Kartverket | Krever nettilgang for eksterne kartfliser |
+| Design og universell utforming (`NFR-5`) | **Must** | Delvis oppfylt | Bane NOR-hovedprofil og badges ≥ 4,5:1 + symboler (`■ ▲ ◆ ●`) | 5 sekundære kontrastavvik og 3 klikkbare `Div`-er dokumentert i `06-testdokumentasjon.md` |
+| Ekstern integrasjon, varsling og offline-synk (`FR-12`) | **Won't** | Avgrenset | Service Worker (`sw.js` v11) kun for app-skall | Bevisst avgrenset til videreutvikling etter uke 49 |
 
 ### Gjenstående sikkerhetsrisiko og begrensninger før produksjonssetting
 

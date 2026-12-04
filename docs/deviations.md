@@ -4,7 +4,7 @@ Logger prosessavvik, begrensninger og tekniske eller fremdriftsmessige risikopun
 
 | ID | Dato | Kategori | Status | Kort beskrivelse |
 | :--- | :--- | :--- | :--- | :--- |
-| AVV-001 | 2026-11-30 | Risiko / Omfang | Aktiv / overvåkes | Stram tidsramme i samlingsuke 49 (3,5 utviklingsdager inkl. endringsbestilling onsdag); prosjektet videreføres etter uke 49, så uke 49 leverer en ren, utvidbar v1.2-grunnmur. |
+| AVV-001 | 2026-11-30 | Risiko / Omfang | Aktiv / overvåkes | Stram tidsramme i samlingsuke 49 (3,5 utviklingsdager inkl. endringsbestilling onsdag); prosjektet videreføres etter uke 49, så uke 49 leverer en ren, utvidbar v2.0-grunnmur. |
 | AVV-002 | 2026-11-30 | Sikkerhet / Data | Aktiv / håndtert | Bane NOR er samfunnskritisk infrastruktur; alle data i løsning, database og skjermbilder må være 100 % fiktive. |
 | AVV-003 | 2026-11-30 | Organisering | Aktiv / håndtert | Prosjektet gjennomføres individuelt (solo) i stedet for gruppe på 2–4 personer; krever stram MoSCoW-prioritering og enkel, fokusert arkitektur. |
 | AVV-004 | 2026-11-30 | Fremdrift | Aktiv / håndtert | Kundemøte 1 flyttet fra mandag 30.11 til tirsdag 01.12; utviklingsvinduet mot oppfølgingsmøte onsdag blir kortere. |

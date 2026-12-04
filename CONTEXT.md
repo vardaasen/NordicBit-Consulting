@@ -25,7 +25,7 @@ En forhåndsbeskrevet fysisk del av jernbaneinfrastrukturen i anleggsregisteret 
 _Avoid_: Objekt, enhet, ting, utstyrspost
 
 **Banekart**:
-Geografisk og strekningsbasert driftsoversikt for driftskoordinator som viser alle beskrevne anleggskomponenter langs jernbanenettet (Område 1, 2 og 3) med fargekodet status for åpne avvik og aktive inspeksjonsoppdrag (bygget på åpne norske karttjenester som Kartverket og OpenRailwayMap).
+Geografisk og strekningsbasert driftsoversikt for driftskoordinator som viser alle beskrevne anleggskomponenter langs jernbanenettet (Område 1, 2 og 3) med fargekodet status for åpne avvik og aktive inspeksjonsoppdrag.
 _Avoid_: Kartmodul, GIS-widget, pin-kart
 
 ### Brukere og roller (felles arbeidsflate)

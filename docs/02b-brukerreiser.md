@@ -66,7 +66,7 @@ Oppfølgingsmøte 2 og faglig designgjennomgang forankrer RailTrack i kjente dri
 | Reise-ID | Rolle | Primær kanal | Startflate | Signal (skal vises tydelig) | Støy / risiko (skjermes som standard) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **UJ-01** | **Felttekniker** | Mobil-PWA (`/felt/`) | **Aktivt oppdrag nå** *(koordinatordrevet — kun ett oppdrag i fokus)* | Det ene gjeldende oppdraget (Inspeksjon eller Utbedring) med komponentkode, **oppdragsbeskrivelse**, **bilder/dokumenter** og én tydelig primærhandling per steg; kommende oppdrag skjult bak «Neste i køen» | Lange lister, fri komponent-fane, frie søke-/områdefiltre, tomme ad-hoc-skjemaer, lukket historikk og avdelingsstatistikk |
-| **UJ-02** | **Driftskoordinator** | Web (`/web/` & `/web/inspeksjoner`) | **Banekart (Område 1–3)** + *Krever beslutning* + sidepanel *(sekundært: Flyttavle / Tabell)* | Interaktivt **Banekart** (OpenStreetMap + Kartverket NLOD) som viser alle 15 beskrevne komponenter med sanntids statusfarge, område-zoom (Område 1–3) og fysisk nærhet på sporet; fokusert beslutningsstripe (*Må tildeles* + *Klar for lukking*), ett-klikks bytte til **Flyttavle** eller **Tabell**, sidestilt detaljvisning med påkrevd **oppdragsbeskrivelse** og bilder/PDF, samt `/web/inspeksjoner` | Lukkede/arkiverte avvik (kun ved aktivt filter), blokkerende modale popups og generisk saksbehandler-tabell som hovedbilde |
+| **UJ-02** | **Driftskoordinator** | Web (`/web/` & `/web/inspeksjoner`) | **Banekart (Område 1–3)** + *Krever beslutning* + sidepanel *(sekundært: Flyttavle / Tabell)* | Interaktivt **Banekart** (OpenStreetMap + Kartverket NLOD) som viser alle 15 beskrevne komponenter med oppdatert statusfarge, område-zoom (Område 1–3) og fysisk nærhet på sporet; fokusert beslutningsstripe (*Må tildeles* + *Klar for lukking*), ett-klikks bytte til **Flyttavle** eller **Tabell**, sidestilt detaljvisning med påkrevd **oppdragsbeskrivelse** og bilder/PDF, samt `/web/inspeksjoner` | Lukkede/arkiverte avvik (kun ved aktivt filter), blokkerende modale popups og generisk råtabell som hovedbilde |
 | **UJ-03** | **Feltingeniør** | Web (`/web/`) | Fokusert teknisk arbeidsliste | Egne og tekniske avvik med komponentinfo, bilder/dokumenter, tekniske tiltak og mulighet til å bestille inspeksjonsoppdrag | Styringsgrafer og urelaterte lukkede avvik |
 | **UJ-04** | **Geolog** | Web (`/web/`) | Fokusert geologisk fagkø | Avvik i *Grunnforhold og ras* / egne tildelte avvik med komponent, bilder/PDF og geologisk vurdering | Urelaterte fagkategorier og overordnede driftstall |
 | **UJ-05** | **Kvalitetsingeniør** | Web (`/web/`) | Kontrollkø (*Til kontroll*) | Avvik klare for kontroll inkl. vedlagte bilder/dokumenter, faglige vurderinger og uforanderlig historikk | Ferske nyregistreringer før utførelse |
@@ -98,7 +98,7 @@ flowchart LR
     KI -->|"Godkjent dokumentasjon"| DK
     KI -.->|"Mangler → Under utbedring"| FT
     DK -->|"6. Lukker avvik"| LED
-    DK -.->|"Sanntidsaggregert (SQL)"| LED
+    DK -.->|"Aggregert ved oppslag (SQL)"| LED
 ```
 
 ### 3.2 Detaljert brukerflyt — Felttekniker (`UJ-01`, Mobil-PWA `/felt/`, v2 — koordinatordrevet fokuskort)
@@ -155,7 +155,7 @@ flowchart TD
 
 | Rolle | Bekreftet grunnlag | Bevisst enkelhet (ingen spekulasjon) |
 | :--- | :--- | :--- |
-| **Felttekniker (`UJ-01`)** | Møte 1 + 2: beskrevet system, komponenter, bilder/PDF, aldri ubeskrevet oppdrag | Koordinatordrevet `WIP = 1` fokuskort; ingen tunge sjekklister eller frie dashboards |
+| **Felttekniker (`UJ-01`)** | Møte 1 + 2: beskrevet system, komponenter, bilder/PDF, aldri ubeskrevet oppdrag | Koordinatordrevet `WIP = 1` fokuskort; ingen tunge skjemapakker eller frie oversiktsflater |
 | **Driftskoordinator (`UJ-02`)** | Møte 1 + 2: full oversikt, sender folk dit de trengs, beskriver oppdrag, lukker | Lean flyttavle ↔ tabell + sidestilt panel + `/web/inspeksjoner`; konfigurerbar RBAC |
 | **Feltingeniør (`UJ-03`)** | Vedlegg + Møte 1: tekniske tiltak i felt og vurdering i samme avvik | Kan skrive teknisk `Oppdragsbeskrivelse`, laste opp PDF/bilder og bestille inspeksjoner; koordinator eier WIP-utsendelsen |
 | **Geolog (`UJ-04`)** | Vedlegg + Møte 1: vurderer grunnforhold, rasfare og stabilitet i samme avvik | Fokusert fagkø (*Grunnforhold og ras*) + feltbilder/PDF + `Geologisk risiko`; ingen spekulative spesialskjemaer |

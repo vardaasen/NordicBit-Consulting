@@ -1,14 +1,14 @@
 # Systemdokumentasjon — RailTrack (Bane NOR)
 
 **Konsulentselskap:** NordicBit Consulting  
-**Versjon:** 1.2 (02.12.2026 — utvidet etter oppfølgingsmøte 2 med 9-tabells 3NF-modell for komponentregister, beskrevne inspeksjonsoppdrag og sikker vedleggslagring: `END-01`–`END-03`)  
-**Sporbarhet:** [`docs/02-kravspesifikasjon.md`](./02-kravspesifikasjon.md) (v1.2), [`docs/05-oppfolgingsmote.md`](./05-oppfolgingsmote.md), [`docs/02b-brukerreiser.md`](./02b-brukerreiser.md) (`UJ-01`–`UJ-06`), [`docs/decisions.md`](./decisions.md) (`ADR-004`, `ADR-005`, `ADR-006`, `ADR-007`)
+**Versjon:** 2.0 (04.12.2026 — synkronisert med rent domenenybygg `v2.0` på `feat/clean-v2`, 9-tabells 3NF-modell, `END-01`–`END-03` og `ADR-008`)  
+**Sporbarhet:** [`docs/02-kravspesifikasjon.md`](./02-kravspesifikasjon.md) (v2.0), [`docs/05-oppfolgingsmote.md`](./05-oppfolgingsmote.md), [`docs/02b-brukerreiser.md`](./02b-brukerreiser.md) (`UJ-01`–`UJ-06`), [`docs/decisions.md`](./decisions.md) (`ADR-004`–`ADR-008`)
 
 ---
 
 ## 1. Overordnet systemarkitektur (målarkitektur v2 på `feat/clean-v2` — Package-by-feature & type-drevet domenekjerne, `ADR-008`)
 
-RailTrack struktureres som en **domene- og type-drevet modulær monolitt i Java 25 (Spring Boot 4.1.1)** med **package-by-feature** og målrettede **lagringsporter** (`VedleggLagring` og `AvvikLager` — uten grunne 1:1-porter der én konkret klasse holder). Både **webapplikasjonen (Vaadin 25 Flow, komposisjonsbaserte komponenter)** og **mobilapplikasjonen (selvstendig PWA under `/felt/` med koordinatordrevet Fokuskort)** bruker samme domenekjerne, samme serverside RBAC og samme **PostgreSQL 17**-database (9 tabeller i 3NF).
+RailTrack struktureres som en **domene- og type-drevet modulær monolitt i Java 25 (Spring Boot 4.2.0)** med **package-by-feature** og målrettede **lagringsporter** (`VedleggLagring` og `AvvikLager` — uten grunne 1:1-porter der én konkret klasse holder). Både **webapplikasjonen (Vaadin 25.3.7 Flow)** og **mobilapplikasjonen (selvstendig PWA under `/felt/` med koordinatordrevet Fokuskort)** bruker samme domenekjerne, samme serverside RBAC og samme **PostgreSQL 17**-database (9 tabeller i 3NF).
 
 ```mermaid
 flowchart TD
@@ -79,18 +79,18 @@ stateDiagram-v2
 
 | Lag | Valgt teknologi | Faglig begrunnelse |
 | :--- | :--- | :--- |
-| **Språk & kjøretid** | **Java 25** (kjører på Temurin OpenJDK 27) | Sterk statisk typing, høy lesbarhet og standard i norsk samfunnskritisk infrastruktur (inkludert Bane NOR). |
-| **Backend & REST API** | **Spring Boot 4.1.1** (Spring Web, Security, Validation, JDBC) | Produksjonsmoden arkitektur, innebygd BCrypt-hashing, sesjonsrotasjon og tydelig lagdeling. |
-| **Webapplikasjon** | **Vaadin 25.2.8 (Flow)** | Komponentrikt, responsivt og universelt utformet webgrensesnitt med Bane NORs fargeprofil, direkte filopplasting og inline SVG-grafer. |
+| **Språk & kjøretid** | **Java 25** *(kompilert til release 25; kjørt lokalt på Temurin OpenJDK 27 / CI Java 25)* | Sterk statisk typing, høy lesbarhet og god egnethet for tydelige domenetypesjekker og langsiktig forvaltning. |
+| **Backend & REST API** | **Spring Boot 4.2.0** (Spring Web, Security, Validation, JDBC) | Strukturert lagdeling, innebygd BCrypt-hashing, sesjonsrotasjon og ren REST-/sikkerhetskonfigurasjon. |
+| **Webapplikasjon** | **Vaadin 25.3.7 (Flow)** | Komponentrikt og responsivt webgrensesnitt med Bane NORs fargeprofil, direkte filopplasting og inline SVG-grafer. |
 | **Mobilapplikasjon** | **Egen selvstendig PWA (`/felt/`)** (HTML5, CSS3, ES-moduler, `manifest.webmanifest`, Service Worker) | Skreddersydd oppdrags- og komponentflyt for felttekniker som kaller `/api/*` direkte over HTTP/JSON og multipart. |
-| **Database** | **PostgreSQL 17** (Docker Compose + **Flyway V1–V7**) | Ekte, strenge datatyper (`BIGINT`, `VARCHAR`, `BYTEA`, `DATE`, `TIMESTAMPTZ`, `CHECK`, `FOREIGN KEY`), uforanderlighetstrigger og portabel lagring. |
+| **Database** | **PostgreSQL 17** (Docker Compose + konsoliderte **Flyway `V1`+`V2`**) | Ekte, strenge datatyper (`BIGINT`, `VARCHAR`, `BYTEA`, `DATE`, `TIMESTAMPTZ`, `CHECK`, `FOREIGN KEY`), uforanderlighetstrigger og portabel lagring. |
 | **Testing** | **JUnit 5 + Spring MockMvc + Testcontainers (PostgreSQL 17)** | Kjører automatiske integrasjons-, RBAC-, sikkerhets- og regresjonstester mot en ekte, isolert PostgreSQL-instans. |
 
 ---
 
-## 3. Normalisert ER-datamodell (3NF — 9 tabeller, `ADR-005` & `ADR-007`)
+## 3. Normalisert ER-datamodell (3NF — 9 tabeller, `ADR-005`, `ADR-007` & `ADR-008`)
 
-Datamodellen er utvidet kontrollert fra 6 til **9 normaliserte tabeller i 3NF** etter oppfølgingsmøte 2 (Flyway `V7`):
+Datamodellen er konsolidert i v2.0 til **9 normaliserte tabeller i 3NF** (Flyway `V1__init_schema.sql` + `V2__seed_data.sql`; historisk utviklet via `V1`–`V7` i `prototype-v1.2`):
 - **`omrader`** lagrer de tre faste geografiske områdene (`Område 1`, `Område 2`, `Område 3`).
 - **`kategorier`** lagrer de fem kundebekreftede fagkategoriene (*Spor*, *Signal*, *Kontaktledning*, *Grunnforhold og ras*, *Sikkerhet og anlegg*).
 - **`brukere`** lagrer autentiseringsdata (`epost` unik, `passord_hash` med BCrypt) og `rolle` (`CHECK`-begrenset til de 6 rollene).
@@ -263,7 +263,7 @@ Sikkerhet håndheves på serversiden (aldri kun skjult i UI):
 | Endre alvorlighet & tildele ansvarlig (`Tildeling`) | – | – | – | – | ✓ | – |
 | Lukke avvik (`A3` — konfigurerbar i `TilgangsKontroll`) | – | – | – | – | ✓ | – |
 | Myk-arkivere feilregistrering (`DELETE`) | – | – | – | – | ✓ | – |
-| Se ledelses-dashboard & 12-mnd sesongstatistikk | – | – | – | ✓ | ✓ | ✓ |
+| Se ledelsesoversikt & 12-mnd sesongstatistikk | – | – | – | ✓ | ✓ | ✓ |
 
 ---
 
