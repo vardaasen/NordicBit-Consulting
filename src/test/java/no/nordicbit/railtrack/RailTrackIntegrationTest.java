@@ -481,6 +481,7 @@ class RailTrackIntegrationTest {
         assertThat(no.nordicbit.railtrack.web.InspeksjonView.class.isAnnotationPresent(jakarta.annotation.security.PermitAll.class)).isTrue();
         assertThat(no.nordicbit.railtrack.web.LedelseDashboardView.class.isAnnotationPresent(jakarta.annotation.security.RolesAllowed.class)).isTrue();
         assertThat(no.nordicbit.railtrack.web.LoginView.class.isAnnotationPresent(com.vaadin.flow.server.auth.AnonymousAllowed.class)).isTrue();
+        assertThat(no.nordicbit.railtrack.web.TilgangNektetView.class.isAnnotationPresent(com.vaadin.flow.server.auth.AnonymousAllowed.class)).isTrue();
 
         // 5. Hvert eneste avvik i databasen har minst ett sporingsinnslag i avvik_historikk (V6)
         long utenHistorikk = jdbc.sql("""

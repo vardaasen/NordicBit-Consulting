@@ -399,6 +399,10 @@ public class AvvikOversiktView extends VerticalLayout implements BeforeEnterObse
                     nullstillFiltre();
                     kunUtildelte = true;
                     kunAapne = true;
+                    // Fokusert tildelingsmodus: legg kart og ekstra komponentramme til side mens man tildeler
+                    modus = VisningsModus.TABELL;
+                    valgtKomponentId = null;
+                    komponentFokusBoks.setVisible(false);
                     oppdaterVisningsModus();
                     oppdaterAlt();
                     velgForsteTreff();

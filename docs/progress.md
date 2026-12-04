@@ -190,6 +190,13 @@ flowchart BT
   - **Felt-minikart i Mobil-PWA (`/felt/`):** Kompakt Kartverket Topografisk minikart + `km`-posisjon og 1-klikks «Åpne i kart ↗» inne i både utbedrings- og inspeksjons-Fokuskortet (`sw.js` v6).
   - **Koblet Banekart + Område-filtrering i `/web/ledelse`:** Interaktivt Banekart koblet mot områdestolpediagrammet (Område 1–3) og 5-stegs flytlinje (klikk på område eller komponent filtrerer synkront). Verifisert **20/20 tester PASS**, **0 Semgrep-funn**, **0 Gitleaks-funn**.
 
+### 2026-12-04 (Fredag — Fagsamtale, UX-post-mortem & sluttinnlevering)
+- **10:05** — Gjennomførte grundig post-mortem etter torsdagens live-demo og utbedret samtlige fire UX- og feilhåndteringsfunn (`AVV-007`) før endelig innlevering:
+  - **Norsk tilgangsfeilside (`TilgangNektetView`):** Erstatter Vaadins engelske `Access is denied`-feil med tydelig rollemelding + 1-klikks «Logg ut og bytt bruker →» og «← Tilbake til din startside».
+  - **Låst Felttekniker-flyt (`/felt/`, `sw.js` v10):** Fjernet toppfanen «Komponenter» for `FELTTEKNIKER` og skjulte komponent-dropdown + ekstra komponentramme ved innmelding fra inspeksjonsoppdrag (100 % låst oppdrag).
+  - **Fokusert tildelingsmodus for Driftskoordinator (`/web/`):** `! Må tildeles` legger kart og komponentramme til side, kollapser sekundære seksjoner bak `Details`, og viser kategoribasert **faggruppe-guide** (f.eks. *Grunnforhold og ras → Geolog*) med 1-klikks valg.
+  - **Beslutningsguide + faner på Ledelsesoversikten (`/web/ledelse`):** Nytt toppkort «Hva bør ledelsen ta stilling til nå?» + 3 fokuserte faner (*Arbeidsflyt & risikomatrise*, *Banekart & driftsområder*, *Sesong & planlegging*).
+
 ---
 
 ## Neste steg

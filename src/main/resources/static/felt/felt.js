@@ -57,6 +57,7 @@ const komponentVisning = opprettKomponentVisning({
   oppdragBannerEl: el('oppdragKontekstBanner'),
   avbrytInspeksjonBtn: el('avbrytInspeksjonBtn'),
   kompFilterFeltEl: el('kompFilterFelt'),
+  kompSelectFeltEl: el('kompSelectFelt'),
   kompOmradeKnapperEl: el('kompOmradeKnapper'),
   nyKomponentEl: el('nyKomponent'),
   komponentInfoBoksEl: el('komponentInfoBoks'),
@@ -226,6 +227,8 @@ async function startInnlogget(user) {
   el('userBadge').textContent = `${user.navn} (${ROLLE_LABEL[user.rolle] || user.rolle})`;
 
   state.metadata = await apiFetch('/api/metadata');
+  // Felttekniker arbeider kun på beskrevne, tildelte oppdrag (satt i stein — ingen fri komponent-fane)
+  el('tabKomponent').classList.toggle('hidden', user.rolle === 'FELTTEKNIKER');
   komponentVisning.init(state.metadata, user);
   visFane('fokus');
   await lastData();

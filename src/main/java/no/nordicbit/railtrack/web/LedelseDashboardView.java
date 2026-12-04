@@ -10,6 +10,8 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.FlexLayout;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.Route;
@@ -65,7 +67,17 @@ public class LedelseDashboardView extends VerticalLayout {
     private final BanekartKomponent banekart;
     private final Div valgtKontekstBoks = new Div();
     private final Div veikartHolder = new Div();
-    private final Div nedreRadHolder = new Div();
+    private final Div omradeHolder = new Div();
+    private final Div matriseHolder = new Div();
+
+    private final Tabs faneLinje = new Tabs();
+    private final Tab faneFlyt = new Tab("1. Arbeidsflyt & risikomatrise");
+    private final Tab faneKart = new Tab("2. Banekart & driftsområder");
+    private final Tab faneSesong = new Tab("3. Sesong & planlegging");
+
+    private final VerticalLayout faneFlytInnhold = new VerticalLayout();
+    private final VerticalLayout faneKartInnhold = new VerticalLayout();
+    private final VerticalLayout faneSesongInnhold = new VerticalLayout();
 
     private Long valgtOmradeId = null;
     private Long valgtKomponentId = null;
@@ -94,18 +106,152 @@ public class LedelseDashboardView extends VerticalLayout {
 
         Div kartKort = lagKartSeksjon();
         veikartHolder.setWidthFull();
-        nedreRadHolder.setWidthFull();
+        omradeHolder.setWidthFull();
+        matriseHolder.setWidthFull();
+
+        faneFlytInnhold.setWidthFull();
+        faneFlytInnhold.setPadding(false);
+        faneFlytInnhold.setSpacing(true);
+        faneFlytInnhold.add(veikartHolder, matriseHolder);
+
+        faneKartInnhold.setWidthFull();
+        faneKartInnhold.setPadding(false);
+        faneKartInnhold.setSpacing(true);
+        faneKartInnhold.add(kartKort, omradeHolder);
+        faneKartInnhold.setVisible(false);
+
+        faneSesongInnhold.setWidthFull();
+        faneSesongInnhold.setPadding(false);
+        faneSesongInnhold.setSpacing(true);
+        faneSesongInnhold.add(new SesongGrafKomponent(stats));
+        faneSesongInnhold.setVisible(false);
+
+        faneLinje.setWidthFull();
+        faneLinje.add(faneFlyt, faneKart, faneSesong);
+        faneLinje.addSelectedChangeListener(e -> visValgtFane(e.getSelectedTab()));
 
         add(
                 lagToppseksjon(bruker.rolle(), stats),
                 lagKpiRad(stats),
-                kartKort,
-                veikartHolder,
-                nedreRadHolder,
-                new SesongGrafKomponent(stats)
+                lagBeslutningsGuideKort(),
+                faneLinje,
+                faneFlytInnhold,
+                faneKartInnhold,
+                faneSesongInnhold
         );
 
         oppdaterKobletVisning();
+    }
+
+    private void visValgtFane(Tab valgt) {
+        faneFlytInnhold.setVisible(valgt == faneFlyt);
+        faneKartInnhold.setVisible(valgt == faneKart);
+        faneSesongInnhold.setVisible(valgt == faneSesong);
+        if (valgt == faneKart) {
+            banekart.oppdaterStorrelse();
+        }
+    }
+
+    /**
+     * Handlingsrettet beslutningsguide øverst på ledelsesvisningen:
+     * oppsummerer de 3 viktigste styringspunktene utledet direkte fra dataene
+     * og lenker med ett klikk til riktig fane.
+     */
+    private Div lagBeslutningsGuideKort() {
+        Div kort = new Div();
+        kort.addClassName("rt-card");
+        kort.setWidthFull();
+        kort.getStyle().set("border-left", "5px solid #142B49");
+
+        H3 h = new H3("Hva bør ledelsen ta stilling til nå?");
+        h.getStyle().set("margin", "0 0 0.25rem 0").set("font-size", "1.06rem").set("color", "#142B49");
+        Paragraph sub = new Paragraph("Tre konkrete fokusområder utledet fra dagens driftstall. Velg et punkt for å åpne tilhørende detaljvisning under.");
+        sub.getStyle().set("margin", "0 0 0.75rem 0").set("font-size", "0.84rem").set("color", "#465466");
+
+        // 1. Mest belastet område (kritiske / åpne)
+        OmradeStatistikk mestKritisk = stats.perOmrade().stream()
+                .max((a, b) -> {
+                    int cmp = Long.compare(a.kritiskeAapne(), b.kritiskeAapne());
+                    return cmp != 0 ? cmp : Long.compare(a.aapne(), b.aapne());
+                }).orElse(null);
+
+        String punkt1Tittel = mestKritisk == null
+                ? "1. Driftsområder i balanse"
+                : "1. Høyest trykk: " + mestKritisk.omradeNavn();
+        String punkt1Tekst = mestKritisk == null
+                ? "Ingen åpne avvik registrert på tvers av Område 1–3."
+                : mestKritisk.kritiskeAapne() + " kritiske og " + mestKritisk.aapne()
+                + " åpne avvik totalt. Anbefaling: avklar ressursbehov i ukens driftsmøte.";
+
+        // 2. Flaskehals i arbeidsflyten
+        Map<AvvikStatus, Long> telling = new LinkedHashMap<>();
+        for (AvvikOversikt a : aapneAvvik) {
+            telling.merge(a.status(), 1L, Long::sum);
+        }
+        var toppSteg = telling.entrySet().stream().max(Map.Entry.comparingByValue()).orElse(null);
+        String punkt2Tittel = toppSteg == null
+                ? "2. Ingen opphopning i flyten"
+                : "2. Flaskehals: " + toppSteg.getKey().dbVerdi() + " (" + toppSteg.getValue() + " stk)";
+        String punkt2Tekst = toppSteg == null
+                ? "Alle avvik er ferdigbehandlet."
+                : (toppSteg.getKey() == AvvikStatus.REGISTRERT
+                ? "Flest åpne avvik venter på tildeling. Anbefaling: følg opp koordineringskapasitet og faggruppefordeling."
+                : "Størst konsentrasjon står i «" + toppSteg.getKey().dbVerdi()
+                + "». Anbefaling: kontroller liggetid mot normal behandlingstid ("
+                + formaterTimer(stats.periodeSammenligning().snittBehandlingTimerNaa()) + ").");
+
+        // 3. Kvalitet & sesongberedskap
+        String punkt3Tittel = "3. Kvalitet & sesongplanlegging";
+        String punkt3Tekst = stats.tilKontroll() + " avvik står til kontroll/lukking nå og "
+                + stats.ikkeTildelteAapne() + " mangler ansvarlig. Bruk 12-mnd sesonggrafen for bemanning før neste sesongtopp.";
+
+        FlexLayout rad = new FlexLayout();
+        rad.setWidthFull();
+        rad.setFlexWrap(FlexLayout.FlexWrap.WRAP);
+        rad.getStyle().set("gap", "0.75rem");
+
+        rad.add(
+                lagGuidePunkt(punkt1Tittel, punkt1Tekst, "#C5221F", "Åpne på Banekart →", () -> {
+                    if (mestKritisk != null) {
+                        velgOmrade(mestKritisk.omradeId());
+                    }
+                    faneLinje.setSelectedTab(faneKart);
+                }),
+                lagGuidePunkt(punkt2Tittel, punkt2Tekst, "#D97706", "Se arbeidsflyt & risiko →", () ->
+                        faneLinje.setSelectedTab(faneFlyt)),
+                lagGuidePunkt(punkt3Tittel, punkt3Tekst, "#005EB8", "Se 12-mnd sesonggraf →", () ->
+                        faneLinje.setSelectedTab(faneSesong))
+        );
+
+        kort.add(h, sub, rad);
+        return kort;
+    }
+
+    private static Div lagGuidePunkt(String tittel, String tekst, String farge, String knappTekst, Runnable handling) {
+        Div boks = new Div();
+        boks.getStyle()
+                .set("flex", "1 1 280px")
+                .set("background", "#F8FAFC")
+                .set("border", "1px solid #D5DFE9")
+                .set("border-top", "4px solid " + farge)
+                .set("border-radius", "10px")
+                .set("padding", "0.75rem 0.85rem")
+                .set("display", "flex")
+                .set("flex-direction", "column")
+                .set("justify-content", "space-between")
+                .set("gap", "0.45rem");
+
+        Span t = new Span(tittel);
+        t.getStyle().set("font-weight", "800").set("color", "#142B49").set("font-size", "0.9rem");
+        Paragraph p = new Paragraph(tekst);
+        p.getStyle().set("margin", "0").set("font-size", "0.82rem").set("color", "#334155").set("line-height", "1.4");
+
+        Button b = new Button(knappTekst, e -> handling.run());
+        b.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
+        b.getStyle().set("align-self", "flex-start").set("padding-left", "0").set("font-weight", "700");
+
+        boks.add(t, p, b);
+        return boks;
     }
 
     private Div lagKartSeksjon() {
@@ -160,8 +306,18 @@ public class LedelseDashboardView extends VerticalLayout {
         veikartHolder.removeAll();
         veikartHolder.add(lagArbeidsflytVeikartKort(stats, filtrerteAapne));
 
-        nedreRadHolder.removeAll();
-        nedreRadHolder.add(lagNedreRad(stats, filtrerteAapne));
+        omradeHolder.removeAll();
+        omradeHolder.add(lagOmradeStabletGrafKort(stats.perOmrade(), stats.totaltAapne()));
+
+        Map<Alvorlighetsgrad, Long> antallPerGrad = new EnumMap<>(Alvorlighetsgrad.class);
+        for (Alvorlighetsgrad g : Alvorlighetsgrad.values()) {
+            antallPerGrad.put(g, 0L);
+        }
+        for (AvvikOversikt a : filtrerteAapne) {
+            antallPerGrad.computeIfPresent(a.alvorlighetsgrad(), (k, v) -> v + 1L);
+        }
+        matriseHolder.removeAll();
+        matriseHolder.add(new RisikomatriseKomponent(antallPerGrad, false));
     }
 
     private void oppdaterValgtKontekst(List<AvvikOversikt> filtrerteAapne) {
@@ -311,27 +467,6 @@ public class LedelseDashboardView extends VerticalLayout {
 
         kort.add(q, val, ctx);
         return kort;
-    }
-
-    private FlexLayout lagNedreRad(StatistikkOversikt stats, List<AvvikOversikt> filtrerteAapne) {
-        Div omradeKort = lagOmradeStabletGrafKort(stats.perOmrade(), stats.totaltAapne());
-        omradeKort.getStyle().set("flex", "1 1 460px");
-
-        Map<Alvorlighetsgrad, Long> antallPerGrad = new EnumMap<>(Alvorlighetsgrad.class);
-        for (Alvorlighetsgrad g : Alvorlighetsgrad.values()) {
-            antallPerGrad.put(g, 0L);
-        }
-        for (AvvikOversikt a : filtrerteAapne) {
-            antallPerGrad.computeIfPresent(a.alvorlighetsgrad(), (k, v) -> v + 1L);
-        }
-        RisikomatriseKomponent matriseKort = new RisikomatriseKomponent(antallPerGrad, false);
-        matriseKort.getStyle().set("flex", "1 1 480px");
-
-        FlexLayout rad = new FlexLayout(omradeKort, matriseKort);
-        rad.setWidthFull();
-        rad.setFlexWrap(FlexLayout.FlexWrap.WRAP);
-        rad.getStyle().set("gap", "1rem");
-        return rad;
     }
 
     private Div lagOmradeStabletGrafKort(List<OmradeStatistikk> omraderStats, long totaltAapne) {

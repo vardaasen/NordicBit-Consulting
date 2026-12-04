@@ -128,6 +128,10 @@ public class AvvikDetaljPanel extends Div {
             badges.add(ok);
         }
 
+        boolean erUtildeltTildelingsModus = a.status() != AvvikStatus.LUKKET
+                && a.ansvarligId() == null
+                && security.harTilgang(Handling.TILDEL_OG_PRIORITER);
+
         Div fakta = new Div();
         fakta.addClassName("rt-info-banner");
         fakta.setWidthFull();
@@ -140,12 +144,49 @@ public class AvvikDetaljPanel extends Div {
                 new Div(new Span("Opprettet: " + SecurityHelper.formaterTid(a.opprettetTid())))
         );
 
+        Paragraph beskr = new Paragraph(a.beskrivelse());
+        beskr.getStyle().set("margin", "0").set("font-size", "0.9rem").set("white-space", "pre-wrap");
+
+        if (erUtildeltTildelingsModus) {
+            // Fokusert tildelingsvisning: vis kun hva som er meldt + tildelingsguide; skjul sekundær støy bak Details
+            Span kortKontekst = new Span(a.omradeNavn() + " · " + a.kategoriNavn() + " · " + a.sted()
+                    + " · Meldt av " + a.innmelderNavn());
+            kortKontekst.getStyle().set("font-size", "0.82rem").set("color", "#465466");
+
+            innhold.add(toppRad, badges, kortKontekst, beskr, lagHurtigTildelKort(a, aktor));
+
+            VerticalLayout ekstra = new VerticalLayout();
+            ekstra.setPadding(false);
+            ekstra.setSpacing(true);
+            ekstra.add(
+                    fakta,
+                    new VedleggPanel(
+                            a.id(), detalj.vedlegg(),
+                            security.harTilgang(Handling.LAST_OPP_VEDLEGG),
+                            aktor, vedleggTjeneste,
+                            () -> {
+                                visAvvik(a.id());
+                                vedEndring.run();
+                            }),
+                    lagVurderinger(detalj, aktor),
+                    lagHistorikk(detalj.historikk())
+            );
+            Div oppd = lagOppdateringsSeksjon(a, aktor);
+            if (oppd != null) {
+                ekstra.add(oppd);
+            }
+            Details merInfo = new Details("Vis vedlegg (" + detalj.vedlegg().size()
+                    + "), historikk (" + detalj.historikk().size() + ") og avanserte felter", ekstra);
+            merInfo.setOpened(false);
+            merInfo.setWidthFull();
+            innhold.add(merInfo);
+            add(innhold);
+            return;
+        }
+
         innhold.add(toppRad, badges, fakta);
 
-        // Hurtighandling helt øverst (0 skrolling for koordinator ved utildelt avvik eller godkjent kontroll)
-        if (a.status() != AvvikStatus.LUKKET && a.ansvarligId() == null && security.harTilgang(Handling.TILDEL_OG_PRIORITER)) {
-            innhold.add(lagHurtigTildelKort(a, aktor));
-        } else if (a.status() == AvvikStatus.TIL_KONTROLL && a.godkjentAvKvalitet() && security.harTilgang(Handling.LUKK_AVVIK)) {
+        if (a.status() == AvvikStatus.TIL_KONTROLL && a.godkjentAvKvalitet() && security.harTilgang(Handling.LUKK_AVVIK)) {
             innhold.add(lagHurtigLukkKort(a, aktor));
         }
 
@@ -162,8 +203,6 @@ public class AvvikDetaljPanel extends Div {
             innhold.add(ob);
         }
 
-        Paragraph beskr = new Paragraph(a.beskrivelse());
-        beskr.getStyle().set("margin", "0").set("font-size", "0.9rem").set("white-space", "pre-wrap");
         innhold.add(beskr);
 
         innhold.add(new VedleggPanel(
@@ -244,14 +283,49 @@ public class AvvikDetaljPanel extends Div {
         Div kort = new Div();
         kort.addClassName("rt-hurtig-kort");
 
-        Span h = new Span("! Mangler ansvarlig — hurtigtildeling");
-        h.getStyle().set("font-weight", "700").set("color", "#92400E").set("font-size", "0.88rem").set("display", "block");
+        Span h = new Span("! Mangler ansvarlig — tildelingsguide");
+        h.getStyle().set("font-weight", "700").set("color", "#92400E").set("font-size", "0.9rem").set("display", "block");
 
         ComboBox<BrukerInfo> ansvValg = new ComboBox<>("Tildel til");
         ansvValg.setItems(brukere.stream().filter(b -> b.rolle() != Rolle.LEDELSE).toList());
         ansvValg.setItemLabelGenerator(b -> b.navn() + " (" + b.rolle().visningsnavn() + ")");
-        ansvValg.setPlaceholder("Velg Felttekniker, Feltingeniør eller Geolog...");
+        ansvValg.setPlaceholder("Velg faggruppe / ansvarlig...");
         ansvValg.setWidthFull();
+
+        // Faggruppe-guide utledet direkte fra avvikets kategori
+        Rolle anbefaltRolle = anbefaltRolleForKategori(a.kategoriNavn(), a.alvorlighetsgrad());
+        String guideBegrunnelse = switch (anbefaltRolle) {
+            case GEOLOG -> "Fagkategori «" + a.kategoriNavn() + "» krever geologisk vurdering først.";
+            case FELTINGENIOR -> "Teknisk/kritisk avvik i «" + a.kategoriNavn() + "» — bør vurderes av Feltingeniør (eller sendes rett til Felttekniker med tydelig instruks).";
+            default -> "Avvik i «" + a.kategoriNavn() + "» — kan tildeles Felttekniker for utførelse i felt (husk oppdragsbeskrivelse).";
+        };
+        Div guideBoks = new Div();
+        guideBoks.getStyle()
+                .set("background", "#FFFFFF")
+                .set("border", "1px solid #F59E0B")
+                .set("border-radius", "8px")
+                .set("padding", "0.55rem 0.65rem")
+                .set("margin", "0.45rem 0");
+        Span guideTittel = new Span("Anbefalt faggruppe: " + anbefaltRolle.visningsnavn());
+        guideTittel.getStyle().set("font-weight", "700").set("font-size", "0.82rem").set("color", "#142B49").set("display", "block");
+        Span guideTekst = new Span(guideBegrunnelse);
+        guideTekst.getStyle().set("font-size", "0.78rem").set("color", "#465466").set("display", "block").set("margin-bottom", "0.35rem");
+
+        FlexLayout hurtigValg = new FlexLayout();
+        hurtigValg.setFlexWrap(FlexLayout.FlexWrap.WRAP);
+        hurtigValg.getStyle().set("gap", "0.35rem");
+        brukere.stream()
+                .filter(b -> b.rolle() == anbefaltRolle || b.rolle() == Rolle.FELTTEKNIKER || b.rolle() == Rolle.FELTINGENIOR)
+                .sorted((b1, b2) -> Boolean.compare(b2.rolle() == anbefaltRolle, b1.rolle() == anbefaltRolle))
+                .forEach(b -> {
+                    boolean erAnb = b.rolle() == anbefaltRolle;
+                    Button chip = new Button((erAnb ? "★ " : "") + b.rolle().visningsnavn() + ": " + b.navn(),
+                            ev -> ansvValg.setValue(b));
+                    chip.addThemeVariants(ButtonVariant.LUMO_SMALL,
+                            erAnb ? ButtonVariant.LUMO_PRIMARY : ButtonVariant.LUMO_TERTIARY);
+                    hurtigValg.add(chip);
+                });
+        guideBoks.add(guideTittel, guideTekst, hurtigValg);
 
         TextArea beskrFelt = new TextArea("Oppdragsbeskrivelse (påkrevd ved Felttekniker)");
         beskrFelt.setWidthFull();
@@ -304,8 +378,19 @@ public class AvvikDetaljPanel extends Div {
         tildelKnapp.setWidthFull();
         tildelKnapp.getStyle().set("margin-top", "0.35rem");
 
-        kort.add(h, ansvValg, beskrFelt, kvalitetsDiagram, maler, tildelKnapp);
+        kort.add(h, guideBoks, ansvValg, beskrFelt, kvalitetsDiagram, maler, tildelKnapp);
         return kort;
+    }
+
+    private static Rolle anbefaltRolleForKategori(String kategoriNavn, Alvorlighetsgrad alvor) {
+        String k = kategoriNavn == null ? "" : kategoriNavn.toLowerCase(java.util.Locale.ROOT);
+        if (k.contains("grunnforhold") || k.contains("ras")) {
+            return Rolle.GEOLOG;
+        }
+        if (alvor == Alvorlighetsgrad.KRITISK || k.contains("signal") || k.contains("kontaktledning")) {
+            return Rolle.FELTINGENIOR;
+        }
+        return Rolle.FELTTEKNIKER;
     }
 
     private static void oppdaterInstruksjonsDiagram(FlexLayout beholder, String tekst, String kompKode) {

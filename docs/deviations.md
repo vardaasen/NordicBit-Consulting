@@ -56,3 +56,16 @@ Logger prosessavvik, begrensninger og tekniske eller fremdriftsmessige risikopun
   3. **Database-migrering (`V1`+`V2`):** Fordi sprint-migreringene `V1`–`V7` ble konsolidert til rene `V1__init_schema.sql` og `V2__seed_data.sql` i v2.0 (ren oppstart på demo/utvikling uten produksjonsdata), må eksisterende lokale Docker-volumer fra v1.2 nullstilles med `docker compose down -v && docker compose up -d` før oppstart.
   4. Kanban-tavle og arbeidslogg skiller tydelig mellom **Fase 1 (Prototype v1.0–v1.2)** og **Fase 2 (Målarkitektur v2.0)**.
 - **Konsekvens:** Null nedetids- eller demorisiko, samtidig som levert kodebasen kan løftes til ren domene- og type-drevet kvalitet med kontinuerlig sikkerhetsskanning.
+
+## AVV-007: Live-demo UX-funn og manglende rolletilgangs-feilside (avdekket torsdag 03.12, utbedret 04.12)
+- **Kontekst:** Under live-presentasjonen torsdag 03.12 avdekket praktisk bruk fire konkrete UX- og feilhåndteringsmangler:
+  1. **Uforståelig utvikler-feilmelding ved rollekonflikt:** Fordi Mobil-PWA (`/felt/`) og Web (`/web/`) deler samme `JSESSIONID`-cookie på `localhost:8080`, utløste direkte navigasjon til `/web/ledelse` som `FELTTEKNIKER` Vaadins engelske utviklerfeil (*«Could not navigate to 'ledelse' — Access is denied by annotations on the view»*) uten handlingsknapper.
+  2. **Åpen «Komponenter»-fane og dobbel innramming for Felttekniker (`/felt/`):** Selv om oppdraget skal være låst til tildelt komponent (`END-03`), lå toppfanen «Komponenter» fortsatt åpen og viste både komponentramme og skjema-ramme ved avviksregistrering.
+  3. **Informasjonsvegg ved tildeling for Driftskoordinator (`/web/`):** Klikk på `! Må tildeles` lot stort kart, komponent-fokusboks og 7 detaljseksjoner bli stående fremme samtidig, og manglet faglig veiledning mot riktig rolle/faggruppe.
+  4. **Manglende beslutningsguide på Ledelsesoversikten (`/web/ledelse`):** Seks visuelle seksjoner lå stablet oppå hverandre uten tydelig handlingsguide øverst.
+- **Utbedring (subtraktiv UX-opprydding før endelig innlevering 04.12):**
+  1. Ny [`TilgangNektetView.java`](../src/main/java/no/nordicbit/railtrack/web/TilgangNektetView.java) (`HasErrorParameter<AccessDeniedException>`): viser tydelig norsk forklaring på innlogget rolle + 1-klikks **«Logg ut og bytt bruker →»** og **«← Tilbake til din startside»**.
+  2. **Låst feltflyt (`/felt/`):** «Komponenter»-fanen skjult helt for `FELTTEKNIKER`; ved funn under inspeksjon skjules både komponent-dropdown og ekstra komponentramme slik at oppdraget er 100 % låst (`sw.js` v10).
+  3. **Fokusert tildelingsmodus (`/web/`):** `! Må tildeles` skjuler kart og ekstra komponentramme, kollapser sekundære felter/historikk bak én lukket `Details`, og legger inn **faggruppe-guide** (f.eks. *Grunnforhold og ras → Geolog*) med 1-klikks hurtigvalg.
+  4. **Beslutningsguide + faner (`/web/ledelse`):** Toppkort **«Hva bør ledelsen ta stilling til nå?»** (3 datadrevne handlingspunkter) + 3 ryddige faner (*Arbeidsflyt & risikomatrise*, *Banekart & driftsområder*, *Sesong & planlegging*).
+- **Læring:** Innføre hard 24-timers kodefrys før demonstrasjoner, fjerne støy fremfor å legge til bokser, og bruke separate nettleservinduer/profiler per rolle i live-demoer.

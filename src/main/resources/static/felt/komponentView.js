@@ -9,6 +9,7 @@ export function opprettKomponentVisning({
   oppdragBannerEl,
   avbrytInspeksjonBtn,
   kompFilterFeltEl,
+  kompSelectFeltEl,
   kompOmradeKnapperEl,
   nyKomponentEl,
   komponentInfoBoksEl,
@@ -52,7 +53,7 @@ export function opprettKomponentVisning({
       oppdragBannerEl.classList.remove('hidden');
       oppdragBannerEl.innerHTML = '';
       const strong = document.createElement('strong');
-      strong.textContent = `Aktivt inspeksjonsoppdrag #${oppdrag.id}: ${oppdrag.komponentKode} (${oppdrag.komponentNavn})`;
+      strong.textContent = `Låst til oppdrag #${oppdrag.id} · ${oppdrag.komponentKode} — ${oppdrag.komponentNavn} (${oppdrag.omradeNavn} · ${oppdrag.kategoriNavn})`;
       const tekst = document.createElement('div');
       tekst.style.marginTop = '0.2rem';
       tekst.textContent = oppdrag.beskrivelse;
@@ -60,6 +61,7 @@ export function opprettKomponentVisning({
 
       avbrytInspeksjonBtn.classList.remove('hidden');
       kompFilterFeltEl.classList.add('hidden');
+      if (kompSelectFeltEl) kompSelectFeltEl.classList.add('hidden');
       valgtOmradeFilter = null;
       fyllKomponentSelect(oppdrag.komponentId);
       nyKomponentEl.disabled = true;
@@ -67,6 +69,7 @@ export function opprettKomponentVisning({
       oppdragBannerEl.classList.add('hidden');
       avbrytInspeksjonBtn.classList.add('hidden');
       kompFilterFeltEl.classList.remove('hidden');
+      if (kompSelectFeltEl) kompSelectFeltEl.classList.remove('hidden');
       nyKomponentEl.disabled = false;
       fyllKomponentSelect();
     }
@@ -131,13 +134,18 @@ export function opprettKomponentVisning({
       return;
     }
 
-    komponentInfoBoksEl.classList.remove('hidden');
-    komponentInfoBoksEl.innerHTML = '';
-    const t = document.createElement('strong');
-    t.textContent = `${komp.kode} · ${komp.omradeNavn} · ${komp.kategoriNavn} · ${komp.sted}`;
-    const d = document.createElement('div');
-    d.textContent = komp.beskrivelse;
-    komponentInfoBoksEl.append(t, d);
+    if (aktivtOppdrag) {
+      // Unngå dobbel innramming når oppdragsbanneret allerede viser låst komponent
+      komponentInfoBoksEl.classList.add('hidden');
+    } else {
+      komponentInfoBoksEl.classList.remove('hidden');
+      komponentInfoBoksEl.innerHTML = '';
+      const t = document.createElement('strong');
+      t.textContent = `${komp.kode} · ${komp.omradeNavn} · ${komp.kategoriNavn} · ${komp.sted}`;
+      const d = document.createElement('div');
+      d.textContent = komp.beskrivelse;
+      komponentInfoBoksEl.append(t, d);
+    }
 
     try {
       const treff = await apiFetch(`/api/avvik/duplikater?komponentId=${komp.id}`);

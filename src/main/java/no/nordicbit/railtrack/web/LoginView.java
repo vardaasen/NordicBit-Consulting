@@ -94,7 +94,7 @@ public class LoginView extends Div implements BeforeEnterObserver {
         punkter.setSpacing(false);
         punkter.getStyle().set("gap", "0.55rem");
         punkter.add(
-                lagPunkt("Banekart i sanntid", "Kartverket + OpenRailwayMap med alle beskrevne anleggskomponenter."),
+                lagPunkt("Banekart i sanntid", "OpenStreetMap + Kartverket (NLOD) med områdegrenser og 15 anleggskomponenter."),
                 lagPunkt("Koordinatorstyrt feltflyt", "Felttekniker møter ett fokusert oppdrag av gangen på mobil (/felt/)."),
                 lagPunkt("Full revisjonssporbarhet", "Bilder, PDF, fagvurderinger og uforanderlig historikk i PostgreSQL 17.")
         );
