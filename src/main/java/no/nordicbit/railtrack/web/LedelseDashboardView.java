@@ -586,13 +586,6 @@ public class LedelseDashboardView extends VerticalLayout {
                 AvvikStatus.UNDER_UTBEDRING, "Aktivt i felt",
                 AvvikStatus.TIL_KONTROLL, "Kvalitet & lukking"
         );
-        Map<AvvikStatus, Double> stegVekt = Map.of(
-                AvvikStatus.REGISTRERT, 10.0,
-                AvvikStatus.TILDELT, 30.0,
-                AvvikStatus.UNDER_VURDERING, 50.0,
-                AvvikStatus.UNDER_UTBEDRING, 70.0,
-                AvvikStatus.TIL_KONTROLL, 90.0
-        );
 
         Map<AvvikStatus, List<AvvikOversikt>> avvikPerStatus = new LinkedHashMap<>();
         for (AvvikStatus s : aapneSteg) {
@@ -620,16 +613,6 @@ public class LedelseDashboardView extends VerticalLayout {
             }
         }
 
-        // Beregn samlet progresjon og gjennomsnittlig liggetid
-        double vektetProgresjon = filtrerteAapne.stream()
-                .mapToDouble(a -> stegVekt.getOrDefault(a.status(), 50.0))
-                .average()
-                .orElse(0.0);
-        double snittAlderTimer = filtrerteAapne.stream()
-                .filter(a -> a.opprettetTid() != null)
-                .mapToDouble(a -> Math.max(0.0, Duration.between(a.opprettetTid(), naa).toMinutes() / 60.0))
-                .average()
-                .orElse(0.0);
         double histBehandlingTimer = stats.periodeSammenligning().snittBehandlingTimerNaa();
 
         long faseInntak = avvikPerStatus.get(AvvikStatus.REGISTRERT).size()
@@ -652,38 +635,7 @@ public class LedelseDashboardView extends VerticalLayout {
         Paragraph p = new Paragraph("Prosessløpet for " + total + " åpne avvik fra innmelding til lukking, med gjennomsnittlig liggetid per steg og sammenligning mot historisk behandlingstid. Klikk en stasjon for å se avvikene som står der.");
         p.getStyle().set("margin", "0 0 0.7rem 0").set("font-size", "0.84rem").set("color", "#465466");
 
-        // 1. Samlet 3-fase driftsdiagnose (hvor ligger tyngdepunktet?)
-        Div diagnose = new Div();
-        diagnose.addClassName("rt-veikart-diagnose");
-
-        diagnose.add(
-                lagVeikartPill(
-                        "Samlet progresjon i løpet",
-                        total == 0 ? "100 % (alt lukket)" : Math.round(vektetProgresjon) + " % gjennom arbeidsflyten",
-                        faseInntak + " i inntak · " + faseAktiv + " i aktiv behandling · " + faseKontroll + " til kontroll",
-                        "#005EB8"
-                ),
-                lagVeikartPill(
-                        "Gj.sn. alder (åpne) vs. lukketid",
-                        total == 0 ? "—" : formaterTimer(snittAlderTimer) + " (snitt lukking: " + formaterTimer(histBehandlingTimer) + ")",
-                        (total > 0 && histBehandlingTimer > 0 && snittAlderTimer > histBehandlingTimer)
-                                ? "Åpne avvik har ligget lenger enn gjennomsnittlig total behandlingstid"
-                                : "Innenfor normal gjennomsnittlig behandlingstid for driften",
-                        (total > 0 && histBehandlingTimer > 0 && snittAlderTimer > histBehandlingTimer) ? "#9A4D00" : "#0D652D"
-                ),
-                lagVeikartPill(
-                        "Største opphopning nå",
-                        flaskehals == null
-                                ? "Ingen åpne avvik ✓"
-                                : flaskehals.dbVerdi() + " (" + maksAntall + " · " + Math.round((maksAntall * 100.0) / nevner) + " %)",
-                        flaskehals == null
-                                ? "Alle avvik i valgt område er ferdigbehandlet"
-                                : "Tyngdepunktet i driften ligger her — klikk stasjonen under for detaljer",
-                        flaskehals == AvvikStatus.REGISTRERT ? "#A50E0E" : "#142B49"
-                )
-        );
-
-        // 2. Proporsjonal 3-fase fremdriftslinje (100 % bar)
+        // 1. Proporsjonal 3-fase fremdriftslinje (100 % bar)
         Div faseBarWrap = new Div();
         faseBarWrap.getStyle().set("margin-bottom", "0.9rem");
         if (total > 0) {
@@ -829,7 +781,7 @@ public class LedelseDashboardView extends VerticalLayout {
         lukketStasjon.add(lukketTopp, lukketTall, lukketBunn);
         spor.add(lukketStasjon);
 
-        kort.add(h, p, diagnose, faseBarWrap, spor);
+        kort.add(h, p, faseBarWrap, spor);
 
         // 4. Klikkbar detaljstripe når leder velger en stasjon i veikartet
         if (valgtVeikartStatus != null) {
@@ -887,22 +839,6 @@ public class LedelseDashboardView extends VerticalLayout {
         }
 
         return kort;
-    }
-
-    private static Div lagVeikartPill(String tittel, String verdi, String under, String farge) {
-        Div boks = new Div();
-        boks.addClassName("rt-veikart-pill");
-        boks.getStyle().set("border-left", "4px solid " + farge);
-
-        Span lbl = new Span(tittel);
-        lbl.getStyle().set("font-size", "0.74rem").set("font-weight", "700").set("color", "#5F6B7A");
-        Span val = new Span(verdi);
-        val.getStyle().set("font-size", "0.94rem").set("font-weight", "800").set("color", farge);
-        Span sub = new Span(under);
-        sub.getStyle().set("font-size", "0.75rem").set("color", "#334155");
-
-        boks.add(lbl, val, sub);
-        return boks;
     }
 
     private static Span lagLitenChip(String tekst, String farge, String bakgrunn) {
